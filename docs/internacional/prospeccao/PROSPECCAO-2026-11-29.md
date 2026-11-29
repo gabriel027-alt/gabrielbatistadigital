@@ -96,3 +96,15 @@ If this isn't relevant, just reply "no" and I won't contact you again.
 - Sem preço na primeira mensagem. A oferta de US$ 750 ainda não foi aprovada.
 - Não prometer clientes, ranking, velocidade nem resultado. Não oferecer o projeto de graça.
 - Quem responder "no" não recebe mais nada. Anotar aqui quem foi contatado, quando e a resposta.
+
+## Registro de envios
+
+Ordem combinada: uma mensagem por dia, pelo Gmail comercial, enviada pelo próprio usuário. O texto vai em inglês, sem tradução do Chrome, e com o endereço postal na assinatura. Antes de cada envio, reabrir o site e conferir se a observação ainda vale.
+
+| Empresa | Estado | Data | Resposta |
+| --- | --- | --- | --- |
+| Pro Cleaning Solutions | Rascunho conferido no Gmail pelo Claude a partir da captura do usuário: destinatário, assunto em inglês, endereço e linha de recusa no fim. **Envio pelo usuário; o envio em si não foi confirmado.** | 29/11, por volta das 20h45 | aguardando |
+| Green Alternative Cleaning Services | Rascunho pronto neste arquivo | previsto para o dia seguinte | — |
+| Class-Act Maid Service | Rascunho pronto neste arquivo | previsto para o outro dia | — |
+
+Se alguém responder "yes", preparar um plano curto por escrito para aquele site, sem preço antes de o usuário aprovar a oferta. Se responder "no", não contatar de novo. Sem resposta em uma semana, no máximo um lembrete curto.
