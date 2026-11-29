@@ -12,6 +12,9 @@ import { analytics } from "@/lib/analytics";
  *   - window.gtag, when gtag.js is on the page;
  *   - window.plausible ("WhatsApp click", as props), when Plausible is on the page;
  *   - a "gb:contact" DOM event, for anything else (e.g. Vercel Analytics' track()).
+ * Since 29/11/2026 the English page's calls open an email (mailto:): those clicks are recorded the same way as
+ * "email_click" ("Email click" in Plausible), without the Google Ads conversion, which belongs to the WhatsApp
+ * campaign in Brazil.
  * How to connect a tool: docs/MEDICAO-CONTATO.md.
  */
 type Payload = Record<string, string>;
@@ -30,16 +33,17 @@ export function ContactTracking() {
       campaign = JSON.parse(sessionStorage.getItem(KEY) || "{}");
     } catch { /* Private mode or blocked storage: the click is still counted, without the campaign. */ }
     const click = (event: MouseEvent) => {
-      const link = (event.target as Element | null)?.closest?.<HTMLAnchorElement>('a[href*="wa.me"]');
+      const link = (event.target as Element | null)?.closest?.<HTMLAnchorElement>('a[href*="wa.me"],a[href^="mailto:"]');
       if (!link) return;
+      const email = link.href.startsWith("mailto:"), name = email ? "email_click" : "whatsapp_click";
       const place = link.dataset.trackPlace || link.closest<HTMLElement>("[data-track-place]")?.dataset.trackPlace || link.closest("section,header,footer,dialog")?.id || "page";
       const payload: Payload = { place, language: document.documentElement.lang, page: location.pathname, ...campaign };
       const win = window as Win;
-      (win.dataLayer = win.dataLayer || []).push({ event: "whatsapp_click", ...payload });
-      win.gtag?.("event", "whatsapp_click", payload);
+      (win.dataLayer = win.dataLayer || []).push({ event: name, ...payload });
+      win.gtag?.("event", name, payload);
       // The Google Ads conversion ("WhatsApp click"), when configured. gtag only exists after consent.
-      if (analytics.ads && analytics.adsLabel) win.gtag?.("event", "conversion", { send_to: `${analytics.ads}/${analytics.adsLabel}` });
-      win.plausible?.("WhatsApp click", { props: payload });
+      if (!email && analytics.ads && analytics.adsLabel) win.gtag?.("event", "conversion", { send_to: `${analytics.ads}/${analytics.adsLabel}` });
+      win.plausible?.(email ? "Email click" : "WhatsApp click", { props: payload });
       document.dispatchEvent(new CustomEvent("gb:contact", { detail: payload }));
     };
     // Capture phase: counted before the link opens WhatsApp in a new tab.
