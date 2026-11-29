@@ -1,3 +1,7 @@
+## Estado mais recente — 29/11/2026
+
+Leia primeiro [Retomada consolidada para Claude](docs/internacional/RETOMADA-2026-11-29.md). Esse registro prevalece sobre pendências antigas abaixo: Brasil com 13 impressões, zero cliques e gasto; CPC máximo de R$ 7 confirmado; diagnósticos de qualidade sem dados. Pesquisas EUA não validaram nicho barato com tráfego útil; prospecção personalizada em preparação, nenhuma mensagem enviada. PayPal permite invoice em USD; Santander adicionado e aguardando confirmação por dois microdepósitos em até 3 dias úteis. Oferta de US$ 750 é proposta, não preço aprovado. Alterações inglesas/documentos continuam locais, sem novo push/deploy.
+
 # Continuidade do projeto
 
 Leia `AGENTS.md` e depois **Ponto de retomada para Claude: serviços, site e campanha**, no início de `docs/DESIGN-SYSTEM.md`.
@@ -10,3 +14,25 @@ Leia `AGENTS.md` e depois **Ponto de retomada para Claude: serviços, site e cam
 - Main é produção; publicação, push/merge e gastos novos dependem de instrução explícita. Preservar alterações existentes e a pasta de pesquisa de avatar fora do escopo.
 
 Pedido para retomar: “Leia CLAUDE.md e o ponto de retomada no design system; revise os ajustes locais da home e /clinicas antes de continuar.”
+
+## Preparação internacional e e-mail comercial
+
+- Usuário aprovou preparar atendimento a americanos em inglês por e-mail e mensagens, sem ativar anúncios. Materiais: `docs/internacional/LEIA-ME.md`, `ATENDIMENTO-E-PROPOSTA.md` e `EMAIL-DOMINIO.md`.
+- E-mail próprio separado solicitado. Sugestão `hello@gabrielbatistadigital.com.br`, ainda não criado. DNS público indicou NS Registro.br, sem resposta MX/TXT no raiz. Zoho gratuito é candidato, disponibilidade de data center deve ser confirmada no cadastro. Não contratar, apagar DNS do site ou publicar e-mail inexistente.
+- Preço USD, região, recebimento e custos dos EUA ainda não aprovados; somente modelos/simulações internas. Nenhuma alteração na /en nesta etapa.
+- Atualização da campanha por prints posteriores: CPC R$7 confirmado ao reabrir; 27/11 quatro impressões e 28/11 três, zero cliques/gasto. Duas palavras de frase adicionadas: criação para psicólogos pendente/em análise, landing page para clínicas não qualificada por baixo volume/em análise. Este registro supera a pendência antiga de confirmação de CPC.
+
+## Revisão inglesa e recebimento adiado
+
+- Gmail comercial criado: `gabrielbatista.digital@gmail.com`. Teste de envio/resposta adiado. Não há assinatura Zoho nem caixa hello no domínio.
+- /en ajustada localmente: mailto principal com brief, processo por escrito e proposta USD sem preço fixado. Filmes/diagnóstico mantêm WhatsApp. Conferir `docs/internacional/PRECO-USD.md`. Sem formulário ou envio automático.
+- Payoneer era a conta vinculada à ClickBank, acesso depende de recuperar número antigo. Usuário tem PayPal, sem MEI/CNPJ declarado, mas adiou nova configuração e verificação. Não criar outra conta nem contratar ou cobrar.
+- Mudanças inglesas ainda sem novo commit/push/deploy.
+
+## Mapeamento de aquisição EUA
+
+Pesquisa pública em `docs/internacional/pesquisa-aquisicao/MAPEAMENTO.md`, fontes com trechos em fontes-publicas.json, nove sementes e planilha de comparação por município. Terapia é primeira hipótese de adequação; Raleigh/Austin/Tampa são recortes para pesquisa, não vencedores nem CPC baixo demonstrado. Volumes/CPC/concorrência Google/contatos interessados MISSING, dependem dos exports do Planejador. Sem gasto, prospecção ou contato com fornecedores.
+
+## Correção de dados de aquisição EUA
+
+Primeiros exports estavam com geografia misturada e/ou idioma Português, comprovado nos prints 08h02/08h04. Retirada a conclusão Raleigh+dental e a atribuição R$3,60–13,33 à cidade. Export 08h05 em pesquisa-aquisicao/raleigh-dental-080516.tsv enviado após ajuste de idioma, sem lances. Export não identifica filtros. Refazer comparação; não montar mídia sobre resultados iniciais.

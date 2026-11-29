@@ -1,3 +1,23 @@
+## Estado mais recente — 29/11/2026
+
+Leia primeiro [Retomada consolidada para Claude](internacional/RETOMADA-2026-11-29.md). Esse registro prevalece sobre pendências antigas abaixo: Brasil com 13 impressões, zero cliques e gasto; CPC máximo de R$ 7 confirmado; diagnósticos de qualidade sem dados. Pesquisas EUA não validaram nicho barato com tráfego útil; prospecção personalizada em preparação, nenhuma mensagem enviada. PayPal permite invoice em USD; Santander adicionado e aguardando confirmação por dois microdepósitos em até 3 dias úteis. Oferta de US$ 750 é proposta, não preço aprovado. Alterações inglesas/documentos continuam locais, sem novo push/deploy.
+
+## Pesquisa pública de aquisição EUA
+
+Mapeamento em `docs/internacional/pesquisa-aquisicao/MAPEAMENTO.md`, com fontes, nove sementes e planilha para os três nichos em Raleigh, Austin e Tampa. Primeira hipótese: terapia por adequação à Lume e ao escopo; sem vencedora geográfica. CPC/volume/concorrência Google e interessados não validados; próximos insumos são exports do Planejador da conta BRL. Nenhuma campanha ou mensagem criada. Pesquisa não exaustiva; falhas de SERP/HTTP registradas.
+
+## /en: atendimento por e-mail e proposta escrita
+
+Usuário aprovou avançar oferta e página enquanto PayPal fica para depois. E-mail criado: gabrielbatista.digital@gmail.com; envio/resposta ainda não validados. Principais CTAs da /en abrem mailto com brief e assunto, mantendo composição visual. Filmes e diagnóstico continuam por WhatsApp. Processo, FAQ e contato explicam trabalho remoto do Brasil, comunicação escrita e proposta em USD, sem preço ou prazo fictício. Não mexer nas outras línguas por consequência. Preço em docs/internacional/PRECO-USD.md; recebimento/formalização pendentes. Alterações locais, sem publicação.
+
+## Continuidade mais recente: preparação internacional e e-mail
+
+- Preparação de atendimento a americanos em inglês autorizada; atendimento escolhido por e-mail e mensagens, sem reunião obrigatória. Pacote em `docs/internacional/LEIA-ME.md`, `ATENDIMENTO-E-PROPOSTA.md`, `EMAIL-DOMINIO.md`.
+- Preço USD não aprovado; exemplos internos não são tabela comercial. Sem anúncios EUA, compras ou assinaturas. Página /en auditada estaticamente, não alterada nesta etapa. Proposta, qualificação e respostas em inglês prontas para revisão.
+- E-mail separado solicitado. Proposta `hello@gabrielbatistadigital.com.br`, ainda inexistente/não testado. DNS público: NS Registro.br, sem resposta MX/TXT no raiz. Verificação não comprova inexistência de assinatura ou caixa. Zoho gratuito só se disponível no cadastro/data center; valores, TXT de verificação e DKIM devem vir do painel real. Preservar site e registros existentes.
+- Campanha MG: CPC R$7 confirmado pelo usuário ao reabrir as configurações. 27/11 quatro impressões, 28/11 três; zero cliques/gasto observado. Duas frases adicionadas em 28/11 à noite: criação de sites para psicólogos (em análise) e landing page para clínicas (baixo volume/em análise). Nenhuma ampliação de orçamento. Substitui os registros abaixo que ainda dizem CPC não confirmado e palavras não adicionadas.
+- Ajustes anteriores das páginas enviados em `3c7add0` à `revisao-site`. Nada comprova merge/deploy em produção. Novos documentos internacionais estão apenas locais, sem novo commit/push nesta etapa.
+
 ## Ponto de retomada para Claude: serviços, site e campanha
 
 **Pedido mais recente: commit e push para `revisao-site`. Mudanças de interface e continuidade incluídas nesse envio autorizado, sem merge em main ou deploy de produção.** A produção continua com a versão anterior; não confundir a prévia com o site publicado. A data 28/11 abaixo é a data do ambiente da revisão; os prints de campanha são de 27/11, até 21h56 de Brasília.
