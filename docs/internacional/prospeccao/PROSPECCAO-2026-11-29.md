@@ -30,7 +30,7 @@ Antes de enviar, falta:
 2. ~~Testar envio e resposta do Gmail comercial.~~ **Feito em 29/11, por volta das 20h30, segundo as capturas do usuário.**
    - O e-mail pessoal mandou para o comercial. A primeira mensagem caiu no Spam; o usuário a marcou como não spam e ela foi para a caixa de entrada.
    - A resposta do comercial chegou na caixa de entrada do pessoal.
-   - Recomendado: filtro no Gmail comercial com assunto "Website project inquiry" (o assunto fixo do botão da /en) marcado "Never send it to Spam", e olhar o Spam todo dia enquanto a conta é nova. O filtro ainda não foi confirmado.
+   - Recomendado: filtro no Gmail comercial com assunto "Website project inquiry" (o assunto fixo do botão da /en) marcado "Never send it to Spam", e olhar o Spam todo dia enquanto a conta é nova. **Filtro criado pelo usuário em 29/11, por volta das 20h35:** assunto "Website project inquiry", com estrela e "Nunca envie para a pasta de spam".
 3. Mandar de um em um, pelo Gmail, sem ferramenta de envio em massa.
 
 ### 1. Pro Cleaning Solutions
