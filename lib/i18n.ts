@@ -1,3 +1,4 @@
+import { siteConfig } from "@/lib/site";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
 import type { DiagnosisCopy } from "@/components/DiagnosisQuiz";
 
@@ -188,18 +189,18 @@ const en: HomeCopy = {
   metaDescription: "Website design and development for clinics, law firms and other premium businesses: a brand of its own, from first contact to the first conversation.",
   ogImageAlt: "Gabriel Batista: websites for clinics, law firms and premium businesses",
   skip: "Skip to content", navLabel: "Portfolio navigation",
-  nav: { work: "Projects", services: "Services", about: "About", talk: "Let's talk" }, talkCursor: "Let's talk",
+  nav: { work: "Projects", services: "Services", about: "About", talk: "Email me" }, talkCursor: "Request a proposal",
   langLabel: "Language", contactMessage: "Hi Gabriel! I saw your portfolio and I'd like to talk about a website for my business.",
   heroAlt: "Front portrait of Gabriel Batista in red light",
   offer: { label: "Web design & development", before: "Web des", after: "gn &", line2: "development" },
   tagline: "Websites with your brand's identity, for businesses people choose on trust.",
   scrollHint: { desktop: "Scroll to see how I build", phone: "Swipe to see how I build" },
   scrollGuide: { desktop: "Scroll to continue", phone: "Swipe to continue", side: "Swipe sideways" },
-  stepsCta: { label: "Start with a conversation", note: "Opens a WhatsApp chat, answered in writing" },
-  workCta: { label: "I want a site like this", note: "Opens a WhatsApp chat, answered in writing" },
+  stepsCta: { label: "Request a written proposal", note: "Opens your email app. We can plan the project in writing." },
+  workCta: { label: "Discuss a website like this", note: "Email me about your business and the project you have in mind." },
   diagnosis: {"title":"Not sure where to start?","intro":"Two questions, and I'll tell you where I would start in your case.","stepOf":"{n} of {total}","q1":"What kind of business do you have?","businesses":[{"id":"clinica","label":"Clinic or practice","msg":"I run a clinic or practice."},{"id":"advocacia","label":"Law firm","msg":"I run a law firm."},{"id":"outro","label":"Another business","msg":"I run a business."}],"q2":"Where are you today?","situations":[{"id":"sem-site","label":"I don't have a website yet","start":"A website with your business's own identity","why":"It's the foundation: where a client understands what you do and finds the next step. Google and ads come later, bringing people to it.","msg":"I don't have a website yet."},{"id":"nao-parece","label":"I have a website, but it doesn't look like my business","start":"A new website, built from your photos and your brand","why":"People who research before getting in touch decide on first impressions. A new site shows the business they will actually find.","msg":"I have a website, but it doesn't look like my business."},{"id":"pouca-gente","label":"I have a website, but few people find it","start":"Google Business Profile and Google and Instagram campaigns","why":"First, a complete profile for people searching nearby; then campaigns that bring people looking for your service to the site. I'll look at your current site in the conversation too.","msg":"I have a website, but few people find it."},{"id":"mesmas-duvidas","label":"I get inquiries, but lose time on the same questions","start":"WhatsApp automation","why":"A first automatic reply answers the most common questions and guides the client to the next step, so only what truly needs you reaches you.","msg":"I get inquiries, but lose time on the same questions."},{"id":"outra","label":"Something else: a dashboard, a CRM, an integration","start":"Custom","why":"Tell me the problem, and I'll tell you whether and how I can solve it.","msg":"I need something custom, like a dashboard, a CRM or an integration."}],"resultLabel":"Where I would start","confirm":"It's a suggestion: in the conversation we confirm what makes sense for your case.","talk":"Talk about this","note":"Opens a WhatsApp chat with your answers, answered in writing.","restart":"Start over","back":"Back","greeting":"Hi Gabriel! I answered the two questions on your site.","closing":"Can we talk?"},
-  faq: {"title":"Frequently asked questions","items":[{"q":"How much does a website cost?","a":"It depends on what your business needs: how many pages, which sections, and whether it includes services such as your Google Business Profile, ads or WhatsApp automation. In our first conversation I learn about your case and give you a price range; the proposal breaks down the cost of each part."},{"q":"How long does it take?","a":"It depends on the size of the site and the material you already have. The timeline is agreed in the proposal, before work starts."},{"q":"Do I need photos and copy ready?","a":"Not necessarily. We can use the photos you already have or produce new ones, decided case by case. The copy is written with you, based on our conversation about your business."},{"q":"Where is the site hosted? Can I use my own domain?","a":"The site is hosted on Vercel. It can use Vercel's own address or a domain of yours, if you'd like. I take care of the setup."},{"q":"What happens after launch?","a":"For maintenance and changes after launch, there is an optional monthly plan, agreed in the proposal."},{"q":"Does it work well on phones?","a":"Yes. Every page is designed and checked on phones and computers before it goes live."}]},
-  hero: { title: "Websites with your brand's identity.", sub: "For clinics, law firms and businesses people choose on trust.", projects: "See projects", talk: "Talk on WhatsApp", talkShort: "Talk" },
+  faq: {"title":"Frequently asked questions","items":[{"q":"Can we work together without meetings?","a":"Yes. We can use an email brief, written feedback and a preview link to plan and review the project. I work remotely from Brazil and communicate in English by email and messages."},{"q":"How much does a website cost?","a":"It depends on what your business needs: how many pages, which sections, and whether it includes services such as your Google Business Profile, ads or WhatsApp automation. Send me a short brief by email. I will confirm the scope, timeline and price in USD in a written proposal before work begins."},{"q":"How long does it take?","a":"It depends on the size of the site and the material you already have. The timeline is agreed in the proposal, before work starts."},{"q":"Do I need photos and copy ready?","a":"Not necessarily. We start with the brand materials and authorized photos you already have. If you need new images or copy, we agree on the approach and cost in the proposal. You approve all business and service information."},{"q":"Where is the site hosted? Can I use my own domain?","a":"The site is hosted on Vercel. It can use Vercel's own address or a domain of yours, if you'd like. I take care of the setup."},{"q":"What happens after launch?","a":"For maintenance and changes after launch, there is an optional monthly plan, agreed in the proposal."},{"q":"Does it work well on phones?","a":"Yes. Every page is designed and checked on phones and computers before it goes live."}]},
+  hero: { title: "Websites with your brand's identity.", sub: "For clinics, law firms and businesses people choose on trust.", projects: "See projects", talk: "Request a proposal", talkShort: "Email me" },
   hook: { label: "From first glance to the next click, and from there to your calendar.", first: ["From f", "rst glance"], lead: "to the next ", click: ["cl", "ck"], clickLabel: "click", tail: "and from there to your calendar.", cursor: "Start a project" },
   palmLabel: "Gabriel's open hand, palm up, holding the brand's red dot.",
   palmTitle: "Handmade, from the first stroke to the last click.", palmText: "No ready-made template: every website is born from your own brand.",
@@ -224,18 +225,18 @@ const en: HomeCopy = {
   customLead: "Custom.", customText: "Need something that isn't listed here, like a dashboard with your business numbers, a CRM or an integration between systems? Tell me the problem, and I'll tell you whether and how I can solve it.",
   stepsTitle: "How it works",
   steps: [
-    { title: "Conversation", text: "You tell me how your business works today, who your clients are and what the website needs to solve." },
-    { title: "Proposal", text: "I propose the pages, the content and whatever else makes sense for your business, with the investment for each part." },
+    { title: "Written brief", text: "Email me about your business, current website, services and the next step you want visitors to take." },
+    { title: "Proposal", text: "You receive a written scope, timeline, review process and price in USD. Additional services are quoted separately." },
     { title: "Design & code", text: "I design from your photos and brand and code the site. You follow the progress before it goes live." },
     { title: "Launch", text: "The site goes live checked on phone and desktop, ready to welcome clients." },
   ],
   aboutAlt: "Gabriel Batista", aboutTitle: ["A good idea", "has to work."], aboutText: "Especially on the phone of someone looking for you.",
   aboutIntro: ["I'm Gabriel Batista, based in Brazil.", "I design and code everything myself, so no site comes from a template."], aboutClaim: ["The designer", "is the developer."],
   principles: ["Understand the business before designing the page.", "Give the brand a language of its own.", "Make the client's next step clear in every part of the page.", "Check the experience in the browser and on the phone."],
-  aboutLink: "Talk about my website",
-  contactTitle: ["The next website could be", "yours."], contactText: "Tell me how your business works today and what you want the website to solve.",
-  contactGo: "Let's talk", contactWhere: "Opens a WhatsApp chat. I'm based in Brazil and reply in writing, in English.",
-  footerTalk: "Talk on WhatsApp", rights: "© 2026 Gabriel Batista Digital. All rights reserved.", backTop: "Back to top",
+  aboutLink: "Email me about your website",
+  contactTitle: ["The next website could be", "yours."], contactText: "Tell me about your business, your current website and what you want to improve. We can plan and review the project by email.",
+  contactGo: "Email me", contactWhere: "Opens your email app. Based in Brazil; working remotely in English.",
+  footerTalk: "Email Gabriel", rights: "© 2026 Gabriel Batista Digital. All rights reserved.", backTop: "Back to top",
   motion: { pause: "Pause motion", resume: "Turn motion on" },
   media: { interface: "Website of the project", watch: "Watch the full film", explore: "Explore project", watchFull: "Watch the full film", filmOf: "Film of the project", close: "Close", noVideo: "Your browser can't play this video.", talkNote: "Talk to Gabriel on WhatsApp." },
   avatarAlt: "Gabriel's character behind a laptop, in a dark office with a strategy board: funnel, flowchart and growth chart",
@@ -300,4 +301,7 @@ const es: HomeCopy = {
 };
 
 export const homeCopy: Record<Locale, HomeCopy> = { pt, "pt-PT": ptPT, en, es };
-export const contactUrl = (locale: Locale) => buildWhatsAppUrl(homeCopy[locale].contactMessage);
+/** English inquiries start in the visitor's email app; no email is sent by the site. */
+export const contactUrl = (locale: Locale) => locale === "en"
+  ? `mailto:${siteConfig.businessEmail}?subject=${encodeURIComponent("Website project inquiry")}&body=${encodeURIComponent("Hi Gabriel,\n\nI would like a written proposal for a website.\n\nBusiness name:\nWebsite or business profile:\nServices to present:\nWhat I would like to improve:\nTarget launch date (if any):\n\nThank you.")}`
+  : buildWhatsAppUrl(homeCopy[locale].contactMessage);
