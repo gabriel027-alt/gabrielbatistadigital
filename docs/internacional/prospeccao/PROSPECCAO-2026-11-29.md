@@ -26,7 +26,7 @@ Não foi verificado: velocidade, SEO, Google Ads, avaliações nem volume de cli
 ## Rascunhos (inglês), para revisar antes de qualquer envio
 
 Antes de enviar, falta:
-1. **Endereço postal físico válido na assinatura.** A lei americana de e-mail comercial (CAN-SPAM) exige endereço postal e uma forma clara de recusar novos contatos. O usuário precisa decidir qual endereço usar (pode ser caixa postal). Sem isso, não enviar.
+1. **Endereço postal físico válido na assinatura.** A lei americana de e-mail comercial (CAN-SPAM) exige endereço postal e uma forma clara de recusar novos contatos. O usuário precisa decidir qual endereço usar (pode ser caixa postal). Sem isso, não enviar. **Definido em 29/11:** o usuário passou o endereço na conversa com o Claude. Ele fica fora deste arquivo, porque o repositório no GitHub é público; nos rascunhos abaixo continua `[endereço postal]`.
 2. ~~Testar envio e resposta do Gmail comercial.~~ **Feito em 29/11, por volta das 20h30, segundo as capturas do usuário.**
    - O e-mail pessoal mandou para o comercial. A primeira mensagem caiu no Spam; o usuário a marcou como não spam e ela foi para a caixa de entrada.
    - A resposta do comercial chegou na caixa de entrada do pessoal.
