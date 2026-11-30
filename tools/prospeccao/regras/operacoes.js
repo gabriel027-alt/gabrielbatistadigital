@@ -1,0 +1,107 @@
+import { Supressao } from './supressao.js';
+import { filtrarLiberaveis } from './paises.js';
+import { LIMITE_MAXIMO } from './limite.js';
+
+export const RESULTADOS = {
+  yes: 'Respondeu "yes"',
+  outra: 'Respondeu outra coisa',
+  no: 'Respondeu "no"',
+  devolvido: 'Devolvido (bounce)',
+  spam: 'Marcou como spam / reclamou',
+};
+
+export function pausar(ws, motivo, ator = 'usuario') {
+  const c = ws.config();
+  c.regras.pausado = true;
+  c.regras.pausaMotivo = motivo;
+  ws.salvarConfig(c);
+  ws.registro.anotar({ acao: 'pausado', regra: ator === 'sistema' ? 'pausa-automatica-por-risco' : 'pausar-tudo', ator, detalhe: { motivo } });
+}
+
+export function retomar(ws, ator = 'usuario') {
+  const c = ws.config();
+  c.regras.pausado = false;
+  c.regras.pausaMotivo = null;
+  ws.salvarConfig(c);
+  ws.registro.anotar({ acao: 'retomado', regra: 'pausar-tudo', ator });
+}
+
+/** Pausa automática por risco: devoluções em 7 dias acima do limite ou qualquer reclamação de spam. */
+export function avaliarRiscos(ws) {
+  const c = ws.config();
+  if (c.regras.pausado) return null;
+  const seteDias = ws.relogio() - 7 * 86400000;
+  const recentes = ws.leads.filtrar((l) => l.resultado && Date.parse(l.resultado.data) >= seteDias);
+  const devolvidos = recentes.filter((l) => l.resultado.tipo === 'devolvido').length;
+  const spam = recentes.filter((l) => l.resultado.tipo === 'spam').length;
+  let motivo = null;
+  if (spam > 0) motivo = `${spam} reclamação(ões) de spam nos últimos 7 dias`;
+  else if (devolvidos >= c.regras.limiteDevolucoes) motivo = `${devolvidos} devoluções nos últimos 7 dias (limite ${c.regras.limiteDevolucoes})`;
+  if (motivo) pausar(ws, motivo, 'sistema');
+  return motivo;
+}
+
+export function cancelarFila(ws, filaId, ator = 'usuario') {
+  const item = ws.fila.obter(filaId);
+  if (!item || item.estado !== 'agendado') throw new Error('item não está agendado');
+  ws.fila.atualizar(filaId, { estado: 'cancelado' });
+  ws.rascunhos.atualizar(item.rascunhoId, { estado: 'pronto' });
+  ws.leads.atualizar(item.leadId, { estado: 'rascunho' });
+  ws.registro.anotar({ acao: 'cancelado', regra: 'fila-enviando-em-breve', ator, alvo: filaId });
+}
+
+/** O usuário confirma que enviou pelo Gmail (fase 1 não envia nada sozinha). */
+export function marcarEnviado(ws, filaId, ator = 'usuario') {
+  const item = ws.fila.obter(filaId);
+  if (!item || item.estado !== 'agendado') throw new Error('item não está agendado');
+  const agora = new Date(ws.relogio()).toISOString();
+  ws.fila.atualizar(filaId, { estado: 'enviado', enviadoEm: agora });
+  ws.rascunhos.atualizar(item.rascunhoId, { estado: 'enviado' });
+  ws.leads.atualizar(item.leadId, { estado: 'enviado', enviadoEm: agora });
+  ws.registro.anotar({ acao: 'enviado-pelo-usuario', regra: 'primeiro-contato-com-aprovacao', ator, alvo: filaId, detalhe: { canal: 'gmail-manual' } });
+}
+
+/** Resultado de um lead. "no" e "spam" entram na supressão permanente na hora. */
+export function registrarResultado(ws, leadId, tipo, nota = '', ator = 'usuario') {
+  if (!RESULTADOS[tipo]) throw new Error(`resultado inválido: ${tipo}`);
+  const lead = ws.leads.obter(leadId);
+  const data = new Date(ws.relogio()).toISOString();
+  ws.leads.atualizar(leadId, { resultado: { tipo, nota, data }, estado: tipo === 'yes' ? 'yes' : tipo === 'no' || tipo === 'spam' ? 'recusou' : 'respondeu' });
+  ws.registro.anotar({ acao: 'resultado', regra: 'registro-manual', ator, alvo: leadId, detalhe: { tipo } });
+  if (tipo === 'no' || tipo === 'spam') {
+    const s = new Supressao(ws.pasta, ws.relogio);
+    for (const email of lead.emails || []) s.adicionar(email, `respondeu ${tipo}`, ator);
+    if (lead.dominio) s.adicionar(`@${lead.dominio}`, `respondeu ${tipo} (domínio do site)`, ator);
+    ws.registro.anotar({ acao: 'suprimido', regra: 'quem-disse-no-nunca-mais', ator: 'sistema', alvo: leadId });
+  }
+  return avaliarRiscos(ws);
+}
+
+/** Mudanças de configuração com limites e registro. */
+export function salvarRegras(ws, mudancas, ator = 'usuario') {
+  const c = ws.config();
+  const antes = structuredClone(c.regras);
+  if (mudancas.limiteDiario !== undefined) {
+    const n = Math.floor(Number(mudancas.limiteDiario));
+    if (!Number.isFinite(n) || n < 0 || n > LIMITE_MAXIMO) throw new Error(`Limite diário precisa ficar entre 0 e ${LIMITE_MAXIMO}.`);
+    c.regras.limiteDiario = n;
+  }
+  if (mudancas.ensaio !== undefined) c.regras.ensaio = Boolean(mudancas.ensaio);
+  if (mudancas.paisesLiberados) {
+    const novos = filtrarLiberaveis(mudancas.paisesLiberados);
+    // Regra nova volta ao modo de ensaio: primeiro mostra o que faria.
+    if (novos.some((p) => !antes.paisesLiberados.includes(p))) c.regras.ensaio = true;
+    c.regras.paisesLiberados = novos;
+  }
+  for (const campo of ['janelaEnvio', 'horarioSilencio']) {
+    if (mudancas[campo]) {
+      for (const k of ['inicio', 'fim']) {
+        if (mudancas[campo][k] && !/^\d{2}:\d{2}$/.test(mudancas[campo][k])) throw new Error('Horário no formato HH:MM.');
+      }
+      c.regras[campo] = { ...c.regras[campo], ...mudancas[campo] };
+    }
+  }
+  ws.salvarConfig(c);
+  ws.registro.anotar({ acao: 'regras-alteradas', regra: 'configuracoes', ator, detalhe: { antes, depois: c.regras } });
+  return c;
+}

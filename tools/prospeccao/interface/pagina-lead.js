@@ -1,0 +1,185 @@
+import { html, cru, dataHora } from './html.js';
+import { pagina, selo, seloNivel, campoCsrf } from './layout.js';
+import { seloLead } from './paginas.js';
+import { listaDeVerificacao } from '../regras/checklist.js';
+import { formatarHora } from '../regras/agenda.js';
+import { RESULTADOS } from '../regras/operacoes.js';
+import { linkTransparenciaAds } from '../busca/fontes.js';
+import { MARCADORES, montarCorpo, TIPOS_FRASE } from '../qualidade/texto.js';
+import { apiLigada } from '../escrita/escritor-api.js';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const ROTULO_TIPO = { saudacao: 'Saudação', apresentacao: 'Apresentação', fato: 'Fato (precisa de prova)', forca: 'Ponto forte (precisa de prova)', sugestao: 'Sugestão', oferta: 'Oferta', pergunta: 'Pergunta', despedida: 'Despedida', assinatura: 'Assinatura', recusa: 'Linha de recusa' };
+
+function resumoValor(v) {
+  if (v === null || v === undefined) return '';
+  if (typeof v !== 'object') return String(v);
+  return Object.entries(v).filter(([, x]) => x !== null && x !== undefined).map(([k, x]) => `${k}: ${Array.isArray(x) ? x.join(', ') : typeof x === 'object' ? JSON.stringify(x) : x}`).join(' · ');
+}
+
+function substituicoes(privado, mascarar) {
+  return {
+    [MARCADORES.email]: privado.emailRemetente || (mascarar ? '[e-mail do remetente: preencher em Configurações]' : ''),
+    [MARCADORES.endereco]: privado.enderecoPostal || (mascarar ? '[endereço postal: preencher em Configurações]' : ''),
+  };
+}
+
+function painelProva(lead, analise, provas, config, ctx) {
+  const capturas = provas.filter((p) => p.tipo === 'captura');
+  const medicoes = provas.filter((p) => p.tipo !== 'captura');
+  return html`<section class="cartao" aria-labelledby="t-prova"><h2 id="t-prova">Prova</h2>
+  ${analise ? html`<p class="suave">Analisado em ${dataHora(analise.data, config.fuso)} · ${analise.url}</p>` : html`<p class="suave">Sem análise.</p>`}
+  ${capturas.length ? html`<div class="capturas">${capturas.map((c) => html`<figure><a href="/capturas/${lead.id}/${c.captura}"><img src="/capturas/${lead.id}/${c.captura}" alt="${c.rotulo}" loading="lazy"></a><figcaption>${c.rotulo} · ${dataHora(c.data, config.fuso)}</figcaption></figure>`)}</div>` : ''}
+  <h3 class="secao">Medições e textos do site</h3>
+  ${medicoes.length ? html`<div class="rolagem" tabindex="0" role="region" aria-label="Tabela"><table class="tabela"><thead><tr><th scope="col">O que foi visto</th><th scope="col">Valores</th><th scope="col">Quando</th></tr></thead><tbody>
+  ${medicoes.map((p) => html`<tr id="${p.id}"><td>${p.rotulo}</td><td class="num">${resumoValor(p.valor)}</td><td class="num">${dataHora(p.data, config.fuso)}</td></tr>`)}
+  </tbody></table></div>` : html`<p class="suave">Nada medido.</p>`}
+  <h3 class="secao">Anúncios no Google</h3>
+  <p class="suave">Conferência manual no Centro de Transparência de Anúncios (sem API). <a href="${linkTransparenciaAds(lead.dominio, lead.pais)}" target="_blank" rel="noopener noreferrer">Abrir para ${lead.dominio}</a></p>
+  <form method="post" action="/lead/${lead.id}/anuncios" class="linha-form">${campoCsrf(ctx.sessao)}
+    <div class="campo"><label for="anuncia">Anuncia no Google?</label><select id="anuncia" name="anunciaGoogle">${[['nao-conferido', 'Não conferido'], ['sim', 'Sim'], ['nao', 'Não']].map(([v, r]) => html`<option value="${v}" ${lead.sinais?.anunciaGoogle === v ? cru('selected') : ''}>${r}</option>`)}</select></div>
+    <div class="campo" style="align-self:end"><button class="botao pequeno" type="submit">Salvar e recalcular nota</button></div>
+  </form></section>`;
+}
+
+function editorVisual(rascunho, qualidade, provas, privado, config) {
+  const porId = new Map(provas.map((p) => [p.id, p]));
+  const subs = substituicoes(privado, true);
+  const paragrafos = [];
+  rascunho.frases.forEach((f, i) => {
+    const r = qualidade.frases[i];
+    const cls = !r.ok ? 'sem-prova' : r.precisaProva ? 'com-prova' : '';
+    let texto = f.texto;
+    for (const [m, v] of Object.entries(subs)) texto = texto.split(m).join(v);
+    const ligadas = (f.provaIds || []).map((id) => porId.get(id)).filter(Boolean);
+    const dica = !r.ok
+      ? html`<strong>Não sai assim:</strong> ${r.problemas.join('; ')}.`
+      : ligadas.length
+        ? html`${ligadas.map((p) => html`<span>${p.rotulo} (${dataHora(p.data, config.fuso)})${p.captura ? html`<img src="/capturas/${rascunho.leadId}/${p.captura}" alt="">` : ''}</span><br>`)}`
+        : null;
+    const corpo = dica
+      ? html`<span class="frase ${cls}"><button type="button" class="gatilho" aria-describedby="dica-${i}">${texto}</button><span class="dica" role="tooltip" id="dica-${i}">${dica}</span></span>`
+      : html`<span class="frase">${texto}</span>`;
+    const p = f.paragrafo ?? 0;
+    paragrafos[p] ??= { tipo: f.tipo, partes: [] };
+    paragrafos[p].partes.push(corpo);
+  });
+  return html`<div class="email">
+    <div class="assunto"><span class="suave">Assunto:</span> ${rascunho.assunto}</div>
+    ${paragrafos.filter(Boolean).map((p) => html`<p>${p.partes.map((x, k) => html`${k ? (p.tipo === 'assinatura' || p.tipo === 'despedida' ? cru('<br>') : ' ') : ''}${x}`)}</p>`)}
+  </div>
+  <p class="legenda"><span class="frase com-prova">sublinhado</span> = tem prova (passe o mouse ou foque) <span class="frase sem-prova">riscado</span> = sem prova, não sai</p>`;
+}
+
+function editorFormulario(rascunho, provas, ctx) {
+  return html`<form method="post" action="/rascunho/${rascunho.id}/editar" class="cartao">${campoCsrf(ctx.sessao)}
+  <h3>Editar rascunho</h3>
+  <p class="suave">Apague o texto de uma frase para tirá-la. Frase de fato precisa marcar a prova. Suas trocas viram preferência depois de repetidas.</p>
+  <div class="campo"><label for="assunto">Assunto</label><input id="assunto" name="assunto" type="text" value="${rascunho.assunto}"></div>
+  ${rascunho.frases.map((f, i) => html`<fieldset><legend>Frase ${i + 1}</legend>
+    <div class="linha-form"><div class="campo"><label for="tipo-${i}">Tipo</label><select id="tipo-${i}" name="tipo-${i}">${TIPOS_FRASE.map((t) => html`<option value="${t}" ${t === f.tipo ? cru('selected') : ''}>${ROTULO_TIPO[t]}</option>`)}</select></div>
+    <div class="campo"><label for="par-${i}">Parágrafo</label><input id="par-${i}" name="paragrafo-${i}" type="number" min="0" max="9" value="${f.paragrafo ?? 0}"></div></div>
+    <div class="campo"><label for="texto-${i}">Texto</label><textarea id="texto-${i}" name="texto-${i}">${f.texto}</textarea></div>
+    ${provas.length && !['assinatura', 'despedida', 'recusa', 'saudacao'].includes(f.tipo) ? html`<div class="campo"><span class="suave">Provas:</span>${provas.map((p) => html`<label class="escolha"><input type="checkbox" name="prova-${i}" value="${p.id}" ${(f.provaIds || []).includes(p.id) ? cru('checked') : ''}> ${p.rotulo}</label>`)}</div>` : ''}
+  </fieldset>`)}
+  <input type="hidden" name="total" value="${rascunho.frases.length}">
+  <button class="botao primario" type="submit">Salvar edição</button> <a class="botao" href="/lead/${rascunho.leadId}">Cancelar</a>
+</form>`;
+}
+
+export function paginaLead(ctx, leadId, { editar = false, instrucao = null, erro = null } = {}) {
+  const { ws } = ctx;
+  const config = ws.config();
+  const lead = ws.leads.obter(leadId);
+  if (!lead) return null;
+  const privado = ws.privado();
+  const analise = lead.analiseId ? ws.analises.obter(lead.analiseId) : null;
+  const provas = ws.provas.filtrar((p) => p.leadId === lead.id);
+  const rascunho = lead.rascunhoId ? ws.rascunhos.obter(lead.rascunhoId) : null;
+  const rascunhoAtivo = rascunho && rascunho.estado !== 'descartado' ? rascunho : null;
+  const filaItem = rascunhoAtivo ? ws.fila.filtrar((f) => f.rascunhoId === rascunhoAtivo.id).at(-1) : null;
+  let lista = null;
+  if (rascunhoAtivo && rascunhoAtivo.estado === 'pronto') lista = listaDeVerificacao(ws, rascunhoAtivo.id);
+  const pedidoPendente = fs.existsSync(path.join(ws.pasta, 'pedidos', `${lead.id}.pedido.json`)) && !rascunhoAtivo;
+  const respostaPronta = fs.existsSync(path.join(ws.pasta, 'pedidos', `${lead.id}.resposta.json`));
+  const alvos = new Set([lead.id, ...ws.rascunhos.filtrar((r) => r.leadId === lead.id).map((r) => r.id), ...ws.fila.filtrar((f) => f.leadId === lead.id).map((f) => f.id)]);
+  const historico = ws.registro.ler().filter((l) => alvos.has(l.alvo) || l.detalhe?.leadId === lead.id).reverse();
+
+  const secaoRascunho = (() => {
+    if (lead.estado === 'descartado') return html`<div class="cartao"><h2>Rascunho</h2><p>${selo('bloqueado', 'Descartado')} ${lead.descarte?.motivo}</p></div>`;
+    if (!rascunhoAtivo) {
+      return html`<section class="cartao" aria-labelledby="t-escrever"><h2 id="t-escrever">Escrever o primeiro contato</h2>
+      <p class="suave">Todo texto passa pelas seis camadas: prova por frase, copywriting, humanizer, guia do idioma (${lead.idioma}), exemplos de ouro e suas edições anteriores.</p>
+      ${instrucao ? html`<div class="alerta info"><p><strong>Cole isto no Claude Code</strong> (sua assinatura, sem custo extra):</p><pre class="texto" id="instrucao">${instrucao}</pre><p><button class="botao pequeno" type="button" data-copiar="instrucao">Copiar instrução</button></p></div>` : ''}
+      <div class="grade">
+        <form method="post" action="/lead/${lead.id}/pedir-claude">${campoCsrf(ctx.sessao)}<button class="botao primario" type="submit">Pedir ao Claude Code</button><p class="ajuda">Grava o brief (só fatos do site) e mostra a instrução para colar.</p></form>
+        <form method="post" action="/lead/${lead.id}/importar-claude">${campoCsrf(ctx.sessao)}<button class="botao" type="submit" ${respostaPronta ? '' : cru('disabled')}>Importar resposta do Claude Code</button><p class="ajuda">${respostaPronta ? 'Resposta encontrada.' : pedidoPendente ? 'Esperando o arquivo de resposta.' : 'Peça primeiro.'}</p></form>
+        <form method="post" action="/lead/${lead.id}/rascunho">${campoCsrf(ctx.sessao)}<button class="botao" type="submit">Usar modelo por lacunas</button><p class="ajuda">Reserva sem IA: frases prontas, só com as provas que existem.</p></form>
+        <form method="post" action="/lead/${lead.id}/api">${campoCsrf(ctx.sessao)}<button class="botao" type="submit" ${apiLigada(config) ? '' : cru('disabled')}>API do Claude</button><p class="ajuda">${apiLigada(config) ? 'Ligada.' : 'Desligada até você aprovar (custo por uso).'}</p></form>
+      </div></section>`;
+    }
+    const q = lista?.qualidade;
+    const corpoEditor = editar && rascunhoAtivo.estado === 'pronto' ? editorFormulario(rascunhoAtivo, provas, ctx) : q ? editorVisual(rascunhoAtivo, q, provas, privado, config) : html`<pre class="texto">${rascunhoAtivo.assunto}\n\n${montarCorpo(rascunhoAtivo.frases, substituicoes(privado, true))}</pre>`;
+    return html`<section aria-labelledby="t-rasc"><div class="cabeca"><h2 id="t-rasc">Rascunho</h2><div>${seloNivel(rascunhoAtivo.nivel)} ${selo('neutro', `Variante ${rascunhoAtivo.variante}`)} ${selo('neutro', `Escritor: ${rascunhoAtivo.escritor}`)} ${selo('neutro', `${rascunhoAtivo.edicoes} edição(ões)`)}</div></div>
+    ${corpoEditor}
+    ${q ? html`<div class="grade secao">
+      <section class="cartao" aria-labelledby="t-check"><h3 id="t-check">Lista de verificação do envio</h3>
+        <ul class="verificacao">${lista.itens.map((i) => html`<li><span class="${i.ok ? 'marca-ok' : 'marca-falta'}" aria-hidden="true">${i.ok ? '✓' : '✕'}</span><span><strong>${i.rotulo}</strong> <span class="sr">${i.ok ? 'ok' : 'pendente'}</span></span><span class="det">${i.detalhe}</span></li>`)}</ul>
+        <p class="ajuda">Aprovar só acende com tudo ✓. O servidor confere de novo no clique.</p></section>
+      <section class="cartao" aria-labelledby="t-cam"><h3 id="t-cam">Camadas de qualidade</h3>
+        <ul class="camadas">${q.camadas.map((c) => html`<li>${c.ok ? selo('ok', c.nome) : selo('erro', c.nome)}${c.problemas.length ? html`<ul>${c.problemas.map((p) => html`<li>${p.severidade === 'bloqueio' ? 'Bloqueia' : 'Aviso'}${p.frase !== undefined ? ` (frase ${p.frase + 1})` : ''}: ${p.mensagem}</li>`)}</ul>` : ''}</li>`)}</ul></section>
+    </div>` : ''}
+    </section>`;
+  })();
+
+  const secaoEnvio = filaItem && filaItem.estado === 'agendado' ? (() => {
+    const subs = substituicoes(privado, false);
+    const corpoFinal = montarCorpo(rascunhoAtivo.frases, subs);
+    const para = (lead.emails || []).join(', ');
+    const mailto = `mailto:${encodeURIComponent(lead.emails?.[0] || '')}?subject=${encodeURIComponent(rascunhoAtivo.assunto)}&body=${encodeURIComponent(corpoFinal)}`;
+    return html`<section class="cartao secao" id="enviar" aria-labelledby="t-enviar"><h2 id="t-enviar">Enviar pelo Gmail (você envia)</h2>
+      <p>Melhor horário: <strong>${formatarHora(Date.parse(filaItem.agendadoPara), filaItem.fusoDestino)}</strong> na hora de lá (${filaItem.fusoDestino}) = ${formatarHora(Date.parse(filaItem.agendadoPara), config.fuso)} aqui · <span class="contagem" data-ate="${filaItem.agendadoPara}"></span></p>
+      <p class="suave">Antes de enviar, reabra o site e confira se a observação ainda vale. Envie do Gmail comercial, sem tradução automática.</p>
+      <div class="campo"><label for="env-para">Para</label><input id="env-para" type="text" readonly value="${para}"> <button class="botao pequeno" type="button" data-copiar="env-para">Copiar</button></div>
+      <div class="campo"><label for="env-assunto">Assunto</label><input id="env-assunto" type="text" readonly value="${rascunhoAtivo.assunto}"> <button class="botao pequeno" type="button" data-copiar="env-assunto">Copiar</button></div>
+      <div class="campo"><label for="env-corpo">Texto</label><textarea id="env-corpo" readonly rows="14">${corpoFinal}</textarea> <button class="botao pequeno" type="button" data-copiar="env-corpo">Copiar texto</button> <a class="botao pequeno" href="${mailto}">Abrir no app de e-mail</a></div>
+      <form method="post" action="/fila/${filaItem.id}/enviado" class="inline" data-confirmar="Confirma que você enviou este e-mail pelo Gmail?">${campoCsrf(ctx.sessao)}<button class="botao primario" type="submit">Já enviei</button></form>
+      <form method="post" action="/fila/${filaItem.id}/cancelar" class="inline">${campoCsrf(ctx.sessao)}<button class="botao perigo" type="submit">Cancelar</button></form>
+    </section>`;
+  })() : '';
+
+  const secaoResultado = ['enviado', 'respondeu', 'yes', 'recusou'].includes(lead.estado) ? html`<section class="cartao secao" aria-labelledby="t-res"><h2 id="t-res">Resposta</h2>
+    ${lead.resultado ? html`<p>${selo(lead.resultado.tipo === 'yes' ? 'ok' : lead.resultado.tipo === 'outra' ? 'atencao' : 'bloqueado', RESULTADOS[lead.resultado.tipo])} em ${dataHora(lead.resultado.data, config.fuso)}${lead.resultado.nota ? ` · ${lead.resultado.nota}` : ''}</p>` : html`<p class="suave">Enviado em ${dataHora(lead.enviadoEm, config.fuso)}. Sem resposta em uma semana: no máximo um lembrete curto.</p>`}
+    ${lead.estado === 'recusou' ? html`<p class="suave">Na lista de recusa para sempre.</p>` : html`<form method="post" action="/lead/${lead.id}/resultado">${campoCsrf(ctx.sessao)}
+      <fieldset><legend>Registrar o que aconteceu</legend>${Object.entries(RESULTADOS).map(([k, r]) => html`<label class="escolha"><input type="radio" name="tipo" value="${k}" required> ${r}</label>`)}</fieldset>
+      <div class="campo"><label for="nota-res">Observação (opcional)</label><input id="nota-res" name="nota" type="text"></div>
+      <button class="botao" type="submit">Registrar</button><p class="ajuda">"no" e spam entram na lista de recusa na hora e não saem mais. Devoluções e spam podem pausar tudo.</p></form>`}
+  </section>` : '';
+
+  const corpo = html`
+<div class="cabeca"><div><p class="suave"><a href="/buscar">Buscar</a> / lead</p><h1>${lead.empresa}</h1>
+<p>${seloLead(lead)} <span class="num">Nota ${lead.nota ?? '–'}</span> · ${lead.cidade}${lead.regiao ? `, ${lead.regiao}` : ''} · ${lead.pais} · ${lead.idioma} · <a href="${lead.site}" target="_blank" rel="noopener noreferrer">${lead.dominio}</a></p>
+<p class="suave">Contato público: ${(lead.emails || []).join(', ') || 'nenhum'} · fonte: ${lead.fonte}</p></div></div>
+${erro ? html`<div class="alerta grave" role="alert">${erro}</div>` : ''}
+${lead.motivos?.length ? html`<details class="cartao"><summary><strong>Por que a nota ${lead.nota}</strong></summary><ul>${lead.motivos.map((m) => html`<li><span class="num">+${m.pontos}</span> ${m.motivo}</li>`)}</ul></details>` : ''}
+<div class="duas secao">
+  <div>${secaoRascunho}${secaoEnvio}${secaoResultado}</div>
+  <div>${painelProva(lead, analise, provas, config, ctx)}
+  <section class="cartao" aria-labelledby="t-hist"><h2 id="t-hist">Histórico</h2>${historico.length ? html`<ul>${historico.map((h) => html`<li><span class="num">${dataHora(h.data, config.fuso)}</span> · ${h.acao} <span class="suave">(${h.regra || '—'}, ${h.ator})</span></li>`)}</ul>` : html`<p class="suave">Vazio.</p>`}</section></div>
+</div>`;
+
+  let barra = null;
+  if (rascunhoAtivo && rascunhoAtivo.estado === 'pronto' && !editar) {
+    const quando = lista.agendamento;
+    const explica = lista.liberado
+      ? (lista.ensaio ? 'Ensaio: aprovar só registra o que faria. Nada é agendado.' : `Aprovar não envia: libera o texto e agenda um lembrete para ${formatarHora(quando.quando, quando.fuso)} (manhã de lá). Você envia pelo Gmail.`)
+      : `Aprovar fica apagado até tudo ✓. Falta: ${lista.itens.filter((i) => !i.ok).map((i) => i.rotulo).join(', ')}.`;
+    barra = html`<div class="barra-acao" role="region" aria-label="Ações do rascunho"><div class="dentro">
+      <form method="post" action="/rascunho/${rascunhoAtivo.id}/aprovar" class="inline">${campoCsrf(ctx.sessao)}<button class="botao primario" type="submit" data-atalho="a" ${lista.liberado ? '' : cru('disabled')}>Aprovar <kbd>A</kbd></button></form>
+      <a class="botao" href="/lead/${lead.id}?editar=1" data-atalho="e">Editar <kbd>E</kbd></a>
+      <form method="post" action="/lead/${lead.id}/descartar" class="inline" data-confirmar="Descartar este lead? Ele não aparece mais nas buscas.">${campoCsrf(ctx.sessao)}<button class="botao perigo" type="submit" data-atalho="d">Descartar <kbd>D</kbd></button></form>
+      <p class="explica">${explica}</p></div></div>`;
+  }
+  return pagina({ ...ctx, titulo: lead.empresa, atual: 'buscar', corpo, barra });
+}

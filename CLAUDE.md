@@ -4,6 +4,10 @@
 
 Leia primeiro [Retomada consolidada para Claude](docs/internacional/RETOMADA-2026-11-29.md). Esse registro prevalece sobre pendências antigas abaixo: Brasil com 13 impressões, zero cliques e gasto; CPC máximo de R$ 7 confirmado; diagnósticos de qualidade sem dados. Pesquisas EUA não validaram nicho barato com tráfego útil; prospecção personalizada em preparação, nenhuma mensagem enviada. PayPal permite invoice em USD; Santander adicionado e aguardando confirmação por dois microdepósitos em até 3 dias úteis. Oferta de US$ 750 é proposta, não preço aprovado. Alterações inglesas/documentos continuam locais, sem novo push/deploy.
 
+## Ferramenta de prospecção (30/11/2026)
+
+Fase 1 construída pelo Claude em `tools/prospeccao/` (README em português, `npm run prospeccao`, `npm run prospeccao:test`). Local, só em 127.0.0.1, PIN, nada é enviado sozinho, modo de ensaio ligado por padrão. Dados pessoais em `tools/prospeccao/.dados/` (ignorada pelo Git). API do Claude desligada até aprovação; preço continua fora. Fases 2 e 3 só no modelo de dados (`tools/prospeccao/ARQUITETURA.md`). Sem push.
+
 # Continuidade do projeto
 
 Leia `AGENTS.md` e depois **Ponto de retomada para Claude: serviços, site e campanha**, no início de `docs/DESIGN-SYSTEM.md`.

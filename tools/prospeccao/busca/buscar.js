@@ -1,0 +1,107 @@
+import path from 'node:path';
+import { buscarDuckDuckGo, buscarExpertise, urlExpertise, lerUrlsColadas, dominioDe, DIRETORIOS } from './fontes.js';
+import { marcaFranquia } from './franquias.js';
+import { pontuar } from './pontuacao.js';
+import { analisarSite, abrirNavegador } from '../analise/analisar.js';
+import { Supressao } from '../regras/supressao.js';
+import { idiomaPadrao } from '../regras/paises.js';
+
+function nomeEmpresa(titulo, dominio) {
+  const t = (titulo || '').split(/\s[|\-–—:]\s|\s·\s/)[0].trim();
+  return t && t.length <= 70 ? t : dominio;
+}
+
+/** Converte a análise em provas guardadas (uma por achado, captura e sinal). */
+export function salvarProvas(ws, lead, analise) {
+  const base = { leadId: lead.id, url: analise.url, data: analise.data };
+  const telaCel = analise.capturas.find((c) => c.tela === 'celular' && c.tipo === 'primeira-tela')?.arquivo || null;
+  const provas = [];
+  const add = (p) => provas.push(ws.provas.inserir({ ...base, ...p }));
+  for (const c of analise.capturas) {
+    add({ codigo: `captura-${c.tela}`, tipo: 'captura', rotulo: c.tela === 'celular' ? `Captura no celular (375x812), ${c.tipo}` : `Captura no PC (1366x768), ${c.tipo}`, valor: { viewport: c.tela === 'celular' ? '375x812' : '1366x768', tipo: c.tipo }, captura: c.arquivo });
+  }
+  for (const a of analise.achados) add({ codigo: a.codigo, tipo: 'medicao', rotulo: a.rotulo, valor: a.valor, captura: telaCel });
+  const s = analise.sinais || {};
+  if (s.anosTrecho) add({ codigo: 'anos-no-mercado', tipo: 'texto-site', rotulo: `Texto do site: "${s.anosTrecho}"`, valor: { trecho: s.anosTrecho, ano: s.anoFundacao, anos: s.anosNoMercado } });
+  if (s.avaliacoes?.total) add({ codigo: 'avaliacoes', tipo: 'avaliacao', rotulo: `Avaliações publicadas no site: ${s.avaliacoes.nota} (${s.avaliacoes.total})`, valor: s.avaliacoes });
+  if (s.contratando) add({ codigo: 'contratando', tipo: 'sinal', rotulo: `Texto do site: "${s.contratando}"`, valor: { trecho: s.contratando } });
+  return provas;
+}
+
+/**
+ * Busca, filtra, analisa e dá nota. Tudo o que é descartado fica registrado com o motivo.
+ * @param {import('../nucleo/workspace.js').Workspace} ws
+ * @param {{nicho:string, cidade:string, regiao?:string, pais:string, idioma?:string, fontes?:string[], urls?:string, expertiseUrl?:string, maximo?:number}} pedido
+ */
+export async function executarBusca(ws, pedido, { progresso = () => {}, buscar = fetch, navegador = null, analisar = analisarSite } = {}) {
+  const idioma = pedido.idioma || idiomaPadrao(pedido.pais);
+  const fontes = pedido.fontes || ['duckduckgo', 'expertise'];
+  const descartados = [];
+  const candidatos = [];
+  const erros = [];
+
+  progresso({ etapa: 'fontes', texto: 'Consultando fontes públicas' });
+  if (fontes.includes('duckduckgo')) {
+    const consulta = `${pedido.nicho} ${pedido.cidade} ${pedido.regiao || ''}`.trim();
+    try { candidatos.push(...(await buscarDuckDuckGo(consulta, buscar))); } catch (e) { erros.push(`DuckDuckGo: ${e.message}`); }
+  }
+  if (fontes.includes('expertise')) {
+    const url = pedido.expertiseUrl || (pedido.regiao ? urlExpertise(pedido.regiao, pedido.cidade, pedido.nicho) : null);
+    if (url) {
+      try { candidatos.push(...(await buscarExpertise(url, buscar))); } catch (e) { erros.push(`Expertise.com: ${e.message}`); }
+    }
+  }
+  candidatos.push(...lerUrlsColadas(pedido.urls));
+
+  const supr = new Supressao(ws.pasta, ws.relogio);
+  const conhecidos = new Set(ws.leads.todos().map((l) => l.dominio));
+  const vistos = new Set();
+  const fila = [];
+  for (const c of candidatos) {
+    const dominio = dominioDe(c.url);
+    if (!dominio || vistos.has(dominio)) continue;
+    vistos.add(dominio);
+    const registro = { titulo: c.titulo, dominio, fonte: c.fonte };
+    if (DIRETORIOS.test(dominio)) { descartados.push({ ...registro, motivo: 'diretório ou rede social, não é o site da empresa' }); continue; }
+    const marca = marcaFranquia({ titulo: c.titulo, dominio });
+    if (marca) { descartados.push({ ...registro, motivo: `franquia (${marca})` }); continue; }
+    if (conhecidos.has(dominio)) { descartados.push({ ...registro, motivo: 'já analisado antes' }); continue; }
+    if (supr.conferir(`x@${dominio}`).suprimido) { descartados.push({ ...registro, motivo: 'na lista de recusa' }); continue; }
+    fila.push({ ...c, dominio });
+  }
+  const lote = fila.slice(0, pedido.maximo || 12);
+  for (const c of fila.slice(lote.length)) descartados.push({ titulo: c.titulo, dominio: c.dominio, fonte: c.fonte, motivo: 'acima do máximo desta busca' });
+
+  const leadIds = [];
+  const nav = lote.length ? navegador || (await abrirNavegador()) : null;
+  try {
+    for (const [i, c] of lote.entries()) {
+      progresso({ etapa: 'analise', texto: `Analisando ${c.dominio}`, atual: i + 1, total: lote.length });
+      const lead = ws.leads.inserir({
+        empresa: nomeEmpresa(c.titulo, c.dominio), site: c.url, dominio: c.dominio,
+        cidade: pedido.cidade, regiao: (pedido.regiao || '').toUpperCase(), pais: pedido.pais, idioma, nicho: pedido.nicho,
+        fonte: c.fonte, emails: [], estado: 'analisando', sinais: { anunciaGoogle: 'nao-conferido' },
+      });
+      const analise = await analisar(c.url, { navegador: nav, pastaCapturas: path.join(ws.pastaCapturas, lead.id), prefixo: c.dominio.replace(/[^a-z0-9]/g, '-'), relogio: ws.relogio });
+      const registroAnalise = ws.analises.inserir({ leadId: lead.id, ...analise });
+      const emails = analise.medicoes.celular?.emails || [];
+      salvarProvas(ws, lead, analise);
+      const { nota, motivos } = pontuar({ achados: analise.achados, sinais: analise.sinais, emails, dominio: c.dominio });
+      const estado = analise.veredito.abordar ? 'analisado' : 'descartado';
+      ws.leads.atualizar(lead.id, {
+        emails, analiseId: registroAnalise.id, nota, motivos, estado,
+        sinais: { ...analise.sinais, anunciaGoogle: 'nao-conferido' },
+        descarte: analise.veredito.abordar ? null : { motivo: analise.veredito.motivo },
+      });
+      if (!analise.veredito.abordar) descartados.push({ titulo: c.titulo, dominio: c.dominio, fonte: c.fonte, motivo: analise.veredito.motivo, leadId: lead.id });
+      leadIds.push(lead.id);
+    }
+  } finally {
+    if (nav && !navegador) await nav.close();
+  }
+
+  const busca = ws.buscas.inserir({ ...pedido, idioma, fontes, encontrados: candidatos.length, leadIds, descartados, erros });
+  ws.registro.anotar({ acao: 'busca', regra: 'fontes-publicas', ator: 'usuario', alvo: busca.id, detalhe: { nicho: pedido.nicho, cidade: pedido.cidade, analisados: leadIds.length, descartados: descartados.length, erros } });
+  progresso({ etapa: 'fim', texto: 'Busca concluída', buscaId: busca.id });
+  return busca;
+}

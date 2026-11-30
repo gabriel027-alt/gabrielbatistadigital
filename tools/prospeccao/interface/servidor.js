@@ -1,0 +1,289 @@
+import http from 'node:http';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import { Pin } from '../seguranca/pin.js';
+import { cssTema } from './layout.js';
+import { paginaEntrar, paginaHoje, paginaBuscar, paginaNumeros, paginaRegistro, paginaFase2 } from './paginas.js';
+import { paginaLead } from './pagina-lead.js';
+import { paginaConfiguracoes } from './pagina-config.js';
+import { executarBusca } from '../busca/buscar.js';
+import { pontuar } from '../busca/pontuacao.js';
+import { aprovar } from '../regras/checklist.js';
+import { pausar, retomar, cancelarFila, marcarEnviado, registrarResultado, salvarRegras } from '../regras/operacoes.js';
+import { Supressao } from '../regras/supressao.js';
+import { criarRascunhoModelo, criarRascunhoApi, pedirAoClaudeCode, importarDoClaudeCode, editarRascunho, descartarLead } from '../escrita/rascunhos.js';
+
+const AQUI = path.dirname(fileURLToPath(import.meta.url));
+const ESTATICO = path.join(AQUI, 'estatico');
+export const HOST = '127.0.0.1';
+
+function caminhoFonte() {
+  try {
+    const req = createRequire(import.meta.url);
+    const pkg = req.resolve('@fontsource-variable/manrope/package.json');
+    return path.join(path.dirname(pkg), 'files', 'manrope-latin-wght-normal.woff2');
+  } catch {
+    return null;
+  }
+}
+
+function cookies(req) {
+  return Object.fromEntries((req.headers.cookie || '').split(';').map((c) => c.trim().split('=')).filter(([k]) => k).map(([k, ...v]) => [k, decodeURIComponent(v.join('='))]));
+}
+
+function lerCorpo(req) {
+  return new Promise((resolve, reject) => {
+    let tamanho = 0;
+    const partes = [];
+    req.on('data', (c) => {
+      tamanho += c.length;
+      if (tamanho > 1_000_000) { reject(new Error('corpo grande demais')); req.destroy(); }
+      else partes.push(c);
+    });
+    req.on('end', () => resolve(new URLSearchParams(Buffer.concat(partes).toString('utf8'))));
+    req.on('error', reject);
+  });
+}
+
+const CABECALHOS = {
+  'Content-Security-Policy': "default-src 'self'; img-src 'self' data:; style-src 'self'; style-src-attr 'unsafe-inline'; script-src 'self'; font-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
+  'X-Content-Type-Options': 'nosniff',
+  // same-origin: o navegador manda Origin real nos POSTs (com no-referrer ele manda "null").
+  'Referrer-Policy': 'same-origin',
+  'X-Frame-Options': 'DENY',
+  'Cache-Control': 'no-store',
+};
+
+/**
+ * Servidor local: escuta só em 127.0.0.1, exige PIN, confere Host/Origin e token CSRF em todo POST.
+ * @param {{ws:any, porta?:number, buscaFn?:Function, sessaoHoras?:number}} opcoes
+ */
+export function criarServidor({ ws, porta = 4317, buscaFn = executarBusca, sessaoHoras = 12 }) {
+  const pin = new Pin(ws.pasta, ws.relogio);
+  const sessoes = new Map();
+  const jobs = new Map();
+  const fonte = caminhoFonte();
+  let portaReal = porta;
+
+  const hostsOk = () => new Set([`${HOST}:${portaReal}`, `localhost:${portaReal}`]);
+
+  function sessaoDe(req) {
+    const id = cookies(req).sessao;
+    const s = id && sessoes.get(id);
+    if (!s) return null;
+    if (Date.now() - s.ultimo > sessaoHoras * 3600000) { sessoes.delete(id); return null; }
+    s.ultimo = Date.now();
+    return s;
+  }
+
+  function enviar(res, status, corpo, tipo = 'text/html; charset=utf-8', extra = {}) {
+    res.writeHead(status, { ...CABECALHOS, 'Content-Type': tipo, ...extra });
+    res.end(corpo);
+  }
+  const redirecionar = (res, para, extra = {}) => { res.writeHead(303, { ...CABECALHOS, Location: para, ...extra }); res.end(); };
+
+  function novaSessao(res, destino = '/') {
+    const id = crypto.randomBytes(32).toString('hex');
+    sessoes.set(id, { id, csrf: crypto.randomBytes(24).toString('hex'), ultimo: Date.now() });
+    redirecionar(res, destino, { 'Set-Cookie': `sessao=${id}; HttpOnly; SameSite=Strict; Path=/` });
+  }
+
+  function servirEstatico(res, nome) {
+    if (nome === 'tema.css') return enviar(res, 200, cssTema(ws.config()), 'text/css; charset=utf-8');
+    if (nome === 'manrope.woff2') {
+      if (!fonte || !fs.existsSync(fonte)) return enviar(res, 404, '', 'text/plain');
+      return enviar(res, 200, fs.readFileSync(fonte), 'font/woff2', { 'Cache-Control': 'max-age=86400' });
+    }
+    const tipos = { 'estilo.css': 'text/css; charset=utf-8', 'app.js': 'text/javascript; charset=utf-8' };
+    if (!tipos[nome]) return enviar(res, 404, 'não encontrado', 'text/plain');
+    return enviar(res, 200, fs.readFileSync(path.join(ESTATICO, nome)), tipos[nome]);
+  }
+
+  function servirCaptura(res, leadId, arquivo) {
+    if (!/^lead_[a-z0-9]+$/.test(leadId) || !/^[a-z0-9-]+\.png$/.test(arquivo)) return enviar(res, 404, '', 'text/plain');
+    const alvo = path.join(ws.pastaCapturas, leadId, arquivo);
+    if (!alvo.startsWith(ws.pastaCapturas) || !fs.existsSync(alvo)) return enviar(res, 404, '', 'text/plain');
+    return enviar(res, 200, fs.readFileSync(alvo), 'image/png', { 'Cache-Control': 'private, max-age=3600' });
+  }
+
+  function iniciarBusca(pedido) {
+    const id = crypto.randomBytes(6).toString('hex');
+    jobs.set(id, { etapa: 'inicio', texto: 'Começando', atual: 0, total: 0 });
+    buscaFn(ws, pedido, { progresso: (p) => jobs.set(id, { ...jobs.get(id), ...p }) })
+      .catch((e) => jobs.set(id, { etapa: 'erro', texto: `Erro: ${e.message}` }));
+    return id;
+  }
+
+  async function tratar(req, res) {
+    const host = req.headers.host || '';
+    if (!hostsOk().has(host)) return enviar(res, 421, 'Host não permitido', 'text/plain');
+    const url = new URL(req.url, `http://${host}`);
+    const rota = url.pathname;
+    const tema = ['claro', 'escuro'].includes(cookies(req).tema) ? cookies(req).tema : 'auto';
+
+    if (req.method === 'GET' && rota.startsWith('/estatico/')) return servirEstatico(res, rota.slice('/estatico/'.length));
+
+    if (req.method === 'POST') {
+      const origem = req.headers.origin;
+      if (origem && origem !== `http://${host}`) return enviar(res, 403, 'Origem não permitida', 'text/plain');
+    }
+
+    // Entrar / criar PIN (sem sessão)
+    if (rota === '/entrar' || rota === '/pin/criar') {
+      const config = ws.config();
+      if (req.method === 'GET') return enviar(res, 200, String(paginaEntrar({ config, definido: pin.definido(), tema })));
+      const corpo = await lerCorpo(req);
+      if (rota === '/pin/criar') {
+        if (pin.definido()) return redirecionar(res, '/entrar');
+        if (corpo.get('pin') !== corpo.get('pin2')) return enviar(res, 400, String(paginaEntrar({ config, definido: false, erro: 'Os PINs não conferem.', tema })));
+        try { pin.definir(corpo.get('pin')); } catch (e) { return enviar(res, 400, String(paginaEntrar({ config, definido: false, erro: e.message, tema }))); }
+        ws.registro.anotar({ acao: 'pin-criado', regra: 'seguranca', ator: 'usuario' });
+        return novaSessao(res);
+      }
+      const r = pin.conferir(corpo.get('pin'));
+      if (r.ok) return novaSessao(res);
+      ws.registro.anotar({ acao: 'pin-errado', regra: 'seguranca', ator: 'desconhecido', detalhe: { motivo: r.motivo } });
+      const erro = r.motivo === 'bloqueado' ? `Muitas tentativas. Tente de novo em ${Math.ceil((r.esperarMs || 300000) / 60000)} min.` : r.motivo === 'sem-pin' ? 'Crie um PIN primeiro.' : 'PIN errado.';
+      return enviar(res, 401, String(paginaEntrar({ config, definido: pin.definido(), erro, tema })));
+    }
+
+    const sessao = sessaoDe(req);
+    if (!sessao) {
+      if (rota.startsWith('/api/')) return enviar(res, 401, '{"erro":"sem sessão"}', 'application/json');
+      return redirecionar(res, pin.definido() ? '/entrar' : '/pin/criar');
+    }
+    const ctx = { ws, sessao, tema };
+
+    if (req.method === 'GET') {
+      let m;
+      if (rota === '/') return enviar(res, 200, String(paginaHoje(ctx)));
+      if (rota === '/buscar') return enviar(res, 200, String(paginaBuscar(ctx, { job: url.searchParams.get('job'), buscaId: url.searchParams.get('busca') })));
+      if (rota === '/numeros') return enviar(res, 200, String(paginaNumeros(ctx)));
+      if (rota === '/registro') return enviar(res, 200, String(paginaRegistro(ctx)));
+      if (rota === '/configuracoes') return enviar(res, 200, String(paginaConfiguracoes(ctx)));
+      if (rota === '/conversas' || rota === '/respostas') return enviar(res, 200, String(paginaFase2(ctx, rota.slice(1))));
+      if ((m = rota.match(/^\/lead\/([a-z0-9_]+)$/))) {
+        const p = paginaLead(ctx, m[1], { editar: url.searchParams.get('editar') === '1', instrucao: url.searchParams.get('instrucao') === '1' ? sessao.ultimaInstrucao : null, erro: url.searchParams.get('erro') });
+        return p ? enviar(res, 200, String(p)) : enviar(res, 404, 'Lead não encontrado', 'text/plain');
+      }
+      if ((m = rota.match(/^\/capturas\/([^/]+)\/([^/]+)$/))) return servirCaptura(res, m[1], m[2]);
+      if ((m = rota.match(/^\/api\/job\/([a-f0-9]+)$/))) return enviar(res, 200, JSON.stringify(jobs.get(m[1]) || { etapa: 'erro', texto: 'busca não encontrada' }), 'application/json');
+      return enviar(res, 404, 'Página não encontrada', 'text/plain');
+    }
+
+    if (req.method !== 'POST') return enviar(res, 405, '', 'text/plain');
+    const corpo = await lerCorpo(req);
+    if (corpo.get('_csrf') !== sessao.csrf) return enviar(res, 403, 'Token inválido. Recarregue a página.', 'text/plain');
+    const voltar = (para) => redirecionar(res, para);
+    const comErro = (leadId, e) => voltar(`/lead/${leadId}?erro=${encodeURIComponent(e.message)}`);
+    let m;
+
+    if (rota === '/sair') { sessoes.delete(sessao.id); return redirecionar(res, '/entrar', { 'Set-Cookie': 'sessao=; Max-Age=0; Path=/' }); }
+    if (rota === '/tema') {
+      const t = corpo.get('tema') === 'escuro' ? 'escuro' : 'claro';
+      return redirecionar(res, req.headers.referer && new URL(req.headers.referer).host === host ? new URL(req.headers.referer).pathname : '/', { 'Set-Cookie': `tema=${t}; SameSite=Strict; Path=/; Max-Age=31536000` });
+    }
+    if (rota === '/pausar') { pausar(ws, 'Pausado por você (Pausar tudo).'); return voltar('/'); }
+    if (rota === '/retomar') { retomar(ws); return voltar('/'); }
+    if (rota === '/buscar') {
+      const pedido = {
+        nicho: (corpo.get('nicho') || '').trim(), cidade: (corpo.get('cidade') || '').trim(), regiao: (corpo.get('regiao') || '').trim(),
+        pais: corpo.get('pais') || 'US', idioma: corpo.get('idioma') || 'en', fontes: corpo.getAll('fontes'),
+        urls: corpo.get('urls') || '', expertiseUrl: (corpo.get('expertiseUrl') || '').trim() || undefined,
+        maximo: Math.min(25, Math.max(1, Number(corpo.get('maximo')) || 10)),
+      };
+      if (!pedido.nicho || !pedido.cidade) return voltar('/buscar');
+      return voltar(`/buscar?job=${iniciarBusca(pedido)}`);
+    }
+    if (rota === '/configuracoes/regras') {
+      try {
+        salvarRegras(ws, {
+          limiteDiario: corpo.get('limiteDiario'), ensaio: corpo.get('ensaio') === '1', paisesLiberados: corpo.getAll('paises'),
+          janelaEnvio: { inicio: corpo.get('janelaInicio'), fim: corpo.get('janelaFim') },
+          horarioSilencio: { inicio: corpo.get('silencioInicio'), fim: corpo.get('silencioFim') },
+        });
+        return voltar('/configuracoes');
+      } catch (e) { return enviar(res, 400, String(paginaConfiguracoes(ctx, { erro: e.message }))); }
+    }
+    if (rota === '/configuracoes/privado') {
+      ws.salvarPrivado({ emailRemetente: (corpo.get('emailRemetente') || '').trim(), enderecoPostal: (corpo.get('enderecoPostal') || '').replace(/\s*\n\s*/g, ', ').trim() });
+      ws.registro.anotar({ acao: 'assinatura-alterada', regra: 'configuracoes', ator: 'usuario' });
+      return voltar('/configuracoes#assinatura');
+    }
+    if (rota === '/supressao') {
+      new Supressao(ws.pasta, ws.relogio).adicionar(corpo.get('valor'), corpo.get('motivo') || 'manual');
+      ws.registro.anotar({ acao: 'suprimido', regra: 'quem-disse-no-nunca-mais', ator: 'usuario' });
+      return voltar('/configuracoes');
+    }
+    if ((m = rota.match(/^\/lead\/([a-z0-9_]+)\/(rascunho|pedir-claude|importar-claude|api|descartar|resultado|anuncios)$/))) {
+      const [, id, acao] = m;
+      try {
+        if (acao === 'rascunho') criarRascunhoModelo(ws, id);
+        if (acao === 'api') await criarRascunhoApi(ws, id);
+        if (acao === 'pedir-claude') { sessao.ultimaInstrucao = pedirAoClaudeCode(ws, id).instrucao; return voltar(`/lead/${id}?instrucao=1`); }
+        if (acao === 'importar-claude') importarDoClaudeCode(ws, id);
+        if (acao === 'descartar') { descartarLead(ws, id, corpo.get('motivo')); return voltar('/'); }
+        if (acao === 'resultado') registrarResultado(ws, id, corpo.get('tipo'), corpo.get('nota') || '');
+        if (acao === 'anuncios') {
+          const lead = ws.leads.obter(id);
+          const valor = ['sim', 'nao', 'nao-conferido'].includes(corpo.get('anunciaGoogle')) ? corpo.get('anunciaGoogle') : 'nao-conferido';
+          const analise = lead.analiseId ? ws.analises.obter(lead.analiseId) : { achados: [], sinais: {} };
+          const { nota, motivos } = pontuar({ achados: analise.achados, sinais: analise.sinais, emails: lead.emails, dominio: lead.dominio, anunciaGoogle: valor });
+          ws.leads.atualizar(id, { sinais: { ...lead.sinais, anunciaGoogle: valor }, nota, motivos });
+          ws.registro.anotar({ acao: 'sinal-anuncios', regra: 'conferencia-manual', ator: 'usuario', alvo: id, detalhe: { valor } });
+        }
+        return voltar(`/lead/${id}`);
+      } catch (e) { return comErro(id, e); }
+    }
+    if ((m = rota.match(/^\/rascunho\/([a-z0-9_]+)\/(aprovar|editar)$/))) {
+      const [, id, acao] = m;
+      const r = ws.rascunhos.obter(id);
+      if (!r) return enviar(res, 404, '', 'text/plain');
+      try {
+        if (acao === 'aprovar') aprovar(ws, id, 'usuario');
+        if (acao === 'editar') {
+          const total = Number(corpo.get('total')) || 0;
+          const frases = [];
+          for (let i = 0; i < total; i += 1) {
+            frases.push({ texto: (corpo.get(`texto-${i}`) || '').trim(), tipo: corpo.get(`tipo-${i}`), paragrafo: Number(corpo.get(`paragrafo-${i}`)) || 0, provaIds: corpo.getAll(`prova-${i}`) });
+          }
+          // Frase apagada sai do rascunho; a versão anterior fica guardada.
+          editarRascunho(ws, id, { assunto: (corpo.get('assunto') || '').trim(), frases: frases.filter((f) => f.texto) });
+        }
+        return voltar(`/lead/${r.leadId}`);
+      } catch (e) { return comErro(r.leadId, e); }
+    }
+    if ((m = rota.match(/^\/fila\/([a-z0-9_]+)\/(cancelar|enviado)$/))) {
+      const item = ws.fila.obter(m[1]);
+      if (!item) return enviar(res, 404, '', 'text/plain');
+      try {
+        if (m[2] === 'cancelar') cancelarFila(ws, m[1]);
+        else marcarEnviado(ws, m[1]);
+        return voltar(`/lead/${item.leadId}`);
+      } catch (e) { return comErro(item.leadId, e); }
+    }
+    return enviar(res, 404, '', 'text/plain');
+  }
+
+  const servidor = http.createServer((req, res) => {
+    tratar(req, res).catch((e) => {
+      console.error(e);
+      if (!res.headersSent) enviar(res, 500, `Erro: ${e.message}`, 'text/plain');
+    });
+  });
+
+  return {
+    servidor,
+    /** Sempre 127.0.0.1: a interface não aparece na rede. */
+    iniciar: () => new Promise((resolve) => {
+      servidor.listen(porta, HOST, () => {
+        portaReal = servidor.address().port;
+        resolve({ endereco: servidor.address().address, porta: portaReal, url: `http://${HOST}:${portaReal}/` });
+      });
+    }),
+    parar: () => new Promise((resolve) => servidor.close(resolve)),
+  };
+}

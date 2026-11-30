@@ -1,0 +1,86 @@
+{
+  "fonte": "docs/internacional/prospeccao/PROSPECCAO-2026-11-29.md (três e-mails revisados e aprovados pelo usuário; dois enviados por ele em 29 e 30/11/2026)",
+  "observacao": "E-mails de destino ficam fora; remetente e endereço viram marcadores.",
+  "exemplos": [
+    {
+      "id": "ouro-pro-cleaning",
+      "lead": { "id": "ouro-1", "empresa": "Pro Cleaning Solutions", "dominio": "procleaningsolutionsinc.com", "cidade": "Raleigh", "regiao": "NC", "pais": "US", "idioma": "en", "nicho": "house cleaning" },
+      "provas": [
+        { "id": "p1-cel", "leadId": "ouro-1", "codigo": "captura-celular", "tipo": "captura", "rotulo": "Captura no celular (375x812)", "valor": { "viewport": "375x812" } },
+        { "id": "p1-vp", "leadId": "ouro-1", "codigo": "sem-viewport", "tipo": "medicao", "rotulo": "Sem a tag de viewport: página montada com 980 px e reduzida", "valor": { "viewportMeta": null, "larguraLayout": 980 } },
+        { "id": "p1-cta", "leadId": "ouro-1", "codigo": "cta-outra-pagina", "tipo": "texto-site", "rotulo": "Para orçamento, o texto manda usar o formulário CONTACT, que fica em outra página", "valor": { "formularioNaHome": false } }
+      ],
+      "rascunho": {
+        "idioma": "en",
+        "assunto": "A phone-friendly version of procleaningsolutionsinc.com",
+        "frases": [
+          { "paragrafo": 0, "tipo": "saudacao", "texto": "Hi Pro Cleaning team," },
+          { "paragrafo": 1, "tipo": "apresentacao", "texto": "I'm Gabriel, an independent web designer based in Brazil." },
+          { "paragrafo": 2, "tipo": "fato", "texto": "I opened your website on a phone and noticed it loads as the desktop layout shrunk down, and a visitor who wants a quote is sent to a separate contact page to find the form.", "provaIds": ["p1-cel", "p1-vp", "p1-cta"] },
+          { "paragrafo": 2, "tipo": "sugestao", "texto": "A version that fits the phone screen, with the quote request and your number right at the top, could make it easier for a property manager or homeowner to reach you." },
+          { "paragrafo": 3, "tipo": "oferta", "texto": "I build custom, mobile-friendly websites and handle projects entirely by email." },
+          { "paragrafo": 3, "tipo": "pergunta", "texto": "Would you like a short written outline of what I'd change?" },
+          { "paragrafo": 4, "tipo": "despedida", "texto": "Best," },
+          { "paragrafo": 4, "tipo": "assinatura", "texto": "Gabriel Batista" },
+          { "paragrafo": 4, "tipo": "assinatura", "texto": "{{remetente_email}}" },
+          { "paragrafo": 4, "tipo": "assinatura", "texto": "{{endereco_postal}}" },
+          { "paragrafo": 5, "tipo": "recusa", "texto": "If this isn't relevant, just reply \"no\" and I won't contact you again." }
+        ]
+      }
+    },
+    {
+      "id": "ouro-green-alternative",
+      "lead": { "id": "ouro-2", "empresa": "Green Alternative Cleaning Services", "dominio": "greenalternativeclean.com", "cidade": "Raleigh", "regiao": "NC", "pais": "US", "idioma": "en", "nicho": "house cleaning", "contatoNome": "Elizabeth" },
+      "provas": [
+        { "id": "p2-cel", "leadId": "ouro-2", "codigo": "captura-celular", "tipo": "captura", "rotulo": "Captura no celular (375x812)", "valor": { "viewport": "375x812" } },
+        { "id": "p2-dobra", "leadId": "ouro-2", "codigo": "cta-abaixo-da-dobra", "tipo": "medicao", "rotulo": "Diferencial em ~1470 px e \"Free Quote\" em ~1680 px, numa tela de ~690 px", "valor": { "diferencialTopo": 1470, "ctaTopo": 1680, "alturaTela": 690 } }
+      ],
+      "rascunho": {
+        "idioma": "en",
+        "assunto": "Your eco-friendly cleaning, first on the page",
+        "frases": [
+          { "paragrafo": 0, "tipo": "saudacao", "texto": "Hi Elizabeth," },
+          { "paragrafo": 1, "tipo": "apresentacao", "texto": "I'm Gabriel, an independent web designer based in Brazil." },
+          { "paragrafo": 2, "tipo": "fato", "texto": "I visited greenalternativeclean.com on my phone.", "provaIds": ["p2-cel"] },
+          { "paragrafo": 2, "tipo": "fato", "texto": "What sets you apart, child- and pet-friendly, biodegradable products, and the \"Free Quote\" link only show up after a good amount of scrolling.", "provaIds": ["p2-dobra"] },
+          { "paragrafo": 2, "tipo": "sugestao", "texto": "Putting those two right at the top could help a parent comparing services see why to choose you and ask for a quote straight away." },
+          { "paragrafo": 3, "tipo": "oferta", "texto": "I build custom, mobile-friendly websites and handle projects entirely by email." },
+          { "paragrafo": 3, "tipo": "pergunta", "texto": "Would you like a short written outline of what I'd change?" },
+          { "paragrafo": 4, "tipo": "despedida", "texto": "Best," },
+          { "paragrafo": 4, "tipo": "assinatura", "texto": "Gabriel Batista" },
+          { "paragrafo": 4, "tipo": "assinatura", "texto": "{{remetente_email}}" },
+          { "paragrafo": 4, "tipo": "assinatura", "texto": "{{endereco_postal}}" },
+          { "paragrafo": 5, "tipo": "recusa", "texto": "If this isn't relevant, just reply \"no\" and I won't contact you again." }
+        ]
+      }
+    },
+    {
+      "id": "ouro-class-act",
+      "lead": { "id": "ouro-3", "empresa": "Class-Act Maid Service", "dominio": "classactmaids.com", "cidade": "Raleigh", "regiao": "NC", "pais": "US", "idioma": "en", "nicho": "house cleaning" },
+      "provas": [
+        { "id": "p3-anos", "leadId": "ouro-3", "codigo": "anos-no-mercado", "tipo": "texto-site", "rotulo": "Texto do site: Since 1984", "valor": { "trecho": "Since 1984", "ano": 1984 } },
+        { "id": "p3-cel", "leadId": "ouro-3", "codigo": "captura-celular", "tipo": "captura", "rotulo": "Captura no celular (375x812)", "valor": { "viewport": "375x812" } },
+        { "id": "p3-larg", "leadId": "ouro-3", "codigo": "overflow-horizontal", "tipo": "medicao", "rotulo": "Página com 768 px numa tela de 375 px", "valor": { "larguraPagina": 768, "larguraTela": 375 } },
+        { "id": "p3-menu", "leadId": "ouro-3", "codigo": "menu-cortado", "tipo": "medicao", "rotulo": "Itens do menu cortados na borda: Cle…, Revie…", "valor": { "itens": ["Cle…", "Revie…"] } }
+      ],
+      "rascunho": {
+        "idioma": "en",
+        "assunto": "classactmaids.com on a phone",
+        "frases": [
+          { "paragrafo": 0, "tipo": "saudacao", "texto": "Hi Class-Act team," },
+          { "paragrafo": 1, "tipo": "apresentacao", "texto": "I'm Gabriel, an independent web designer based in Brazil." },
+          { "paragrafo": 2, "tipo": "forca", "texto": "Serving Raleigh since 1984 is a great story.", "provaIds": ["p3-anos"] },
+          { "paragrafo": 2, "tipo": "fato", "texto": "When I opened your homepage on a phone, though, the page was wider than the screen: it scrolled sideways and the menu was cut off.", "provaIds": ["p3-cel", "p3-larg", "p3-menu"] },
+          { "paragrafo": 2, "tipo": "sugestao", "texto": "A layout that fits the phone, with \"Since 1984\" and the inquiry button up front, could make that trust easier to see.", "provaIds": ["p3-anos"] },
+          { "paragrafo": 3, "tipo": "oferta", "texto": "I build custom, mobile-friendly websites and handle projects entirely by email." },
+          { "paragrafo": 3, "tipo": "pergunta", "texto": "Would you like a short written outline of what I'd change?" },
+          { "paragrafo": 4, "tipo": "despedida", "texto": "Best," },
+          { "paragrafo": 4, "tipo": "assinatura", "texto": "Gabriel Batista" },
+          { "paragrafo": 4, "tipo": "assinatura", "texto": "{{remetente_email}}" },
+          { "paragrafo": 4, "tipo": "assinatura", "texto": "{{endereco_postal}}" },
+          { "paragrafo": 5, "tipo": "recusa", "texto": "If this isn't relevant, just reply \"no\" and I won't contact you again." }
+        ]
+      }
+    }
+  ]
+}

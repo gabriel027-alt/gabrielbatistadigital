@@ -1,0 +1,81 @@
+import { html, cru, dataHora } from './html.js';
+import { pagina, selo, campoCsrf } from './layout.js';
+import { PAISES } from '../regras/paises.js';
+import { LIMITE_MAXIMO } from '../regras/limite.js';
+import { Supressao } from '../regras/supressao.js';
+import { apiLigada, MODELO_API } from '../escrita/escritor-api.js';
+import { pastaDados } from '../nucleo/caminhos.js';
+
+export function paginaConfiguracoes(ctx, { erro = null } = {}) {
+  const { ws } = ctx;
+  const config = ws.config();
+  const r = config.regras;
+  const privado = ws.privado();
+  const supressao = new Supressao(ws.pasta, ws.relogio).lista();
+  const corpo = html`
+<div class="cabeca"><div><h1>Configurações</h1><p class="suave">Empresa (workspace) <strong>${config.nome}</strong> · id <code>${config.id}</code> · dados em <code>${pastaDados()}</code> (fora do Git).</p></div></div>
+${erro ? html`<div class="alerta grave" role="alert">${erro}</div>` : ''}
+<div class="duas">
+<div>
+<section class="cartao" aria-labelledby="t-regras"><h2 id="t-regras">Limites e horários</h2>
+<form method="post" action="/configuracoes/regras">${campoCsrf(ctx.sessao)}
+  <div class="linha-form">
+    <div class="campo"><label for="limite">Limite diário de primeiros contatos</label><input id="limite" name="limiteDiario" type="number" min="0" max="${LIMITE_MAXIMO}" value="${r.limiteDiario}"><p class="ajuda">Teto absoluto: ${LIMITE_MAXIMO}. Padrão 3 para conta Gmail nova.</p></div>
+    <div class="campo"><label for="j-ini">Janela de envio (hora de lá), início</label><input id="j-ini" name="janelaInicio" type="time" value="${r.janelaEnvio.inicio}"></div>
+    <div class="campo"><label for="j-fim">Janela de envio, fim</label><input id="j-fim" name="janelaFim" type="time" value="${r.janelaEnvio.fim}"></div>
+  </div>
+  <div class="linha-form">
+    <div class="campo"><label for="s-ini">Silêncio (sua hora), início</label><input id="s-ini" name="silencioInicio" type="time" value="${r.horarioSilencio.inicio}"></div>
+    <div class="campo"><label for="s-fim">Silêncio, fim</label><input id="s-fim" name="silencioFim" type="time" value="${r.horarioSilencio.fim}"></div>
+  </div>
+  <label class="escolha"><input type="checkbox" name="ensaio" value="1" ${r.ensaio ? cru('checked') : ''}> Modo de ensaio (mostra o que faria, sem agendar)</label>
+  <fieldset><legend>Países liberados</legend>
+    <p class="ajuda">Só país com regra conferida pode ser liberado. Liberar um país novo religa o modo de ensaio.</p>
+    ${Object.entries(PAISES).map(([c, p]) => html`<label class="escolha"><input type="checkbox" name="paises" value="${c}" ${r.paisesLiberados.includes(c) ? cru('checked') : ''} ${p.conferido ? '' : cru('disabled')}> ${p.nome} · ${p.lei} ${p.conferido ? selo('ok', 'conferido') : selo('bloqueado', 'não conferido')}</label>`)}
+  </fieldset>
+  <button class="botao primario" type="submit">Salvar regras</button>
+</form></section>
+
+<section class="cartao" id="assinatura" aria-labelledby="t-ass"><h2 id="t-ass">Assinatura e endereço</h2>
+<p class="suave">Guardados cifrados com a proteção do Windows (DPAPI), só nesta conta deste computador. Nunca vão para o Git nem para a IA; entram no texto só na hora de copiar para o Gmail.</p>
+<form method="post" action="/configuracoes/privado">${campoCsrf(ctx.sessao)}
+  <div class="campo"><label for="email-rem">E-mail do remetente</label><input id="email-rem" name="emailRemetente" type="text" autocomplete="off" value="${privado.emailRemetente || ''}"></div>
+  <div class="campo"><label for="endereco">Endereço postal físico válido (exigido nos EUA)</label><textarea id="endereco" name="enderecoPostal" rows="3">${privado.enderecoPostal || ''}</textarea><p class="ajuda">Pode ser caixa postal. Uma linha só fica melhor na assinatura.</p></div>
+  <button class="botao primario" type="submit">Salvar</button>
+</form></section>
+
+<section class="cartao" aria-labelledby="t-tabela"><h2 id="t-tabela">Regras por país</h2>
+<div class="rolagem" tabindex="0" role="region" aria-label="Tabela"><table class="tabela"><thead><tr><th scope="col">País</th><th scope="col">Lei</th><th scope="col">Situação</th></tr></thead><tbody>
+${Object.entries(PAISES).map(([c, p]) => html`<tr><td>${p.nome} (${c})</td><td>${p.lei}</td><td>${p.conferido ? html`${selo('ok', 'conferido')} ${p.requisitos.join(', ')}` : selo('bloqueado', 'bloqueado')}<br><span class="suave">${p.observacao}</span></td></tr>`)}
+</tbody></table></div></section>
+</div>
+<div>
+<section class="cartao" aria-labelledby="t-con"><h2 id="t-con">Conexões</h2>
+<p>${selo('bloqueado', 'Gmail não conectado')} <span class="suave">Fase 2: autorização com permissão mínima (rascunho e leitura), explicada na tela antes, cifrada com DPAPI.</span></p>
+<button class="botao" type="button" disabled>Revogar acesso</button></section>
+
+<section class="cartao" aria-labelledby="t-ia"><h2 id="t-ia">Escrita</h2>
+<p>Padrão: <strong>Claude Code</strong> na sua assinatura, sob pedido, com o modelo por lacunas como reserva.</p>
+<p>${apiLigada(config) ? selo('aprovacao', `API ligada (${MODELO_API})`) : selo('bloqueado', 'API do Claude desligada')} <span class="suave">Custa por uso. Só liga com sua aprovação, editando <code>ia.apiAprovada</code> no workspace e instalando o SDK oficial.</span></p>
+<p class="suave">A IA recebe só fatos do site público, idioma e modelo. Nunca tokens, senha, endereço ou histórico completo.</p></section>
+
+<section class="cartao" aria-labelledby="t-sup"><h2 id="t-sup">Lista de recusa (permanente)</h2>
+<p class="suave">Quem está aqui nunca mais recebe nada. Não existe botão de remover.</p>
+<form method="post" action="/supressao" class="linha-form">${campoCsrf(ctx.sessao)}
+  <div class="campo"><label for="sup-valor">E-mail ou @domínio</label><input id="sup-valor" name="valor" type="text" required></div>
+  <div class="campo"><label for="sup-motivo">Motivo</label><input id="sup-motivo" name="motivo" type="text" value="pediu para não receber"></div>
+  <div class="campo" style="align-self:end"><button class="botao" type="submit">Adicionar</button></div>
+</form>
+${supressao.length ? html`<ul>${supressao.map((s) => html`<li>${s.valor} <span class="suave">· ${s.motivo} · ${dataHora(s.data, config.fuso)}</span></li>`)}</ul>` : html`<p class="suave">Vazia.</p>`}</section>
+
+<section class="cartao" aria-labelledby="t-seg"><h2 id="t-seg">Segurança</h2>
+<ul class="suave">
+  <li>Servidor só em 127.0.0.1 (não aparece na rede).</li>
+  <li>PIN guardado como hash; 5 erros bloqueiam por 5 minutos.</li>
+  <li>Cópia cifrada: <code>npm run prospeccao:backup</code> (pede uma frase). Restauração em pasta nova: <code>npm run prospeccao:restaurar</code>.</li>
+  <li>Antes do commit: <code>npm run prospeccao:segredos</code> bloqueia e-mails, endereços e tokens no código.</li>
+</ul>
+<form method="post" action="/sair">${campoCsrf(ctx.sessao)}<button class="botao" type="submit">Sair</button></form></section>
+</div></div>`;
+  return pagina({ ...ctx, titulo: 'Configurações', atual: 'configuracoes', corpo });
+}

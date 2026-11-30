@@ -1,0 +1,16 @@
+{
+  "name": "prospeccao",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Ferramenta local de prospecção e resposta (fase 1). Usa playwright-core e axe-core do node_modules da raiz.",
+  "type": "module",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node iniciar.js",
+    "test": "node --test --test-concurrency=1 \"testes/*.test.js\"",
+    "segredos": "node cli.js verificar-segredos"
+  }
+}

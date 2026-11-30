@@ -1,0 +1,4 @@
+# Dados pessoais e operacionais: nunca entram no Git (repositório público).
+.dados/
+*.backup
+*.dpapi

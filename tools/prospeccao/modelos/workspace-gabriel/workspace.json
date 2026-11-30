@@ -1,0 +1,80 @@
+{
+  "id": "gabriel",
+  "nome": "Gabriel Batista Digital",
+  "fuso": "America/Sao_Paulo",
+  "idiomaInterface": "pt-BR",
+  "marca": {
+    "nomeCurto": "GB Digital",
+    "fonte": "Manrope"
+  },
+  "tema": {
+    "claro": {
+      "--paper": "#faf6ef",
+      "--surface": "#ffffff",
+      "--ink": "#514b47",
+      "--soft": "#716963",
+      "--copper": "#994b2b",
+      "--on-copper": "#ffffff",
+      "--peach": "#ffbc95",
+      "--peach-ink": "#3b2a22",
+      "--line": "#ddd2c4",
+      "--estado-auto": "#4f6228",
+      "--estado-aprovacao": "#994b2b",
+      "--estado-so-voce": "#7a1f3d",
+      "--estado-bloqueado": "#44403c",
+      "--estado-erro": "#b3261e",
+      "--estado-ok": "#3f5a1e"
+    },
+    "escuro": {
+      "--paper": "#1c1715",
+      "--surface": "#26201c",
+      "--ink": "#f3e9de",
+      "--soft": "#c9bbaf",
+      "--copper": "#f0a07c",
+      "--on-copper": "#1c1715",
+      "--peach": "#ffbc95",
+      "--peach-ink": "#1c1715",
+      "--line": "#4a3f37",
+      "--estado-auto": "#bfd394",
+      "--estado-aprovacao": "#f0a07c",
+      "--estado-so-voce": "#f4a9c2",
+      "--estado-bloqueado": "#d6d0ca",
+      "--estado-erro": "#ff9a91",
+      "--estado-ok": "#bfd394"
+    }
+  },
+  "regras": {
+    "limiteDiario": 3,
+    "ensaio": true,
+    "pausado": false,
+    "pausaMotivo": null,
+    "paisesLiberados": ["US"],
+    "janelaEnvio": { "inicio": "08:30", "fim": "10:30", "diasUteis": true },
+    "horarioSilencio": { "inicio": "21:00", "fim": "08:00" },
+    "segundosParaCancelar": 300,
+    "limiteDevolucoes": 2
+  },
+  "remetente": {
+    "nome": "Gabriel Batista",
+    "apresentacao": {
+      "en": "an independent web designer based in Brazil",
+      "es": "diseñador web independiente en Brasil",
+      "pt-BR": "web designer independente",
+      "pt-PT": "web designer independente, a trabalhar a partir do Brasil"
+    },
+    "servico": {
+      "en": "I build custom, mobile-friendly websites and handle projects entirely by email.",
+      "es": "Hago sitios web a medida, pensados para el móvil, y llevo todo el proyecto por correo.",
+      "pt-BR": "Faço sites sob medida, pensados para o celular, e conduzo o projeto todo por e-mail.",
+      "pt-PT": "Faço sites à medida, pensados para o telemóvel, e trato de todo o projeto por e-mail."
+    }
+  },
+  "ia": {
+    "escritorPadrao": "modelo",
+    "apiAprovada": false
+  },
+  "busca": {
+    "nichosSugeridos": ["house cleaning", "landscaping", "pest control", "dental clinic", "physical therapy"],
+    "excluirFranquias": true
+  }
+}

@@ -12,7 +12,13 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings=0",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "prospeccao": "node tools/prospeccao/iniciar.js",
+    "prospeccao:test": "node --test --test-concurrency=1 \"tools/prospeccao/testes/*.test.js\"",
+    "prospeccao:backup": "node tools/prospeccao/cli.js backup",
+    "prospeccao:restaurar": "node tools/prospeccao/cli.js restaurar",
+    "prospeccao:segredos": "node tools/prospeccao/cli.js verificar-segredos",
+    "prospeccao:hook": "node tools/prospeccao/cli.js instalar-hook"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "5.3.0",
