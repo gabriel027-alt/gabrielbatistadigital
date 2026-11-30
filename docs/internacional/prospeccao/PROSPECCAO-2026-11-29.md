@@ -104,7 +104,7 @@ Ordem combinada: uma mensagem por dia, pelo Gmail comercial, enviada pelo própr
 | Empresa | Estado | Data | Resposta |
 | --- | --- | --- | --- |
 | Pro Cleaning Solutions | **Enviado** pelo usuário para office@procleaningsolutions.com, assunto "A phone-friendly version of procleaningsolutionsinc.com". Na pasta Enviados, a captura mostra o texto completo, o endereço e a linha de recusa. | 29/11, 20h46 (Brasília) | aguardando; lembrete só depois de 06/12, se não responder |
-| Green Alternative Cleaning Services | Rascunho pronto neste arquivo | previsto para o dia seguinte | — |
-| Class-Act Maid Service | Rascunho pronto neste arquivo | previsto para o outro dia | — |
+| Green Alternative Cleaning Services | **Enviado** pelo usuário para elizabeth@greenalternativeclean.com, assunto "Your eco-friendly cleaning, first on the page". O Claude conferiu a captura do rascunho antes do envio (texto completo, endereço, linha de recusa, sem tradução) e o usuário confirmou o envio pelo chat; não houve print da pasta Enviados. Antes do envio, o Claude reabriu o site num celular simulado (320 px de largura útil): o diferencial aparece por volta de 1.470 px e o "Free Quote" por volta de 1.680 px, numa tela de cerca de 690 px. | 30/11, por volta das 11h30 (Brasília) | aguardando; lembrete só depois de 07/12, se não responder |
+| Class-Act Maid Service | Rascunho pronto neste arquivo; reabrir o site antes de enviar | previsto para 01/12 | — |
 
 Se alguém responder "yes", preparar um plano curto por escrito para aquele site, sem preço antes de o usuário aprovar a oferta. Se responder "no", não contatar de novo. Sem resposta em uma semana, no máximo um lembrete curto.
