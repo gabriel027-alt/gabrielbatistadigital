@@ -1,0 +1,94 @@
+# Ferramenta de prospecção e atendimento: design, segurança e garantias (30/11/2026)
+
+Especificação pedida pelo usuário para a ferramenta do cartão "Ferramenta de prospecção e atendimento multilíngue". Complementa o briefing do cartão e prevalece sobre ele em design, segurança e garantias. **Garantia aqui significa regra que o sistema impõe e um teste confere, não promessa de resultado.** Ninguém garante resposta de clientes nem entrega na caixa de entrada.
+
+## 1. Princípio
+
+É um **instrumento de trabalho**, não uma vitrine. O usuário abre, vê o que precisa dele hoje, aprova e fecha. Toda tela responde três perguntas:
+- o que precisa de mim agora;
+- por que a ferramenta sugere isso (prova);
+- o que acontece se eu clicar.
+
+Nada é enviado sem que isso esteja dito na tela.
+
+## 2. Design system: sim, um próprio e pequeno
+
+**Por que ter um:** a ferramenta vai virar produto para clínicas (white-label por empresa). Com tokens, cada empresa troca cor, logo e fonte sem mexer nos componentes. Também mantém a ferramenta coerente com a marca do usuário.
+
+**Base, a marca Gabriel Batista Digital** (`app/editorial.module.css`):
+
+| Token | Valor | Uso |
+| --- | --- | --- |
+| `--paper` | `#faf6ef` | fundo |
+| `--ink` | `#514b47` | texto |
+| `--soft` | `#716963` | texto secundário (conferir AA em cada fundo) |
+| `--copper` | `#994b2b` | ação principal, foco |
+| `--peach` | `#ffbc95` | destaque suave, seleção |
+
+- **Cores de estado** sempre com rótulo e ícone, nunca só a cor: automático (verde-oliva), precisa de você (cobre), só você (vinho), bloqueado (grafite), erro (vermelho).
+- **Tipografia:** a sans do site para interface. Números em fonte tabular, para medições e métricas alinharem.
+- **Densidade:** confortável em tabelas e listas, porque é ferramenta de uso diário. Mínimo de 14 px no texto, alvos de 44 px.
+- **Tema claro e escuro;** contraste AA medido (axe) nos dois.
+- **Movimento:** só onde informa (chegada de resposta, progresso da análise), sempre respeitando o movimento reduzido.
+
+**Componentes:**
+- **Cartão de lead:** nome, cidade, nota, motivo da nota e estado.
+- **Painel de prova:** captura no celular e no PC, medições (largura, posição do botão) com data e hora.
+- **Editor de rascunho com prova por frase:** cada frase factual sublinhada; ao passar o mouse, mostra a medição ou captura que a sustenta. A frase sem prova aparece riscada em vermelho e não sai.
+- **Lista de verificação do envio:** prova ✓, revisão de vícios de IA ✓, idioma ✓, linha de recusa ✓, endereço ✓, país liberado ✓, dentro do limite do dia ✓. O botão Aprovar só acende com tudo ✓.
+- **Selo de nível:** "Automático", "Aprovação" ou "Só você", em toda mensagem e conversa.
+- **Barra de ação fixa:** Aprovar / Editar / Descartar, com o atalho visível.
+- **Fila "enviando em breve":** contagem regressiva com Cancelar.
+- **Interruptor geral "Pausar tudo",** sempre visível no topo.
+
+## 3. Telas
+
+1. **Hoje:** o que precisa do usuário (aprovações, respostas, lembretes do dia), o limite diário usado (ex.: 2/3) e alertas.
+2. **Buscar:** nicho, cidade/país e idioma. Leads com nota, motivo e o que foi descartado e por quê.
+3. **Lead:** prova (capturas, medições, elogios das avaliações), rascunho com prova por frase, lista de verificação e histórico.
+4. **Conversas:** cada conversa com o selo de nível, o idioma detectado e a resposta sugerida.
+5. **Respostas aprovadas:** biblioteca por categoria e idioma, com o interruptor "liberar automático" por categoria. Mostra quantas vezes cada resposta foi usada e editada.
+6. **Números:** envios, taxa de resposta e de "yes" por nicho, cidade, idioma e variante. Relatório semanal.
+7. **Registro:** tudo o que saiu, quando, por qual regra e quem aprovou. Só se acrescenta; nada se apaga.
+8. **Configurações:** empresa (workspace), limites, horários de silêncio, países liberados, assinatura e endereço (guardados fora do Git), conexões e botão de revogar.
+
+## 4. Segurança
+
+- **Só no computador:** o servidor escuta apenas `127.0.0.1`. A interface pede PIN ao abrir.
+- **Credenciais:** a autorização do Gmail (OAuth) fica cifrada com a proteção do próprio Windows (DPAPI), nunca em texto. A ferramenta nunca vê nem guarda senha. Botão "Revogar acesso" em Configurações.
+- **Permissões mínimas:** rascunho e leitura; envio só para o nível automático. Cada permissão é explicada na tela antes de o usuário autorizar.
+- **Repositório público:** dados, endereço, tokens e leads ficam numa pasta fora do Git. Um teste falha se algo dessa pasta estiver no Git, e uma verificação antes do commit bloqueia e-mails, endereços e tokens no código.
+- **IA:** recebe só o necessário (fatos do site público, idioma e modelo), nunca tokens, senhas ou o histórico completo. O texto final sempre passa pelas camadas de qualidade.
+- **Cópia de segurança** cifrada dos dados locais, com restauração testada.
+- **Para o produto de clínicas (LGPD):** cada empresa só vê os próprios dados. Consentimento e finalidade registrados, prazo de retenção, exportação e exclusão a pedido do titular, e papéis distintos (dono, recepção). Nada de dado de saúde em mensagem automática.
+
+## 5. Garantias: regras impostas pelo sistema e cobertas por teste
+
+| Regra | Como é imposta |
+| --- | --- |
+| Primeiro contato nunca sai sozinho | vira só rascunho no Gmail; o envio é sempre um clique do usuário |
+| Preço, desconto, contrato, pagamento, garantia ou compromisso nunca são automáticos | classificador manda para "Só você"; na dúvida, sobe de nível, nunca desce |
+| Nada de frase sem prova | o rascunho é bloqueado até a frase ganhar prova ou sair |
+| Quem disse "no" nunca mais recebe nada | lista de supressão permanente, conferida no envio |
+| Limite diário | teto rígido; sem exceção pela interface |
+| País sem regra conferida | bloqueado |
+| Automático pode ser desfeito | fica alguns minutos na fila "enviando em breve" com Cancelar |
+| Pausa automática por risco | muitas devoluções, reclamação de spam, autorização expirada ou erro repetido pausam tudo e avisam |
+| Modo de ensaio | ao instalar e a cada regra nova, a ferramenta mostra o que faria, sem enviar |
+| Tudo auditável | registro só de acréscimo, com regra, horário e aprovação |
+
+## 6. Acompanhamento
+
+- **Resumo diário** na tela Hoje (opcional por e-mail para o próprio usuário): pendências, respostas novas e lembretes vencendo.
+- **Relatório semanal:** envios, respostas, "yes", melhor nicho/cidade/variante e o que foi descartado.
+- **Alertas:** resposta que precisa do usuário, autorização expirando, pausa automática, taxa de devolução alta, envio fora do horário bloqueado.
+- **Saúde da entrega:** devoluções, respostas automáticas e ausência de respostas por domínio. É um indicador, não uma prova de inbox.
+- **Qualidade dos textos:** quantas edições o usuário faz por rascunho. Se sobe, os modelos precisam de ajuste.
+
+## 7. O que fica de fora até ser decidido
+
+- Preço na mensagem ou na proposta (US$ 750 não aprovado).
+- API paga de IA (desligada até aprovação).
+- Prospecção na União Europeia (regras a conferir).
+- Domínio próprio de envio (só a documentação, sem mexer em DNS).
+- Venda para clínicas (só depois de a ferramenta funcionar no uso do próprio usuário).
