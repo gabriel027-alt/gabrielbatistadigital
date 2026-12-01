@@ -65,7 +65,7 @@ npm run prospeccao:test
 
 ## Dados e segurança
 
-- Tudo o que é seu (leads, provas, capturas, registro, lista de recusa, PIN, endereço) fica em `tools/prospeccao/.dados/`, **ignorada pelo Git**. Outro lugar: variável `PROSPECCAO_DADOS`.
+- Tudo o que é seu (leads, provas, capturas, registro, lista de recusa, PIN, endereço) fica **fora do repositório**, em `%LOCALAPPDATA%\GB-Digital\prospeccao` no Windows (em outros sistemas, `tools/prospeccao/.dados/`, ignorada pelo Git). A pasta não muda quando você troca de branch ou de cópia do repositório. Outro lugar: variável `PROSPECCAO_DADOS`.
 - Endereço postal e e-mail do remetente ficam cifrados com a proteção do Windows (DPAPI). Só entram no texto na hora de copiar.
 - A IA recebe só fatos do site público, idioma e modelo. Nunca senha, token, endereço ou histórico completo.
 - Verificação antes do commit (bloqueia e-mails, endereços e tokens no código da ferramenta):

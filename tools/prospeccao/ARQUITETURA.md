@@ -22,7 +22,7 @@ modelos/                       workspace-modelo sem dados pessoais (tema, regras
 
 Cada empresa é uma pasta em `<dados>/workspaces/<id>/`. Nada é compartilhado entre workspaces: tema, regras, textos, biblioteca de respostas, leads, registro e métricas ficam dentro da pasta da empresa. O servidor abre um workspace por vez; a troca exige PIN de novo. O modelo `modelos/workspace-gabriel/` é copiado na primeira execução.
 
-`<dados>` é `tools/prospeccao/.dados/` (ignorada pelo Git) ou o caminho em `PROSPECCAO_DADOS`. Um teste falha se qualquer arquivo dessa pasta estiver no Git.
+`<dados>` é `%LOCALAPPDATA%\GB-Digital\prospeccao` no Windows, `tools/prospeccao/.dados/` (ignorada pelo Git) nos outros sistemas, ou o caminho em `PROSPECCAO_DADOS`. Um teste falha se qualquer arquivo dessa pasta estiver no Git.
 
 ## Modelo de dados
 

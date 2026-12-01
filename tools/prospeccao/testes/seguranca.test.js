@@ -28,8 +28,9 @@ test('pasta de dados está no .gitignore e nada dela está no Git', () => {
   const rastreados = git('ls-files', '--', 'tools/prospeccao').split('\n').filter(Boolean);
   const proibidos = rastreados.filter((f) => /(^|\/)\.dados\/|\.dpapi$|\.backup$|registro\.jsonl$|supressao\.jsonl$|seguranca\.json$/.test(f));
   assert.deepEqual(proibidos, []);
-  if (!process.env.PROSPECCAO_DADOS) {
-    const rel = path.relative(RAIZ_REPO, pastaDados()).split(path.sep).join('/');
+  // A pasta de dados em uso fica fora do repositório ou, se dentro, ignorada e sem nada rastreado.
+  const rel = path.relative(RAIZ_REPO, pastaDados()).split(path.sep).join('/');
+  if (!rel.startsWith('..') && !path.isAbsolute(rel)) {
     assert.equal(git('ls-files', '--', rel).trim(), '', 'arquivo da pasta de dados no Git');
   }
 });
