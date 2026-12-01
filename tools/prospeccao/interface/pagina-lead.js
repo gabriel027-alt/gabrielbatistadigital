@@ -141,12 +141,16 @@ export function paginaLead(ctx, leadId, { editar = false, instrucao = null, erro
   const secaoEnvio = filaItem && filaItem.estado === 'agendado' ? (() => {
     const subs = substituicoes(privado, false);
     const corpoFinal = montarCorpo(rascunhoAtivo.frases, subs);
-    const para = (lead.emails || []).join(', ');
-    const mailto = `mailto:${encodeURIComponent(lead.emails?.[0] || '')}?subject=${encodeURIComponent(rascunhoAtivo.assunto)}&body=${encodeURIComponent(corpoFinal)}`;
+    // Um destinatário só: o do domínio do site, senão o que lembra o nome do site, senão o primeiro.
+    const emails = lead.emails || [];
+    const base = (lead.dominio || '').split('.')[0];
+    const para = emails.find((e) => e.endsWith(`@${lead.dominio}`)) || emails.find((e) => base && e.split('@')[0].includes(base)) || emails[0] || '';
+    const outros = emails.filter((e) => e !== para);
+    const mailto = `mailto:${encodeURIComponent(para)}?subject=${encodeURIComponent(rascunhoAtivo.assunto)}&body=${encodeURIComponent(corpoFinal)}`;
     return html`<section class="cartao secao" id="enviar" aria-labelledby="t-enviar"><h2 id="t-enviar">Enviar pelo Gmail (você envia)</h2>
       <p>Melhor horário: <strong>${formatarHora(Date.parse(filaItem.agendadoPara), filaItem.fusoDestino)}</strong> na hora de lá (${filaItem.fusoDestino}) = ${formatarHora(Date.parse(filaItem.agendadoPara), config.fuso)} aqui · <span class="contagem" data-ate="${filaItem.agendadoPara}"></span></p>
       <p class="suave">Antes de enviar, reabra o site e confira se a observação ainda vale. Envie do Gmail comercial, sem tradução automática.</p>
-      <div class="campo"><label for="env-para">Para</label><input id="env-para" type="text" readonly value="${para}"> <button class="botao pequeno" type="button" data-copiar="env-para">Copiar</button></div>
+      <div class="campo"><label for="env-para">Para</label><input id="env-para" type="text" readonly value="${para}"> <button class="botao pequeno" type="button" data-copiar="env-para">Copiar</button>${outros.length ? html`<p class="ajuda">Outro(s) e-mail(s) público(s), não usar junto: ${outros.join(', ')}</p>` : ''}</div>
       <div class="campo"><label for="env-assunto">Assunto</label><input id="env-assunto" type="text" readonly value="${rascunhoAtivo.assunto}"> <button class="botao pequeno" type="button" data-copiar="env-assunto">Copiar</button></div>
       <div class="campo"><label for="env-corpo">Texto</label><textarea id="env-corpo" readonly rows="14">${corpoFinal}</textarea> <button class="botao pequeno" type="button" data-copiar="env-corpo">Copiar texto</button> <a class="botao pequeno" href="${mailto}">Abrir no app de e-mail</a></div>
       <form method="post" action="/fila/${filaItem.id}/enviado" class="inline" data-confirmar="Confirma que você enviou este e-mail pelo Gmail?">${campoCsrf(ctx.sessao)}<button class="botao primario" type="submit">Já enviei</button></form>
