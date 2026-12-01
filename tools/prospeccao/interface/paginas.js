@@ -25,9 +25,13 @@ export function seloLead(lead) {
 }
 
 export function cartaoLead(lead) {
-  const motivo = lead.estado === 'descartado' ? `Descartado: ${lead.descarte?.motivo}` : (lead.motivos || []).slice(0, 3).map((m) => `+${m.pontos} ${m.motivo}`).join(' · ');
+  const motivo = lead.estado === 'descartado'
+    ? `Descartado: ${lead.descarte?.motivo}`
+    : lead.estado === 'enviado' && lead.enviadoEm
+      ? `Enviado em ${dataHora(lead.enviadoEm)}${lead.fonte?.startsWith('rodada manual') ? ' (antes da ferramenta)' : ''}. Sem resposta até agora.`
+      : (lead.motivos || []).slice(0, 3).map((m) => `+${m.pontos} ${m.motivo}`).join(' · ');
   return html`<article class="cartao lead">
-    <div class="nota" aria-label="Nota ${lead.nota ?? 0} de 100">${lead.nota ?? '–'}</div>
+    <div class="nota" aria-label="${lead.nota === null || lead.nota === undefined ? 'Sem nota' : `Nota ${lead.nota} de 100`}">${lead.nota ?? '✓'}</div>
     <h3><a href="/lead/${lead.id}">${lead.empresa}</a></h3>
     <div>${seloLead(lead)}</div>
     <p class="suave">${lead.cidade}${lead.regiao ? `, ${lead.regiao}` : ''} · ${lead.dominio} · ${lead.idioma}</p>
