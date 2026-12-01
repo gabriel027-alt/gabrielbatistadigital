@@ -61,6 +61,19 @@ test('axe: telas principais sem violação AA, tema claro e escuro', async (t) =
       });
     }
     if (tema === 'claro') {
+      await t.test('celular 375x812: nenhuma tela rola para o lado', async () => {
+        const cel = await navegador.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
+        await cel.addCookies(await ctx.cookies());
+        const p = await cel.newPage();
+        // Endereço longo sem espaço (link de agendamento) não pode alargar a página.
+        ws.provas.inserir({ leadId: a.lead.id, codigo: 'cta-outra-pagina', tipo: 'medicao', rotulo: 'Pedido em outra página', valor: { href: `https://agenda.example.test/${'x'.repeat(80)}` }, conferida: false });
+        for (const tela of telas) {
+          await p.goto(`${url}${tela.slice(1)}`);
+          const larg = await p.evaluate(() => [innerWidth, document.documentElement.scrollWidth]);
+          assert.deepEqual(larg, [375, 375], tela);
+        }
+        await cel.close();
+      });
       await t.test('menu fica em uma linha a 800 px (sem quebrar em três)', async () => {
         await pagina.setViewportSize({ width: 800, height: 900 });
         await pagina.goto(url);

@@ -35,10 +35,10 @@ Todos os registros têm `id`, `criadoEm` e `atualizadoEm` (ISO 8601, UTC). Datas
 | workspace | `workspace.json` | `nome`, `fuso`, `idiomaInterface`, `tema` (tokens claro/escuro), `regras` (`limiteDiario`, `ensaio`, `pausado`, `pausaMotivo`, `horarioSilencio`, `paisesLiberados`, `janelaEnvio`), `remetente` (`nome`, `email`), `ia` (`escritorPadrao`, `apiAprovada`) |
 | privado | `privado.dpapi` | endereço postal e assinatura, cifrados com DPAPI do Windows |
 | segurança | `seguranca.json` | hash scrypt do PIN, sal, tentativas |
-| leads | `leads.json` | `empresa`, `site`, `dominio`, `cidade`, `regiao`, `pais`, `idioma`, `nicho`, `emails[]`, `contatoNome`, `fonte`, `sinais` (`avaliacoes`, `notaMedia`, `anunciaGoogle`, `contratando`, `anosNoMercado`, `franquia`), `nota`, `motivos[]`, `estado`, `descarte` (`motivo`, `detalhe`), `analiseId`, `rascunhoId`, `resultado` |
+| leads | `leads.json` | `empresa`, `empresaFonte` (lista do diretório, schema.org, og:site_name, logo, título), `empresaConfianca` (`alta`, `media`, `baixa`), `empresaConferida`, `site`, `dominio`, `cidade`, `regiao`, `pais`, `idioma`, `nicho`, `emails[]`, `contatoNome`, `fonte`, `sinais` (`avaliacoes`, `notaMedia`, `anunciaGoogle`, `contratando`, `anosNoMercado`, `franquia`), `nota`, `motivos[]`, `estado`, `descarte` (`motivo`, `detalhe`), `analiseId`, `rascunhoId`, `resultado` |
 | buscas | `buscas.json` | `nicho`, `cidade`, `regiao`, `pais`, `idioma`, `fontes[]`, `encontrados`, `descartados[]` (com motivo), `leadIds[]` |
 | análises | `analises.json` | `leadId`, `url`, `urlFinal`, `data`, `medicoes` (`pc`, `celular`), `capturas[]`, `achados[]`, `veredito` (`abordar`, `motivo`) |
-| provas | `provas.json` | `leadId`, `tipo` (`medicao`, `captura`, `texto-site`, `avaliacao`, `sinal`), `rotulo`, `valor`, `url`, `captura`, `data` |
+| provas | `provas.json` | `leadId`, `codigo` (achado), `tipo` (`medicao`, `captura`, `texto-site`, `avaliacao`, `sinal`), `rotulo`, `valor`, `url`, `captura` (recorte que mostra o achado), `conferida`, `conferidaEm`, `data` |
 | rascunhos | `rascunhos.json` | `leadId`, `idioma`, `variante` (A/B), `escritor`, `assunto`, `frases[]` (`texto`, `tipo`, `provaIds[]`), `qualidade` (resultado por camada), `nivel`, `estado`, `versoes[]`, `edicoes` |
 | fila | `fila.json` | `rascunhoId`, `leadId`, `agendadoPara` (UTC), `fusoDestino`, `estado` (`agendado`, `cancelado`, `enviado`), `aprovadoPor`, `ensaio` |
 | supressão | `supressao.jsonl` | `valor` (e-mail ou domínio), `motivo`, `data`; só acréscimo, nunca se remove |
@@ -62,12 +62,29 @@ Regras de nível (já implementadas em `regras/nivel.js` e usadas no rascunho): 
 
 LGPD para o produto de clínicas: cada workspace tem dados isolados; `consentimento`, `finalidade` e `retencaoAte` ficam no registro do titular; exportação e exclusão a pedido entram no registro; papéis `dono` e `recepcao` (fase 3).
 
+## Análise: o que vira achado
+
+Só problema que aparece na página renderizada (Chrome, 375x812, identificação de celular, depois de a página assentar):
+
+| Achado | Severidade | Quando |
+| --- | --- | --- |
+| `sem-viewport` | 3 | viewport ausente ou de largura fixa **e** a página aparece reduzida |
+| `overflow-horizontal` | 3 | `device-width`, mas a página é mais larga que o aparelho |
+| `cta-abaixo-da-dobra`, `sem-cta`, `menu-cortado`, `texto-pequeno` | 2 | nenhum botão, formulário, calculadora ou widget de pedido na primeira tela; "não existe" só depois de medir duas vezes e cruzar com o PC |
+| `cta-so-no-menu`, `cta-outra-pagina`, `sem-telefone-clicavel`, `sobreposicao` | 1 | detalhe; nunca motivo de contato sozinho |
+| `copyright-antigo`, `medicao-incerta` | 0 | registro; não entra no texto |
+
+Lead é recomendado só com achado de severidade 2 ou mais, e-mail público e sem sinal de franquia. Regressão com réplicas dos sites checados à mão em `testes/fixtures/regressao.js`.
+
 ## Garantias e onde são impostas
 
 | Garantia | Código | Teste |
 | --- | --- | --- |
 | Primeiro contato nunca sai sozinho | `regras/checklist.js` (aprovar só gera texto e lembrete; não há envio na fase 1) | `checklist.test.js` |
 | Frase sem prova bloqueia | `qualidade/prova.js` | `prova.test.js` |
+| Achado citado precisa de "Conferi na captura" | `regras/checklist.js` | `checklist.test.js` |
+| Nome com cara de título de página não vai na saudação | `busca/nome.js`, `regras/checklist.js` | `busca.test.js`, `checklist.test.js` |
+| Falso achado dos sites checados à mão não volta | `analise/` | `regressao.test.js` |
 | Supressão permanente | `regras/supressao.js` | `supressao.test.js` |
 | Limite diário rígido | `regras/limite.js` | `limite.test.js` |
 | País sem regra conferida bloqueado | `regras/paises.js` | `paises.test.js` |
