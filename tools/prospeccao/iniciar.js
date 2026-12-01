@@ -9,10 +9,28 @@ import { avaliarRiscos } from './regras/operacoes.js';
 const idWorkspace = process.env.PROSPECCAO_WORKSPACE || 'gabriel';
 const porta = Number(process.env.PROSPECCAO_PORTA || 4317);
 
+const abrir = (url) => {
+  if (!process.argv.includes('--sem-navegador') && process.platform === 'win32') {
+    spawn('cmd', ['/c', 'start', '', url], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+  }
+};
+
 const ws = Workspace.garantir(idWorkspace);
 const pausa = avaliarRiscos(ws);
 const app = criarServidor({ ws, porta });
-const { url, endereco } = await app.iniciar();
+let url;
+let endereco;
+try {
+  ({ url, endereco } = await app.iniciar());
+} catch (erro) {
+  if (erro.code !== 'EADDRINUSE') throw erro;
+  // Já existe uma ferramenta aberta nesta porta: só abre o navegador nela.
+  const jaAberta = `http://127.0.0.1:${porta}/`;
+  console.log(`\nA ferramenta já está aberta em ${jaAberta}. Abrindo o navegador nela.`);
+  console.log('Para fechar a que está aberta, feche o terminal onde ela roda (ou Ctrl+C nele).\n');
+  abrir(jaAberta);
+  process.exit(0);
+}
 
 console.log(`\nProspecção · workspace "${idWorkspace}"`);
 console.log(`Aberto só neste computador: ${url} (escutando em ${endereco})`);
@@ -20,6 +38,4 @@ console.log(`Dados (fora do Git): ${pastaDados()}`);
 console.log(`Modo de ensaio: ${ws.config().regras.ensaio ? 'ligado' : 'desligado'}${pausa ? ` · PAUSADO: ${pausa}` : ''}`);
 console.log('Para parar: Ctrl+C\n');
 
-if (!process.argv.includes('--sem-navegador') && process.platform === 'win32') {
-  spawn('cmd', ['/c', 'start', '', url], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
-}
+abrir(url);

@@ -286,7 +286,8 @@ export function criarServidor({ ws, porta = 4317, buscaFn = executarBusca, sessa
   return {
     servidor,
     /** Sempre 127.0.0.1: a interface não aparece na rede. */
-    iniciar: () => new Promise((resolve) => {
+    iniciar: () => new Promise((resolve, reject) => {
+      servidor.once('error', reject);
       servidor.listen(porta, HOST, () => {
         portaReal = servidor.address().port;
         resolve({ endereco: servidor.address().address, porta: portaReal, url: `http://${HOST}:${portaReal}/` });

@@ -12,7 +12,9 @@ Na raiz do repositório:
 npm run prospeccao
 ```
 
-Abre `http://127.0.0.1:4317/` no navegador. No primeiro acesso, crie um PIN de 6 a 12 números. Depois, em **Configurações → Assinatura e endereço**, preencha o e-mail do remetente e o endereço postal (exigido nos EUA). Sem isso, nenhum e-mail pode ser aprovado.
+Se o PowerShell disser que a execução de scripts está desabilitada (`npm.ps1 não pode ser carregado`), use `npm.cmd run prospeccao`: é o mesmo comando, sem mexer na política de segurança do Windows.
+
+Abre `http://127.0.0.1:4317/` no navegador. Se a ferramenta já estiver aberta, o comando só abre o navegador nela. No primeiro acesso, crie um PIN de 6 a 12 números. Depois, em **Configurações → Assinatura e endereço**, preencha o e-mail do remetente e o endereço postal (exigido nos EUA). Sem isso, nenhum e-mail pode ser aprovado.
 
 Requisitos: Node 22+, `npm install` já feito na raiz (usa `playwright-core` e `axe-core` de lá) e o Google Chrome instalado. Outro caminho do Chrome: variável `PLAYWRIGHT_CHROMIUM_EXECUTABLE`.
 
