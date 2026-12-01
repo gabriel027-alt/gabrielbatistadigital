@@ -84,7 +84,9 @@ export function escreverComModelo({ lead, provas, config, textos, variante = var
   else if (aval?.valor?.nota >= 4.5 && aval.valor.total >= 10) frases.push({ paragrafo: 2, tipo: 'forca', texto: preencher(t.forca.avaliacoes, { ...dados, ...aval.valor }), provaIds: [aval.id] });
 
   frases.push({ paragrafo: 2, tipo: 'fato', texto: preencher(t.abertura[variante], dados), provaIds: [captura.id] });
-  const escolhidos = achados.slice(0, 2);
+  // Achados fortes primeiro; detalhe (severidade 1) só entra quando não há nenhum forte.
+  const fortes = achados.filter((a) => SEVERIDADE[a.codigo] >= 2);
+  const escolhidos = (fortes.length ? fortes : achados).slice(0, 2);
   // Menu cortado acompanha a largura, quando os dois existem.
   const menu = achados.find((a) => a.codigo === 'menu-cortado');
   if (menu && escolhidos.some((a) => a.codigo === 'overflow-horizontal') && !escolhidos.includes(menu)) escolhidos.push(menu);
@@ -94,7 +96,12 @@ export function escreverComModelo({ lead, provas, config, textos, variante = var
     frases.push({ paragrafo: 2, tipo: 'fato', texto, provaIds: [a.id] });
   }
   const comSugestao = escolhidos.find((a) => t.achados[a.codigo].sugestao);
-  if (comSugestao) frases.push({ paragrafo: 2, tipo: 'sugestao', texto: t.achados[comSugestao.codigo].sugestao });
+  if (comSugestao) {
+    const modelo = t.achados[comSugestao.codigo];
+    // A sugestão fala do mesmo elemento da frase: formulário não vira "botão".
+    const texto = comSugestao.valor?.tipo === 'formulário' && modelo.sugestaoForm ? modelo.sugestaoForm : modelo.sugestao;
+    frases.push({ paragrafo: 2, tipo: 'sugestao', texto });
+  }
 
   frases.push({ paragrafo: 3, tipo: 'oferta', texto: config.remetente.servico[lead.idioma] });
   frases.push({ paragrafo: 3, tipo: 'pergunta', texto: t.pergunta[variante] });

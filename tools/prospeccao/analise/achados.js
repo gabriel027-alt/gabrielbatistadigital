@@ -16,6 +16,7 @@ export const SEVERIDADE = {
   'sem-telefone-clicavel': 1,
   sobreposicao: 1,
   'copyright-antigo': 0,
+  'medicao-incerta': 0,
 };
 
 /** Qual recorte de captura mostra cada achado (ver `data-prosp` em medir.js). */
@@ -74,7 +75,13 @@ export function interpretar(m, anoAtual = new Date().getFullYear()) {
   if (!ctaNaTela && !formNaTela) {
     const menu = m.extras?.ctasNoMenu || [];
     if (menu.length) add('cta-so-no-menu', `Pedido de orçamento só dentro do menu ("${textoBotao(menu[0])}")`, { ctaTexto: textoBotao(menu[0]) });
-    else if (!cta && !(c.campos || []).length) add('sem-cta', 'Nenhum botão ou formulário de pedido encontrado na página inicial', { ctas: 0 });
+    else if (!cta && !(c.campos || []).length) {
+      // Cruzamento com o PC: se lá existe botão ou formulário, o celular só não achou; não afirmar "não existe".
+      const pc = m.pc;
+      if (pc && !pc.erro && ((pc.ctas || []).length || (pc.campos || []).length)) {
+        add('medicao-incerta', 'No celular não foi encontrado botão nem formulário de pedido, mas no PC existe: conferir à mão', { pcCtas: (pc.ctas || []).length, pcCampos: (pc.campos || []).length });
+      } else add('sem-cta', 'Nenhum botão ou formulário de pedido encontrado na página inicial (medido duas vezes, no celular e no PC)', { ctas: 0 });
+    }
     else {
       const primeiro = [cta && { tipo: 'botão', topo: cta.topo, texto: cta.texto }, c.campos?.[0] && { tipo: 'formulário', topo: c.campos[0].topo, texto: c.campos[0].rotulo }].filter(Boolean).sort((a, b) => a.topo - b.topo)[0];
       add('cta-abaixo-da-dobra', `Primeiro ${primeiro.tipo} de pedido ("${textoBotao(primeiro.texto)}") em ${primeiro.topo} px, numa primeira tela de ${H} px`, { ctaTexto: primeiro.tipo === 'botão' ? textoBotao(primeiro.texto) : null, ctaTopo: primeiro.topo, alturaTela: H, tipo: primeiro.tipo });

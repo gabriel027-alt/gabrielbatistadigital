@@ -70,7 +70,13 @@ async function medirEm(navegador, url, tela, pastaCapturas, prefixo) {
     const resp = await pagina.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 });
     if (!resp || resp.status() >= 400) throw new Error(`HTTP ${resp ? resp.status() : 'sem resposta'}`);
     await assentar(pagina);
-    const medicoes = await pagina.evaluate(medirPagina);
+    let medicoes = await pagina.evaluate(medirPagina);
+    // "Não existe" exige confirmação: sem botão nem formulário, espera mais e mede de novo.
+    if (!medicoes.ctas.length && !medicoes.campos.length) {
+      await assentar(pagina, 4000);
+      medicoes = await pagina.evaluate(medirPagina);
+      medicoes.remedido = true;
+    }
     const capturas = [];
     const recortes = {};
     if (pastaCapturas) {
@@ -83,7 +89,7 @@ async function medirEm(navegador, url, tela, pastaCapturas, prefixo) {
         const longa = `${prefixo}-${tela}-pagina.png`;
         const altura = Math.min(medicoes.alturaPagina, 4000);
         if (await capturar({ path: path.join(pastaCapturas, longa), clip: { x: 0, y: 0, width: medicoes.larguraTela, height: altura }, fullPage: true })) capturas.push({ arquivo: longa, tela, tipo: 'pagina-ate-4000px' });
-        for (const alvo of new Set(Object.values(ALVO_CAPTURA))) {
+        for (const alvo of new Set([...Object.values(ALVO_CAPTURA), 'form'])) {
           const nome = `${prefixo}-${tela}-${alvo}.png`;
           if (await recortar(pagina, alvo, path.join(pastaCapturas, nome), medicoes.larguraTela).catch(() => false)) recortes[alvo] = nome;
         }
@@ -92,7 +98,8 @@ async function medirEm(navegador, url, tela, pastaCapturas, prefixo) {
     const extras = {};
     if (tela === 'celular') {
       // Botão de pedido escondido no menu de celular: abre o menu e procura.
-      const botao = pagina.locator('button[aria-label*="menu" i], [aria-label*="navigation" i][aria-expanded], .menu-toggle, [class*="hamburger" i], button[aria-controls][aria-expanded="false"]').first();
+      // Botões de menu comuns: ARIA, WordPress/Divi (.mobile_menu_bar), Bootstrap, Wix/Squarespace (burger).
+      const botao = pagina.locator('button[aria-label*="menu" i], [aria-label*="navigation" i][aria-expanded], .menu-toggle, [class*="menu-toggle" i], [class*="nav-toggle" i], .navbar-toggler, .mobile_menu_bar, [class*="hamburger" i], [class*="burger" i], button[aria-controls][aria-expanded="false"]').first();
       if (await botao.isVisible().catch(() => false)) {
         await botao.click({ timeout: 3000 }).catch(() => {});
         await pagina.waitForTimeout(600);
@@ -116,7 +123,9 @@ async function medirEm(navegador, url, tela, pastaCapturas, prefixo) {
     }
     return { medicoes, capturas, recortes, extras };
   } catch (erro) {
-    return { medicoes: { erro: String(erro.message || erro).slice(0, 160) }, capturas: [], recortes: {}, extras: {} };
+    // Só a primeira linha, sem códigos de cor do terminal nem o "Call log" do Playwright.
+    const msg = String(erro.message || erro).split('\n')[0].replace(/\u001b\[\d+m/g, '').replace(/^page\.\w+:\s*/, '');
+    return { medicoes: { erro: msg.slice(0, 160) }, capturas: [], recortes: {}, extras: {} };
   } finally {
     clearTimeout(teto);
     await ctx.close().catch(() => {});
@@ -136,7 +145,10 @@ export async function analisarSite(url, { navegador, pastaCapturas, prefixo = 's
     const data = new Date(relogio()).toISOString();
     const interpretacao = interpretar({ celular: celular.medicoes, pc: pc.medicoes, extras: celular.extras }, new Date(relogio()).getFullYear());
     const telaCel = celular.capturas.find((c) => c.tipo === 'primeira-tela')?.arquivo || null;
-    for (const a of interpretacao.achados) a.captura = celular.recortes[ALVO_CAPTURA[a.codigo]] || telaCel;
+    for (const a of interpretacao.achados) {
+      const alvo = a.codigo === 'cta-abaixo-da-dobra' && a.valor?.tipo === 'formulário' ? 'form' : ALVO_CAPTURA[a.codigo];
+      a.captura = celular.recortes[alvo] || telaCel;
+    }
     return { data, url, medicoes: { celular: celular.medicoes, pc: pc.medicoes }, extras: celular.extras, capturas: [...celular.capturas, ...pc.capturas], ...interpretacao };
   } finally {
     if (proprio) await nav.close();

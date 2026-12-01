@@ -90,6 +90,23 @@ test('escritor: nome que parece título vira saudação neutra; botão em caixa 
   assert.equal(q.ok, true, JSON.stringify(q.camadas.flatMap((c) => c.problemas)));
 });
 
+test('escritor: sugestão casa com formulário; detalhe leve não entra quando há achado forte', () => {
+  const ex = carregarOuro()[2];
+  const lead = { ...ex.lead };
+  const provas = [
+    ...ex.provas.filter((p) => p.codigo === 'captura-celular'),
+    { id: 'p-form', leadId: lead.id, codigo: 'cta-abaixo-da-dobra', tipo: 'medicao', rotulo: 'Formulário em 3541 px', valor: { ctaTexto: null, ctaTopo: 3541, alturaTela: 812, tipo: 'formulário' } },
+    { id: 'p-outra', leadId: lead.id, codigo: 'cta-outra-pagina', tipo: 'medicao', rotulo: 'Pedido em outra página', valor: {} },
+  ];
+  for (const idioma of ['en', 'es', 'pt-BR', 'pt-PT']) {
+    const r = escreverComModelo({ lead: { ...lead, idioma }, provas, config, textos, variante: 'A' });
+    const todo = r.frases.map((f) => f.texto).join(' ');
+    assert.ok(!/that button|ese botón|esse botão/.test(todo), `${idioma}: sugestão fala de botão para um formulário`);
+    assert.ok(!r.frases.some((f) => f.provaIds?.includes('p-outra')), `${idioma}: detalhe leve entrou`);
+    assert.equal(avaliarRascunho({ rascunho: r, provas, leadId: lead.id }).ok, true, idioma);
+  }
+});
+
 test('escritor recusa lead sem achado com prova', () => {
   const ex = carregarOuro()[0];
   assert.throws(() => escreverComModelo({ lead: ex.lead, provas: ex.provas.filter((p) => p.codigo === 'captura-celular'), config, textos }), /sem achado/);

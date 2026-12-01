@@ -212,7 +212,8 @@ export function medirPagina() {
 
 /** Executada depois de abrir o menu de celular: botões de pedido que só aparecem dentro dele. */
 export function ctasNoMenu() {
-  const CTA = /\b(free quote|quote|estimate|book(?: now| online)?|schedule|get started|contact us|call now|text us|request|appointment|orçamento|agendar|presupuesto|reservar|cita)\b/i;
+  // Só item de pedido conta; "Contact Us" é navegação comum, presente em quase todo menu.
+  const CTA = /\b(free quote|quote|estimate|book(?: now| online)?|schedule|get started|request|appointment|orçamento|agendar|presupuesto|cotizaci[oó]n|reservar|cita)\b/i;
   return [...document.querySelectorAll('nav a, [class*="menu" i] a, [role="dialog"] a, [aria-modal] a, [class*="menu" i] button')]
     .filter((el) => {
       const r = el.getBoundingClientRect();

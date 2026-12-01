@@ -7,6 +7,17 @@ const texto = '<p style="font-size:16px">We clean homes and offices with a fixed
 const muito = (n) => texto.repeat(n);
 const vp = '<meta name="viewport" content="width=device-width, initial-scale=1">';
 
+/** Cabeçalho no padrão do tema Divi: span.mobile_menu_bar abre o menu. */
+function menuDivi(itens) {
+  return `<!doctype html><html><head>${vp}<title>Chicks Fixture</title><style>body{margin:0;font-family:sans-serif;font-size:16px}
+    #m{display:none;padding:10px}#m a{display:block;padding:8px}#m.open{display:block}.mobile_menu_bar{display:inline-block;width:32px;height:32px;background:#39f;cursor:pointer}</style></head><body>
+    <header style="display:flex;justify-content:space-between;padding:12px"><strong>Chicks Fixture</strong><span class="mobile_menu_bar" onclick="document.getElementById('m').classList.toggle('open')"></span></header>
+    <nav id="m">${itens}</nav>
+    <div style="height:900px;background:#eef">Photo</div><h1>Cleaning with love and care</h1>
+    <a href="https://booking.example.test/book" style="display:inline-block;padding:16px;background:#7ae">Request A Quote</a>
+    ${texto.repeat(20)}<p>980-555-0590 info@chicks-fixture.test</p></body></html>`;
+}
+
 export const REGRESSAO = [
   {
     caminho: '/charlotte-angel',
@@ -84,6 +95,22 @@ export const REGRESSAO = [
     abordar: false,
     nome: 'The Collective Fixture CLT',
     telefoneSms: true,
+  },
+  {
+    caminho: '/charlotte-chicks',
+    nota: 'Como Clean Chicks (tema Divi): menu de celular só com "Contact Us"; "Request A Quote" a ~1300 px. Menu de navegação não conta como pedido.',
+    html: menuDivi('<a href="/">Home</a><a href="/about">About</a><a href="/contact">Contact Us</a>'),
+    inclui: ['cta-abaixo-da-dobra'],
+    exclui: ['cta-so-no-menu', 'sem-cta'],
+    abordar: true,
+  },
+  {
+    caminho: '/charlotte-chicks-menu-quote',
+    nota: 'Mesmo site, mas com "Get a Quote" dentro do menu: pedido a um toque, só detalhe.',
+    html: menuDivi('<a href="/">Home</a><a href="/quote">Get a Quote</a>'),
+    inclui: ['cta-so-no-menu'],
+    exclui: ['cta-abaixo-da-dobra', 'sem-cta'],
+    abordar: false,
   },
   {
     caminho: '/raleigh-pro',

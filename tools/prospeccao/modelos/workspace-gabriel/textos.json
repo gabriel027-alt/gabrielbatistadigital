@@ -1,5 +1,5 @@
 {
-  "versao": 2,
+  "versao": 3,
   "observacao": "Modelos por lacunas (escritor padrão e reserva). Cada frase de fato só entra quando existe a prova do código indicado. Sem preço, sem promessa de resultado. {botao} vira o texto do botão entre aspas (sem caixa alta) ou uma descrição genérica.",
   "en": {
     "assunto": { "A": "{site} on a phone", "B": "A phone-friendly version of {site}" },
@@ -17,7 +17,7 @@
       "overflow-horizontal": { "fato": "The page is wider than the screen, so it scrolls sideways.", "sugestao": "A layout that fits the phone, with your contact button up front, could make the page easier to use." },
       "menu-cortado": { "fato": "The menu is cut off at the right edge." },
       "texto-pequeno": { "fato": "The paragraph text shows up at about {fonteNaTela} px on the phone screen.", "sugestao": "Larger text could make the page easier to read on a phone." },
-      "cta-abaixo-da-dobra": { "fato": "{Botao} only shows up after a good amount of scrolling.", "sugestao": "Putting that button right at the top could help a visitor ask for a quote straight away." },
+      "cta-abaixo-da-dobra": { "fato": "{Botao} only shows up after a good amount of scrolling.", "sugestao": "Putting that button right at the top could help a visitor ask for a quote straight away.", "sugestaoForm": "Moving that form, or a button that leads to it, near the top could help a visitor ask for a quote straight away." },
       "cta-outra-pagina": { "fato": "A visitor who wants a quote is sent to a separate page to find the form.", "sugestao": "A short quote request on the homepage could save that extra step." },
       "sem-cta": { "fato": "I couldn't find a quote or contact button on the homepage.", "sugestao": "A clear quote button near the top could help visitors reach you." },
       "sem-telefone-clicavel": { "fato": "On the phone, your number appears as plain text, so it can't be tapped to call.", "sugestao": "Making the number tappable and placing it at the top could turn a visit into a call." }
@@ -42,7 +42,7 @@
       "overflow-horizontal": { "fato": "La página es más ancha que la pantalla y se desplaza hacia el lado.", "sugestao": "Un diseño que quepa en el teléfono, con el botón de contacto a la vista, podría hacer la página más fácil de usar." },
       "menu-cortado": { "fato": "El menú aparece cortado en el borde derecho." },
       "texto-pequeno": { "fato": "El texto de los párrafos aparece con unos {fonteNaTela} px en la pantalla del teléfono.", "sugestao": "Un texto más grande podría hacer la página más fácil de leer en el teléfono." },
-      "cta-abaixo-da-dobra": { "fato": "{Botao} solo aparece tras bastante desplazamiento.", "sugestao": "Poner ese botón arriba podría ayudar a que un visitante pida presupuesto enseguida." },
+      "cta-abaixo-da-dobra": { "fato": "{Botao} solo aparece tras bastante desplazamiento.", "sugestao": "Poner ese botón arriba podría ayudar a que un visitante pida presupuesto enseguida.", "sugestaoForm": "Subir ese formulario, o un botón que lleve a él, podría ayudar a que un visitante pida presupuesto enseguida." },
       "cta-outra-pagina": { "fato": "Quien quiere un presupuesto tiene que ir a otra página para encontrar el formulario.", "sugestao": "Un formulario corto en la página de inicio podría ahorrar ese paso." },
       "sem-cta": { "fato": "No encontré un botón de presupuesto o contacto en la página de inicio.", "sugestao": "Un botón claro arriba podría ayudar a que los visitantes le escriban." },
       "sem-telefone-clicavel": { "fato": "En el teléfono, su número aparece como texto y no se puede tocar para llamar.", "sugestao": "Hacer que el número se pueda tocar y ponerlo arriba podría convertir una visita en una llamada." }
@@ -67,7 +67,7 @@
       "overflow-horizontal": { "fato": "A página fica mais larga que a tela e rola para o lado.", "sugestao": "Um layout que caiba no celular, com o botão de contato à vista, pode deixar a página mais fácil de usar." },
       "menu-cortado": { "fato": "O menu fica cortado na borda direita." },
       "texto-pequeno": { "fato": "O texto dos parágrafos aparece com uns {fonteNaTela} px na tela do celular.", "sugestao": "Um texto maior pode deixar a página mais fácil de ler no celular." },
-      "cta-abaixo-da-dobra": { "fato": "{Botao} só aparece depois de bastante rolagem.", "sugestao": "Colocar esse botão no topo pode ajudar o visitante a pedir orçamento na hora." },
+      "cta-abaixo-da-dobra": { "fato": "{Botao} só aparece depois de bastante rolagem.", "sugestao": "Colocar esse botão no topo pode ajudar o visitante a pedir orçamento na hora.", "sugestaoForm": "Subir esse formulário, ou um botão que leve até ele, pode ajudar o visitante a pedir orçamento na hora." },
       "cta-outra-pagina": { "fato": "Quem quer um orçamento precisa ir para outra página para achar o formulário.", "sugestao": "Um formulário curto na página inicial pode poupar esse passo." },
       "sem-cta": { "fato": "Não encontrei um botão de orçamento ou contato na página inicial.", "sugestao": "Um botão claro no topo pode ajudar quem visita a falar com vocês." },
       "sem-telefone-clicavel": { "fato": "No celular, o telefone aparece como texto e não dá para tocar para ligar.", "sugestao": "Deixar o número tocável e colocá-lo no topo pode transformar uma visita em ligação." }
@@ -92,7 +92,7 @@
       "overflow-horizontal": { "fato": "A página fica mais larga do que o ecrã e desliza para o lado.", "sugestao": "Um layout que caiba no telemóvel, com o botão de contacto à vista, pode tornar a página mais fácil de usar." },
       "menu-cortado": { "fato": "O menu aparece cortado na margem direita." },
       "texto-pequeno": { "fato": "O texto dos parágrafos aparece com cerca de {fonteNaTela} px no ecrã do telemóvel.", "sugestao": "Um texto maior pode tornar a página mais fácil de ler no telemóvel." },
-      "cta-abaixo-da-dobra": { "fato": "{Botao} só aparece depois de deslizar bastante.", "sugestao": "Colocar esse botão no topo pode ajudar quem visita a pedir orçamento logo." },
+      "cta-abaixo-da-dobra": { "fato": "{Botao} só aparece depois de deslizar bastante.", "sugestao": "Colocar esse botão no topo pode ajudar quem visita a pedir orçamento logo.", "sugestaoForm": "Subir esse formulário, ou um botão que leve até ele, pode ajudar quem visita a pedir orçamento logo." },
       "cta-outra-pagina": { "fato": "Quem quer um orçamento tem de ir a outra página para encontrar o formulário.", "sugestao": "Um formulário curto na página inicial pode poupar esse passo." },
       "sem-cta": { "fato": "Não encontrei um botão de orçamento ou de contacto na página inicial.", "sugestao": "Um botão claro no topo pode ajudar quem visita a entrar em contacto." },
       "sem-telefone-clicavel": { "fato": "No telemóvel, o número aparece como texto e não é clicável para ligar.", "sugestao": "Tornar o número clicável e pô-lo no topo pode transformar uma visita numa chamada." }

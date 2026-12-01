@@ -34,6 +34,11 @@ test('análise (regras): sem viewport, largura, menu, dobra, outra página, tele
   assert.ok(!codigos(interpretar({ celular: { ...base, ctas: [{ texto: 'Book', topo: 2200 }], campos: [{ topo: 700, rotulo: 'Full name' }] } })).includes('cta-abaixo-da-dobra'));
   // Viewport de largura fixa que não reduz a página (width=320 num aparelho de 375) não é problema.
   assert.deepEqual(codigos(interpretar({ celular: { ...base, viewportMeta: 'width=320, user-scalable=yes', tipoViewport: 'largura-fixa', larguraTela: 320, larguraPagina: 320, escala: 1.17 } })), []);
+  // "Não existe botão" no celular, mas existe no PC: vira medição incerta (não abordar com isso).
+  const semNada = { ...base, ctas: [], campos: [], formularioNaPagina: false };
+  assert.deepEqual(codigos(interpretar({ celular: semNada, pc: { ctas: [{ texto: 'Book', topo: 300 }] } })).filter((c) => /cta/.test(c)), []);
+  assert.ok(codigos(interpretar({ celular: semNada, pc: { ctas: [{ texto: 'Book', topo: 300 }] } })).includes('medicao-incerta'));
+  assert.ok(codigos(interpretar({ celular: semNada, pc: { ctas: [], campos: [] } })).includes('sem-cta'));
   // Janela sobreposta é achado próprio, não "falta de botão".
   assert.ok(codigos(interpretar({ celular: { ...base, sobreposicoes: [{ fracao: 40, texto: 'Hi! Welcome', chat: false }] } })).includes('sobreposicao'));
   assert.ok(codigos(interpretar({ celular: { ...base, telefones: [] } })).includes('sem-telefone-clicavel'));
