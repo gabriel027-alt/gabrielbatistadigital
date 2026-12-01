@@ -52,7 +52,8 @@ p { margin: 0 0 .75em; }
   padding: 10px 24px; background: var(--surface); border-bottom: 1px solid var(--line);
 }
 .marca { font-weight: 800; letter-spacing: -0.04em; font-size: 1.05rem; text-decoration: none; color: var(--ink); }
-.marca span { color: var(--copper); }
+.marca { white-space: nowrap; }
+.marca .produto { font-weight: 600; font-size: .78rem; letter-spacing: .02em; color: var(--copper); border: 1px solid currentColor; border-radius: 999px; padding: 2px 8px; margin-left: 6px; vertical-align: 2px; }
 /* Uma linha só: abaixo de ~1200 px o menu desce para a segunda linha e rola de lado, sem quebrar em três. */
 .nav { display: flex; flex-wrap: nowrap; gap: 2px; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: thin; }
 @media (max-width: 1200px) { .nav { order: 3; flex-basis: 100%; } .topo-acoes { margin-left: auto; } }

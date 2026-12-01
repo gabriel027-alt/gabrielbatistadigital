@@ -63,7 +63,7 @@ export function pagina({ ws, sessao, tema, titulo, atual, corpo, barra = null, a
 <body>
 <a class="pular" href="#conteudo">Pular para o conteúdo</a>
 <header class="topo">
-  <a class="marca" href="/">${config.marca?.nomeCurto || config.nome}<span>·</span>prospecção</a>
+  <a class="marca" href="/">${config.marca?.nomeCurto || config.nome} <span class="produto">Prospecção</span></a>
   <nav class="nav" aria-label="Telas">
     ${NAV.map((n) => html`<a href="${n.href}" ${n.id === atual ? cru('aria-current="page"') : ''}>${n.rotulo}${n.fase ? html`<span class="fase">(${n.fase})</span>` : ''}</a>`)}
   </nav>

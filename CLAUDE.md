@@ -6,7 +6,7 @@ Leia primeiro [Retomada consolidada para Claude](docs/internacional/RETOMADA-202
 
 ## Ferramenta de prospecção (30/11/2026)
 
-Fase 1 construída pelo Claude em `tools/prospeccao/` (README em português, `npm run prospeccao`, `npm run prospeccao:test`). Local, só em 127.0.0.1, PIN, nada é enviado sozinho, modo de ensaio ligado por padrão. Dados pessoais fora do repositório, em `%LOCALAPPDATA%\GB-Digital\prospeccao` (workspace `gabriel` criado em 01/12/2026). Publicado em `revisao-site` por ordem do usuário em 01/12/2026. API do Claude desligada até aprovação; preço continua fora. Fases 2 e 3 só no modelo de dados (`tools/prospeccao/ARQUITETURA.md`).
+Fase 1 construída pelo Claude em `tools/prospeccao/` (README em português, `npm run prospeccao`, `npm run prospeccao:test`). Local, só em 127.0.0.1, PIN, nada é enviado sozinho, modo de ensaio ligado por padrão. Dados pessoais fora do repositório, em `%USERPROFILE%\GB-Digital\prospeccao` (workspace `gabriel`, 01/12/2026). Não usar AppData: o app Claude redireciona o AppData dos processos que abre e isso criou dois workspaces; foram unidos em 01/12. Publicado em `revisao-site` por ordem do usuário em 01/12/2026. API do Claude desligada até aprovação; preço continua fora. Fases 2 e 3 só no modelo de dados (`tools/prospeccao/ARQUITETURA.md`).
 
 # Continuidade do projeto
 
