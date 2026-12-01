@@ -9,7 +9,7 @@ import { cssTema } from './layout.js';
 import { paginaEntrar, paginaHoje, paginaBuscar, paginaNumeros, paginaRegistro, paginaFase2 } from './paginas.js';
 import { paginaLead } from './pagina-lead.js';
 import { paginaConfiguracoes } from './pagina-config.js';
-import { executarBusca } from '../busca/buscar.js';
+import { executarBusca, reanalisarLead } from '../busca/buscar.js';
 import { pontuar } from '../busca/pontuacao.js';
 import { aprovar } from '../regras/checklist.js';
 import { pausar, retomar, cancelarFila, marcarEnviado, registrarResultado, salvarRegras, conferirProva, confirmarNome } from '../regras/operacoes.js';
@@ -224,9 +224,10 @@ export function criarServidor({ ws, porta = 4317, buscaFn = executarBusca, sessa
       conferirProva(ws, p.id, corpo.get('conferida') === '1');
       return voltar(`/lead/${p.leadId}#${p.id}`);
     }
-    if ((m = rota.match(/^\/lead\/([a-z0-9_]+)\/(rascunho|pedir-claude|importar-claude|api|descartar|resultado|anuncios|nome)$/))) {
+    if ((m = rota.match(/^\/lead\/([a-z0-9_]+)\/(rascunho|pedir-claude|importar-claude|api|descartar|resultado|anuncios|nome|reanalisar)$/))) {
       const [, id, acao] = m;
       try {
+        if (acao === 'reanalisar') await reanalisarLead(ws, id);
         if (acao === 'nome') confirmarNome(ws, id, corpo.get('empresa'));
         if (acao === 'rascunho') criarRascunhoModelo(ws, id);
         if (acao === 'api') await criarRascunhoApi(ws, id);

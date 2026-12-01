@@ -37,6 +37,35 @@ export function salvarProvas(ws, lead, analise) {
 }
 
 /**
+ * Reabre o site e mede de novo (regra: antes de enviar, conferir se a observação ainda vale).
+ * Provas antigas ficam marcadas como obsoletas: rascunho que as cita volta a ser bloqueado.
+ */
+export async function reanalisarLead(ws, leadId, { navegador = null, analisar = analisarSite, ator = 'usuario' } = {}) {
+  const lead = ws.leads.obter(leadId);
+  if (!lead) throw new Error('lead não encontrado');
+  const analise = await analisar(lead.site, { navegador, pastaCapturas: path.join(ws.pastaCapturas, lead.id), prefixo: `${lead.dominio.replace(/[^a-z0-9]/g, '-')}-${Date.now().toString(36)}`, relogio: ws.relogio });
+  const antigas = ws.provas.filtrar((p) => p.leadId === leadId && !p.obsoleta);
+  for (const p of antigas) ws.provas.atualizar(p.id, { obsoleta: true });
+  const registroAnalise = ws.analises.inserir({ leadId, ...analise });
+  salvarProvas(ws, lead, analise);
+  const emails = analise.medicoes.celular?.emails?.length ? analise.medicoes.celular.emails : lead.emails;
+  const { nota, motivos } = pontuar({ achados: analise.achados, sinais: analise.sinais, emails, dominio: lead.dominio, anunciaGoogle: lead.sinais?.anunciaGoogle });
+  const continua = analise.veredito.abordar;
+  const mudancas = { analiseId: registroAnalise.id, nota, motivos, sinais: { ...analise.sinais, anunciaGoogle: lead.sinais?.anunciaGoogle || 'nao-conferido' } };
+  // Lead já enviado ou respondido não muda de estado; os outros seguem o novo veredito.
+  if (['analisado', 'rascunho', 'descartado'].includes(lead.estado)) {
+    Object.assign(mudancas, continua ? { estado: lead.estado === 'descartado' ? 'analisado' : lead.estado, descarte: null } : { estado: 'descartado', descarte: { motivo: `medido de novo: ${analise.veredito.motivo}` } });
+  }
+  ws.leads.atualizar(leadId, mudancas);
+  if (!continua && lead.rascunhoId) {
+    const r = ws.rascunhos.obter(lead.rascunhoId);
+    if (r?.estado === 'pronto') ws.rascunhos.atualizar(r.id, { estado: 'descartado' });
+  }
+  ws.registro.anotar({ acao: 'medido-de-novo', regra: 'reabrir-antes-de-enviar', ator, alvo: leadId, detalhe: { antes: antigas.map((p) => p.codigo), depois: analise.achados.map((a) => a.codigo), veredito: analise.veredito.motivo } });
+  return { analise, continua };
+}
+
+/**
  * Busca, filtra, analisa e dá nota. Tudo o que é descartado fica registrado com o motivo.
  * @param {import('../nucleo/workspace.js').Workspace} ws
  * @param {{nicho:string, cidade:string, regiao?:string, pais:string, idioma?:string, fontes?:string[], urls?:string, expertiseUrl?:string, maximo?:number}} pedido

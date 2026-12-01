@@ -11,7 +11,7 @@ export function montarBrief(ws, leadId) {
   const lead = ws.leads.obter(leadId);
   if (!lead) throw new Error('lead não encontrado');
   const config = ws.config();
-  const provas = ws.provas.filtrar((p) => p.leadId === leadId).map(({ id, codigo, tipo, rotulo, valor }) => ({ id, codigo, tipo, rotulo, valor }));
+  const provas = ws.provas.filtrar((p) => p.leadId === leadId && !p.obsoleta).map(({ id, codigo, tipo, rotulo, valor }) => ({ id, codigo, tipo, rotulo, valor }));
   const ouro = carregarOuro().filter((e) => e.rascunho.idioma === lead.idioma);
   return {
     versao: 1,

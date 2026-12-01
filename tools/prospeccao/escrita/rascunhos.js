@@ -18,7 +18,7 @@ function guardar(ws, lead, dados, ator) {
 
 export function criarRascunhoModelo(ws, leadId, ator = 'usuario') {
   const lead = ws.leads.obter(leadId);
-  const dados = escreverComModelo({ lead, provas: ws.provas.todos(), config: ws.config(), textos: ws.textos(), aprendizado: ws.aprendizado() });
+  const dados = escreverComModelo({ lead, provas: ws.provas.filtrar((p) => !p.obsoleta), config: ws.config(), textos: ws.textos(), aprendizado: ws.aprendizado() });
   return guardar(ws, lead, dados, ator);
 }
 

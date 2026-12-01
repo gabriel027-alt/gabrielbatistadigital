@@ -30,6 +30,8 @@ function painelProva(lead, analise, provas, config, ctx) {
   const medicoes = provas.filter((p) => p.tipo !== 'captura');
   return html`<section class="cartao" aria-labelledby="t-prova"><h2 id="t-prova">Prova</h2>
   ${analise ? html`<p class="suave">Analisado em ${dataHora(analise.data, config.fuso)} · ${analise.url}</p>` : html`<p class="suave">Sem análise.</p>`}
+  <form method="post" action="/lead/${lead.id}/reanalisar">${campoCsrf(ctx.sessao)}<button class="botao pequeno" type="submit">Medir de novo</button>
+  <span class="ajuda">Reabre o site (cerca de 1 minuto). Antes de enviar, use isto: se o site mudou, as provas antigas deixam de valer e o rascunho é bloqueado.</span></form>
   ${capturas.length ? html`<div class="capturas">${capturas.map((c) => html`<figure><a href="/capturas/${lead.id}/${c.captura}"><img src="/capturas/${lead.id}/${c.captura}" alt="${c.rotulo}" loading="lazy"></a><figcaption>${c.rotulo} · ${dataHora(c.data, config.fuso)}</figcaption></figure>`)}</div>` : ''}
   <h3 class="secao">Achados: confira cada um na captura</h3>
   <p class="suave">A ferramenta prova que a frase bate com a medição; só você garante que a medição está certa. Olhe o recorte e marque.</p>
@@ -98,7 +100,7 @@ export function paginaLead(ctx, leadId, { editar = false, instrucao = null, erro
   if (!lead) return null;
   const privado = ws.privado();
   const analise = lead.analiseId ? ws.analises.obter(lead.analiseId) : null;
-  const provas = ws.provas.filtrar((p) => p.leadId === lead.id);
+  const provas = ws.provas.filtrar((p) => p.leadId === lead.id && !p.obsoleta);
   const rascunho = lead.rascunhoId ? ws.rascunhos.obter(lead.rascunhoId) : null;
   const rascunhoAtivo = rascunho && rascunho.estado !== 'descartado' ? rascunho : null;
   const filaItem = rascunhoAtivo ? ws.fila.filtrar((f) => f.rascunhoId === rascunhoAtivo.id).at(-1) : null;

@@ -18,7 +18,7 @@ export function listaDeVerificacao(ws, rascunhoId, agoraMs = ws.relogio()) {
   const lead = ws.leads.obter(rascunho.leadId);
   const config = ws.config();
   const privado = ws.privado();
-  const provas = ws.provas.filtrar((p) => p.leadId === lead.id);
+  const provas = ws.provas.filtrar((p) => p.leadId === lead.id && !p.obsoleta);
   const qualidade = avaliarRascunho({ rascunho, provas, leadId: lead.id, aprendizado: ws.aprendizado() });
   const camada = (id) => qualidade.camadas.find((c) => c.id === id);
   const pais = situacaoPais(lead.pais, config.regras.paisesLiberados);

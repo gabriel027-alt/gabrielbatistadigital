@@ -12,6 +12,7 @@ export const SEVERIDADE = {
   'menu-cortado': 2,
   'texto-pequeno': 2,
   'cta-so-no-menu': 1,
+  'overflow-leve': 1,
   'cta-outra-pagina': 1,
   'sem-telefone-clicavel': 1,
   sobreposicao: 1,
@@ -59,9 +60,12 @@ export function interpretar(m, anoAtual = new Date().getFullYear()) {
   }
   if (tipo === 'device-width' && (c.larguraPagina > dispW + 5 || reduzida)) {
     const largura = Math.max(c.larguraPagina, c.larguraTela);
-    add('overflow-horizontal', `Página com ${largura} px numa tela de ${dispW} px: rola para o lado`, { larguraPagina: largura, larguraTela: dispW });
+    // Sobra de poucos pixels é real, mas fraca demais para justificar contato.
+    if (largura - dispW >= 16) add('overflow-horizontal', `Página com ${largura} px numa tela de ${dispW} px: rola para o lado`, { larguraPagina: largura, larguraTela: dispW });
+    else add('overflow-leve', `Página passa ${largura - dispW} px da tela de ${dispW} px (sobra pequena)`, { larguraPagina: largura, larguraTela: dispW });
   }
-  const cortados = (c.navLinks || []).filter((n) => n.direita > dispW + 2);
+  // Cortado = começa dentro da tela e termina fora. Item inteiro fora da tela é menu escondido (off-canvas), não corte.
+  const cortados = (c.navLinks || []).filter((n) => n.direita > dispW + 2 && (n.esquerda === undefined || n.esquerda < dispW - 2));
   if (tipo === 'device-width' && cortados.length) {
     add('menu-cortado', `Itens do menu passam da borda da tela: ${cortados.map((n) => n.texto).join(', ')}`, { itens: cortados.map((n) => n.texto), larguraTela: dispW });
   }

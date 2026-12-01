@@ -75,6 +75,25 @@ test('saudação com título de página no lugar do nome bloqueia; nome conferid
   assert.deepEqual(falhas(listaDeVerificacao(ws, rascunhoId)), []);
 });
 
+test('site mudou: medir de novo invalida as provas antigas e tira o rascunho da fila', async () => {
+  const { reanalisarLead } = await import('../busca/buscar.js');
+  const ws = criarWsTeste();
+  configurarAssinatura(ws);
+  const { lead, rascunhoId } = criarRascunhoPronto(ws, 2);
+  ws.leads.atualizar(lead.id, { site: 'https://classact.test/' });
+  assert.equal(listaDeVerificacao(ws, rascunhoId).liberado, true);
+  const siteNovo = async () => ({ data: new Date().toISOString(), url: 'https://classact.test/', medicoes: { celular: { emails: ['x@classact.test'] }, pc: null }, capturas: [], achados: [], sinais: {}, veredito: { abordar: false, motivo: 'site bom no celular' } });
+  const r = await reanalisarLead(ws, lead.id, { analisar: siteNovo });
+  assert.equal(r.continua, false);
+  assert.equal(ws.leads.obter(lead.id).estado, 'descartado');
+  assert.equal(ws.rascunhos.obter(rascunhoId).estado, 'descartado');
+  assert.ok(ws.provas.filtrar((p) => p.leadId === lead.id).every((p) => p.obsoleta));
+  // Mesmo que alguém reabra o rascunho, as provas obsoletas não valem mais.
+  ws.rascunhos.atualizar(rascunhoId, { estado: 'pronto' });
+  assert.ok(falhas(listaDeVerificacao(ws, rascunhoId)).includes('prova'));
+  assert.equal(ws.registro.ler().at(-1).acao, 'medido-de-novo');
+});
+
 test('ensaio (padrão): aprovar só registra o que faria, sem fila nem vaga usada', () => {
   const ws = criarWsTeste();
   configurarAssinatura(ws);

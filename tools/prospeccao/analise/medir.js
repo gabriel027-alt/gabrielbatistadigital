@@ -104,7 +104,10 @@ export function medirPagina() {
   const nav = document.querySelector('nav, header [role=navigation], header ul, .menu, #menu');
   if (nav) marcar(nav, 'nav');
   const navLinks = nav
-    ? [...nav.querySelectorAll('a')].filter(visivel).map((a) => ({ texto: texto(a).slice(0, 30), direita: Math.round(a.getBoundingClientRect().right + window.scrollX) })).slice(0, 12)
+    ? [...nav.querySelectorAll('a')].filter(visivel).map((a) => {
+      const r = a.getBoundingClientRect();
+      return { texto: texto(a).slice(0, 30), esquerda: Math.round(r.left + window.scrollX), direita: Math.round(r.right + window.scrollX) };
+    }).slice(0, 12)
     : [];
 
   // Janelas sobrepostas (popups, banners fixos) e botão de chat.
