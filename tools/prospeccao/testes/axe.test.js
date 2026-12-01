@@ -60,6 +60,15 @@ test('axe: telas principais sem violação AA, tema claro e escuro', async (t) =
         assert.deepEqual(resumo, []);
       });
     }
+    if (tema === 'claro') {
+      await t.test('menu fica em uma linha a 800 px (sem quebrar em três)', async () => {
+        await pagina.setViewportSize({ width: 800, height: 900 });
+        await pagina.goto(url);
+        const alturas = await pagina.evaluate(() => ({ nav: document.querySelector('.nav').getBoundingClientRect().height, link: document.querySelector('.nav a').getBoundingClientRect().height }));
+        assert.ok(alturas.nav <= alturas.link + 12, JSON.stringify(alturas));
+        await pagina.setViewportSize({ width: 1280, height: 900 });
+      });
+    }
     await ctx.close();
   }
   assert.ok(item);

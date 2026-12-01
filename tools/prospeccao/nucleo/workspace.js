@@ -79,8 +79,17 @@ export class Workspace {
 
   /** Modelos de texto da empresa (cópia própria; cada workspace pode ajustar os seus). */
   textos() {
-    return lerJSON(path.join(this.pasta, 'textos.json'), null)
-      || lerJSON(path.join(RAIZ_FERRAMENTA, 'modelos', 'workspace-gabriel', 'textos.json'), null);
+    const arquivo = path.join(this.pasta, 'textos.json');
+    const modelo = lerJSON(path.join(RAIZ_FERRAMENTA, 'modelos', 'workspace-gabriel', 'textos.json'), null);
+    const proprio = lerJSON(arquivo, null);
+    // Modelo novo (versão maior) substitui a cópia; a antiga fica guardada ao lado.
+    if (proprio && (proprio.versao || 1) < (modelo.versao || 1)) {
+      fs.copyFileSync(arquivo, path.join(this.pasta, `textos.v${proprio.versao || 1}.json`));
+      gravarJSON(arquivo, modelo);
+      this.registro.anotar({ acao: 'textos-atualizados', regra: 'modelo-novo', detalhe: { de: proprio.versao || 1, para: modelo.versao } });
+      return modelo;
+    }
+    return proprio || modelo;
   }
 
   aprendizado() {

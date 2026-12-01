@@ -1,12 +1,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromeExecutavel } from '../nucleo/caminhos.js';
-import { medirPagina } from './medir.js';
-import { interpretar } from './achados.js';
+import { medirPagina, ctasNoMenu } from './medir.js';
+import { interpretar, ALVO_CAPTURA } from './achados.js';
 
 export const TELAS = {
   pc: { viewport: { width: 1366, height: 768 }, isMobile: false, hasTouch: false },
-  celular: { viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
+  celular: { viewport: { width: 375, height: 812 }, screen: { width: 375, height: 812 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
 };
 const AGENTE = {
   pc: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36',
@@ -14,30 +14,89 @@ const AGENTE = {
 };
 
 export async function abrirNavegador() {
+  // Alguns sites nunca terminam de carregar fontes; sem isto a captura espera para sempre.
+  process.env.PW_TEST_SCREENSHOT_NO_FONTS_READY = '1';
   const { chromium } = await import('playwright-core');
   return chromium.launch({ executablePath: chromeExecutavel(), headless: true });
+}
+
+/**
+ * Espera a página assentar: rede quieta, rola até o fim (carrega o que é preguiçoso e dispara
+ * animações de entrada), volta ao topo e espera popups com atraso.
+ */
+export async function assentar(pagina, esperaFinal = 1500) {
+  await pagina.waitForLoadState('load', { timeout: 15000 }).catch(() => {});
+  await pagina.waitForLoadState('networkidle', { timeout: 6000 }).catch(() => {});
+  await pagina.evaluate(async () => {
+    const passo = Math.max(300, window.innerHeight * 0.8);
+    for (let y = 0, i = 0; y < document.documentElement.scrollHeight && i < 40; y += passo, i += 1) {
+      window.scrollTo(0, y);
+      await new Promise((r) => setTimeout(r, 120));
+    }
+    window.scrollTo(0, 0);
+  }).catch(() => {});
+  await pagina.waitForTimeout(esperaFinal);
+  await pagina.evaluate(() => window.scrollTo(0, 0)).catch(() => {});
+}
+
+/** Recorte da captura em volta do elemento marcado (prova visual de cada achado). */
+async function recortar(pagina, alvo, arquivo, larguraTela) {
+  const caixa = await pagina.evaluate((nome) => {
+    const el = document.querySelector(`[data-prosp="${nome}"]`);
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    let fixo = false;
+    for (let e = el; e && e !== document.body; e = e.parentElement) if (getComputedStyle(e).position === 'fixed') fixo = true;
+    return { top: r.top + (fixo ? 0 : window.scrollY), height: r.height, fixo };
+  }, alvo);
+  if (!caixa) return false;
+  if (caixa.fixo) {
+    await pagina.screenshot({ path: arquivo, fullPage: false });
+    return true;
+  }
+  const y = Math.max(0, Math.round(caixa.top - 80));
+  const altura = Math.min(700, Math.max(260, Math.round(caixa.height + 160)));
+  await pagina.screenshot({ path: arquivo, fullPage: true, clip: { x: 0, y, width: larguraTela, height: altura } });
+  return true;
 }
 
 async function medirEm(navegador, url, tela, pastaCapturas, prefixo) {
   const ctx = await navegador.newContext({ ...TELAS[tela], userAgent: AGENTE[tela], locale: 'en-US', serviceWorkers: 'block' });
   const pagina = await ctx.newPage();
+  pagina.setDefaultTimeout(20000);
+  // Teto por tela: página que trava não segura a busca inteira.
+  const teto = setTimeout(() => ctx.close().catch(() => {}), 120000);
   try {
     const resp = await pagina.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 });
     if (!resp || resp.status() >= 400) throw new Error(`HTTP ${resp ? resp.status() : 'sem resposta'}`);
-    await pagina.waitForLoadState('load', { timeout: 10000 }).catch(() => {});
-    await pagina.waitForTimeout(800);
+    await assentar(pagina);
     const medicoes = await pagina.evaluate(medirPagina);
     const capturas = [];
+    const recortes = {};
     if (pastaCapturas) {
       fs.mkdirSync(pastaCapturas, { recursive: true });
+      // Captura que falha não derruba a análise: a medição continua valendo, só sem aquela imagem.
+      const capturar = (opcoes) => pagina.screenshot({ timeout: 20000, ...opcoes }).then(() => true, () => false);
       const tela1 = `${prefixo}-${tela}-tela.png`;
-      await pagina.screenshot({ path: path.join(pastaCapturas, tela1), fullPage: false });
-      capturas.push({ arquivo: tela1, tela, tipo: 'primeira-tela' });
+      if (await capturar({ path: path.join(pastaCapturas, tela1), fullPage: false })) capturas.push({ arquivo: tela1, tela, tipo: 'primeira-tela' });
       if (tela === 'celular') {
         const longa = `${prefixo}-${tela}-pagina.png`;
         const altura = Math.min(medicoes.alturaPagina, 4000);
-        await pagina.screenshot({ path: path.join(pastaCapturas, longa), clip: { x: 0, y: 0, width: medicoes.larguraTela, height: altura }, fullPage: true });
-        capturas.push({ arquivo: longa, tela, tipo: 'pagina-ate-4000px' });
+        if (await capturar({ path: path.join(pastaCapturas, longa), clip: { x: 0, y: 0, width: medicoes.larguraTela, height: altura }, fullPage: true })) capturas.push({ arquivo: longa, tela, tipo: 'pagina-ate-4000px' });
+        for (const alvo of new Set(Object.values(ALVO_CAPTURA))) {
+          const nome = `${prefixo}-${tela}-${alvo}.png`;
+          if (await recortar(pagina, alvo, path.join(pastaCapturas, nome), medicoes.larguraTela).catch(() => false)) recortes[alvo] = nome;
+        }
+      }
+    }
+    const extras = {};
+    if (tela === 'celular') {
+      // Botão de pedido escondido no menu de celular: abre o menu e procura.
+      const botao = pagina.locator('button[aria-label*="menu" i], [aria-label*="navigation" i][aria-expanded], .menu-toggle, [class*="hamburger" i], button[aria-controls][aria-expanded="false"]').first();
+      if (await botao.isVisible().catch(() => false)) {
+        await botao.click({ timeout: 3000 }).catch(() => {});
+        await pagina.waitForTimeout(600);
+        extras.ctasNoMenu = await pagina.evaluate(ctasNoMenu).catch(() => []);
       }
     }
     // Sem e-mail na inicial: tenta a página de contato do mesmo site.
@@ -45,6 +104,7 @@ async function medirEm(navegador, url, tela, pastaCapturas, prefixo) {
       for (const link of medicoes.linksContato.slice(0, 2)) {
         try {
           await pagina.goto(link, { waitUntil: 'domcontentloaded', timeout: 20000 });
+          await pagina.waitForTimeout(800);
           const extra = await pagina.evaluate(medirPagina);
           if (extra.emails.length) {
             medicoes.emails = extra.emails;
@@ -54,17 +114,18 @@ async function medirEm(navegador, url, tela, pastaCapturas, prefixo) {
         } catch { /* contato não abriu: segue sem e-mail */ }
       }
     }
-    return { medicoes, capturas };
+    return { medicoes, capturas, recortes, extras };
   } catch (erro) {
-    return { medicoes: { erro: String(erro.message || erro).slice(0, 160) }, capturas: [] };
+    return { medicoes: { erro: String(erro.message || erro).slice(0, 160) }, capturas: [], recortes: {}, extras: {} };
   } finally {
-    await ctx.close();
+    clearTimeout(teto);
+    await ctx.close().catch(() => {});
   }
 }
 
 /**
  * Analisa um site no PC (1366x768) e no celular (375x812), com capturas como prova.
- * @returns {Promise<{data:string, url:string, medicoes:{pc:object, celular:object}, capturas:object[], achados:object[], sinais:object, veredito:object}>}
+ * Cada achado leva o recorte da captura que o mostra (`achado.captura`), para conferência humana.
  */
 export async function analisarSite(url, { navegador, pastaCapturas, prefixo = 'site', relogio = Date.now } = {}) {
   const proprio = !navegador;
@@ -73,8 +134,10 @@ export async function analisarSite(url, { navegador, pastaCapturas, prefixo = 's
     const celular = await medirEm(nav, url, 'celular', pastaCapturas, prefixo);
     const pc = celular.medicoes.erro ? { medicoes: null, capturas: [] } : await medirEm(nav, url, 'pc', pastaCapturas, prefixo);
     const data = new Date(relogio()).toISOString();
-    const interpretacao = interpretar({ celular: celular.medicoes, pc: pc.medicoes }, new Date(relogio()).getFullYear());
-    return { data, url, medicoes: { celular: celular.medicoes, pc: pc.medicoes }, capturas: [...celular.capturas, ...pc.capturas], ...interpretacao };
+    const interpretacao = interpretar({ celular: celular.medicoes, pc: pc.medicoes, extras: celular.extras }, new Date(relogio()).getFullYear());
+    const telaCel = celular.capturas.find((c) => c.tipo === 'primeira-tela')?.arquivo || null;
+    for (const a of interpretacao.achados) a.captura = celular.recortes[ALVO_CAPTURA[a.codigo]] || telaCel;
+    return { data, url, medicoes: { celular: celular.medicoes, pc: pc.medicoes }, extras: celular.extras, capturas: [...celular.capturas, ...pc.capturas], ...interpretacao };
   } finally {
     if (proprio) await nav.close();
   }

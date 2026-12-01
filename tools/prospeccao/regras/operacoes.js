@@ -77,6 +77,26 @@ export function registrarResultado(ws, leadId, tipo, nota = '', ator = 'usuario'
   return avaliarRiscos(ws);
 }
 
+/**
+ * Conferência humana de um achado: o usuário olhou o recorte da captura e confirma que é verdade.
+ * O portão de prova garante que a frase bate com a prova; só um humano garante que a prova está certa.
+ */
+export function conferirProva(ws, provaId, conferida = true, ator = 'usuario') {
+  const p = ws.provas.obter(provaId);
+  if (!p) throw new Error('prova não encontrada');
+  ws.provas.atualizar(provaId, { conferida: Boolean(conferida), conferidaEm: conferida ? new Date(ws.relogio()).toISOString() : null });
+  ws.registro.anotar({ acao: conferida ? 'prova-conferida' : 'prova-contestada', regra: 'conferencia-na-captura', ator, alvo: p.leadId, detalhe: { provaId, codigo: p.codigo } });
+}
+
+/** O usuário confirma (ou corrige) o nome da empresa. */
+export function confirmarNome(ws, leadId, nome, ator = 'usuario') {
+  const limpo = String(nome || '').replace(/\s+/g, ' ').trim();
+  if (limpo.length < 2 || limpo.length > 80) throw new Error('Nome da empresa precisa ter de 2 a 80 caracteres.');
+  const antes = ws.leads.obter(leadId).empresa;
+  ws.leads.atualizar(leadId, { empresa: limpo, empresaFonte: 'conferido por você', empresaConfianca: 'alta', empresaConferida: true });
+  ws.registro.anotar({ acao: 'nome-conferido', regra: 'nome-da-empresa', ator, alvo: leadId, detalhe: { antes, depois: limpo } });
+}
+
 /** Mudanças de configuração com limites e registro. */
 export function salvarRegras(ws, mudancas, ator = 'usuario') {
   const c = ws.config();

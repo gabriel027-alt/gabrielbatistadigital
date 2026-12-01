@@ -70,6 +70,26 @@ for (const idioma of ['en', 'es', 'pt-BR', 'pt-PT']) {
   }
 }
 
+test('escritor: nome que parece título vira saudação neutra; botão em caixa alta não é citado literal', () => {
+  const ex = carregarOuro()[2];
+  const lead = { ...ex.lead, empresa: 'House Cleaning Service Raleigh NC', empresaConfianca: 'baixa' };
+  const provas = [
+    ...ex.provas.filter((p) => p.codigo === 'captura-celular'),
+    { id: 'p-dobra', leadId: lead.id, codigo: 'cta-abaixo-da-dobra', tipo: 'medicao', rotulo: 'CTA em 2229 px', valor: { ctaTexto: 'BOOK NOW', ctaTopo: 2229, alturaTela: 812, tipo: 'botão' } },
+    { id: 'p-tel', leadId: lead.id, codigo: 'sem-telefone-clicavel', tipo: 'medicao', rotulo: 'Telefone em texto', valor: {} },
+  ];
+  const r = escreverComModelo({ lead, provas, config, textos, variante: 'A' });
+  assert.equal(r.frases[0].texto, 'Hi there,');
+  const todo = r.frases.map((f) => f.texto).join(' ');
+  assert.ok(!todo.includes('BOOK NOW'));
+  assert.ok(todo.includes('The "Book Now" button only shows up'));
+  assert.ok(!/Putting it right/.test(todo), 'pronome "it" ambíguo');
+  const longo = escreverComModelo({ lead, provas: provas.map((p) => (p.id === 'p-dobra' ? { ...p, valor: { ...p.valor, ctaTexto: 'TEXT US AT (980) 277-3627 TO BOOK NOW' } } : p)), config, textos, variante: 'A' });
+  assert.ok(longo.frases.some((f) => f.texto.startsWith('The button to request a quote only shows up')));
+  const q = avaliarRascunho({ rascunho: longo, provas, leadId: lead.id });
+  assert.equal(q.ok, true, JSON.stringify(q.camadas.flatMap((c) => c.problemas)));
+});
+
 test('escritor recusa lead sem achado com prova', () => {
   const ex = carregarOuro()[0];
   assert.throws(() => escreverComModelo({ lead: ex.lead, provas: ex.provas.filter((p) => p.codigo === 'captura-celular'), config, textos }), /sem achado/);

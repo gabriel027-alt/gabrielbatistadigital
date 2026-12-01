@@ -24,6 +24,8 @@ Requisitos: Node 22+, `npm install` já feito na raiz (usa `playwright-core` e `
    - **Pedir ao Claude Code** (padrão, na sua assinatura): a ferramenta grava um brief só com fatos do site e mostra uma instrução para colar no Claude Code. Quando ele salvar a resposta, clique em **Importar resposta**.
    - **Modelo por lacunas**: frases prontas por idioma, só com as provas que existem. Serve de reserva.
    - **API do Claude**: desligada até você aprovar (custa por uso).
+   - **Confira cada achado na captura.** Cada achado vem com o recorte da tela que o mostra. Olhe e clique em **Conferi na captura**. A ferramenta prova que a frase bate com a medição; só você garante que a medição está certa. Sem isso, Aprovar não acende.
+   - **Confira o nome da empresa.** O título da página quase nunca é o nome. A ferramenta tenta a lista do diretório, o schema.org, o `og:site_name` e o logo; se não tiver certeza, usa saudação neutra ("Hi there,") e pede para você confirmar o nome.
 4. O rascunho aparece com **prova por frase**: frase sublinhada tem prova (passe o mouse para ver a medição ou a captura); frase riscada em vermelho não tem e não sai.
 5. A **lista de verificação** precisa ficar toda ✓ (prova, vícios de IA, idioma, linha de recusa, endereço, país liberado, limite do dia, lista de recusa, nível). Só então **Aprovar** acende. Atalhos: **A** aprovar, **E** editar, **D** descartar.
 6. Aprovar **não envia**: agenda um lembrete para a manhã de lá (ex.: 08:30 em Raleigh = 10:30 em Brasília) e mostra o texto pronto para copiar. Envie pelo Gmail e clique em **Já enviei**.
@@ -45,6 +47,9 @@ Requisitos: Node 22+, `npm install` já feito na raiz (usa `playwright-core` e `
 | Limite diário rígido (padrão 3, teto 10) | `regras.test.js` |
 | Pausa automática por devoluções ou spam | `regras.test.js` |
 | Análise no PC e em 375x812 com capturas; site bom, sem e-mail, franquia e fora do ar descartados | `analise.test.js` |
+| Só problema que aparece na tela vira achado: botão, formulário ou calculadora na primeira tela contam como pedido; viewport de largura fixa que não reduz a página não é problema; popup e chat são achado próprio | `regressao.test.js` |
+| Regressão com réplicas dos sites checados à mão (3 de Charlotte com falsos achados corrigidos, 3 de Raleigh dos e-mails de ouro) | `regressao.test.js` |
+| Cada achado tem recorte da captura; Aprovar exige "Conferi na captura" e nome da empresa confiável | `checklist.test.js`, `regressao.test.js` |
 | Nota transparente; franquias e diretórios fora | `busca.test.js` |
 | Servidor só em 127.0.0.1, PIN, proteção de Host/Origin/CSRF | `interface.test.js` |
 | Dados fora do Git; código sem e-mail, endereço ou token | `seguranca.test.js` |

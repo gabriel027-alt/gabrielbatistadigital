@@ -5,6 +5,8 @@ import { Supressao } from './supressao.js';
 import { classificarNivel, ROTULO_NIVEL } from './nivel.js';
 import { proximaManha } from './agenda.js';
 import { MARCADORES, montarCorpo } from '../qualidade/texto.js';
+import { nomeEquipe, nomeConfiavel } from '../escrita/escritor-modelo.js';
+import { pareceTitulo } from '../busca/nome.js';
 
 /**
  * Lista de verificação do envio. O botão Aprovar só acende com todos os itens ✓,
@@ -31,7 +33,20 @@ export function listaDeVerificacao(ws, rascunhoId, agoraMs = ws.relogio()) {
   const recusaOk = !camada('estilo').problemas.some((p) => p.mensagem.startsWith('linha de recusa'));
   const idiomaOk = !camada('estilo').problemas.some((p) => p.severidade === 'bloqueio' && !p.mensagem.startsWith('linha de recusa'));
 
+  // Nome: se a saudação usa o nome da empresa, ele não pode parecer título de página e precisa ser confiável.
+  const saud = rascunho.frases.find((f) => f.tipo === 'saudacao')?.texto || '';
+  const equipe = nomeEquipe(lead.empresa || '');
+  const usaNome = !lead.contatoNome && equipe && saud.toLowerCase().includes(equipe.toLowerCase());
+  const corpoSaud = saud.replace(/^(hi|hello|dear|hola|olá|oi|bom dia|boa tarde)[,:]?\s*/i, '').replace(/\s*(team|equipo de|equipe da|equipa da)\s*/gi, ' ').replace(/[,:]$/, '').trim();
+  const saudParecetitulo = corpoSaud.length > 0 && !lead.contatoNome && pareceTitulo(corpoSaud, lead);
+  const nomeOk = !saudParecetitulo && (!usaNome || nomeConfiavel(lead));
+  // Conferência humana: cada prova citada (fora a captura da visita) foi olhada na captura.
+  const citadas = [...new Set(rascunho.frases.flatMap((f) => f.provaIds || []))].map((id) => provas.find((p) => p.id === id)).filter((p) => p && p.tipo !== 'captura');
+  const naoConferidas = citadas.filter((p) => !p.conferida);
+
   const itens = [
+    { id: 'nome', rotulo: 'Nome da empresa conferido', ok: nomeOk, detalhe: nomeOk ? (usaNome ? `"${equipe}" (${lead.empresaFonte || 'conferido'})` : 'saudação sem nome da empresa') : `"${saudParecetitulo ? corpoSaud : equipe}" parece título de página ou não foi conferido; confirme o nome no lead ou use saudação neutra` },
+    { id: 'conferido', rotulo: 'Achados conferidos na captura', ok: naoConferidas.length === 0, detalhe: naoConferidas.length ? `${naoConferidas.length} de ${citadas.length} ainda sem "Conferi na captura"` : `${citadas.length} conferido(s)` },
     { id: 'prova', rotulo: 'Prova', ok: camada('prova').ok, detalhe: camada('prova').ok ? 'toda frase factual tem prova' : `${qualidade.frasesSemProva.length} frase(s) sem prova válida` },
     { id: 'vicios', rotulo: 'Revisão de vícios de IA', ok: camada('humanizador').ok && camada('copy').ok && camada('ouro').ok, detalhe: [camada('humanizador'), camada('copy'), camada('ouro')].flatMap((c) => c.problemas.filter((p) => p.severidade === 'bloqueio')).map((p) => p.mensagem)[0] || 'sem bloqueios' },
     { id: 'idioma', rotulo: 'Idioma', ok: idiomaOk, detalhe: idiomaOk ? `texto em ${rascunho.idioma}` : camada('estilo').problemas.find((p) => p.severidade === 'bloqueio')?.mensagem },

@@ -1,13 +1,15 @@
 import path from 'node:path';
-import { buscarDuckDuckGo, buscarExpertise, urlExpertise, lerUrlsColadas, dominioDe, DIRETORIOS } from './fontes.js';
+import { buscarDuckDuckGo, buscarExpertise, urlsExpertise, lerUrlsColadas, dominioDe, DIRETORIOS } from './fontes.js';
 import { marcaFranquia } from './franquias.js';
 import { pontuar } from './pontuacao.js';
+import { escolherNome, limparNome } from './nome.js';
 import { analisarSite, abrirNavegador } from '../analise/analisar.js';
 import { Supressao } from '../regras/supressao.js';
 import { idiomaPadrao } from '../regras/paises.js';
 
+/** Nome provisório até a análise ler og:site_name, schema.org e o logo. */
 function nomeEmpresa(titulo, dominio) {
-  const t = (titulo || '').split(/\s[|\-–—:]\s|\s·\s/)[0].trim();
+  const t = limparNome((titulo || '').split(/\s[|\-–—:]\s|\s·\s/).pop());
   return t && t.length <= 70 ? t : dominio;
 }
 
@@ -20,10 +22,16 @@ export function salvarProvas(ws, lead, analise) {
   for (const c of analise.capturas) {
     add({ codigo: `captura-${c.tela}`, tipo: 'captura', rotulo: c.tela === 'celular' ? `Captura no celular (375x812), ${c.tipo}` : `Captura no PC (1366x768), ${c.tipo}`, valor: { viewport: c.tela === 'celular' ? '375x812' : '1366x768', tipo: c.tipo }, captura: c.arquivo });
   }
-  for (const a of analise.achados) add({ codigo: a.codigo, tipo: 'medicao', rotulo: a.rotulo, valor: a.valor, captura: telaCel });
+  // Cada achado leva o recorte que o mostra; começa "não conferido" até o usuário olhar a captura.
+  for (const a of analise.achados) add({ codigo: a.codigo, tipo: 'medicao', rotulo: a.rotulo, valor: a.valor, captura: a.captura || telaCel, conferida: false });
   const s = analise.sinais || {};
-  if (s.anosTrecho) add({ codigo: 'anos-no-mercado', tipo: 'texto-site', rotulo: `Texto do site: "${s.anosTrecho}"`, valor: { trecho: s.anosTrecho, ano: s.anoFundacao, anos: s.anosNoMercado } });
-  if (s.avaliacoes?.total) add({ codigo: 'avaliacoes', tipo: 'avaliacao', rotulo: `Avaliações publicadas no site: ${s.avaliacoes.nota} (${s.avaliacoes.total})`, valor: s.avaliacoes });
+  if (s.anosTrecho) add({ codigo: 'anos-no-mercado', tipo: 'texto-site', rotulo: `Texto do site: "${s.anosTrecho}"`, valor: { trecho: s.anosTrecho, ano: s.anoFundacao, anos: s.anosNoMercado }, captura: telaCel, conferida: false });
+  // Avaliações: só com a fonte. Número só nos dados estruturados (invisível ao visitante) não vira argumento.
+  if (s.avaliacoes?.total && s.avaliacoes.visivel) {
+    add({ codigo: 'avaliacoes', tipo: 'avaliacao', rotulo: `Avaliações: nota ${s.avaliacoes.nota}, ${s.avaliacoes.total} avaliações (texto visível na página inicial: "${s.avaliacoes.trecho}")`, valor: { nota: s.avaliacoes.nota, total: s.avaliacoes.total, fonte: 'texto visível + JSON-LD', trecho: s.avaliacoes.trecho }, conferida: false });
+  } else if (s.avaliacoes?.total) {
+    add({ codigo: 'avaliacoes-nao-visiveis', tipo: 'sinal', rotulo: `Dados estruturados (JSON-LD, ${s.avaliacoes.item || 'sem item'}) declaram nota ${s.avaliacoes.nota} e ${s.avaliacoes.total} avaliações, mas o número não aparece na página. Não citar.`, valor: { nota: s.avaliacoes.nota, total: s.avaliacoes.total, fonte: 'JSON-LD aggregateRating', visivel: false } });
+  }
   if (s.contratando) add({ codigo: 'contratando', tipo: 'sinal', rotulo: `Texto do site: "${s.contratando}"`, valor: { trecho: s.contratando } });
   return provas;
 }
@@ -46,10 +54,18 @@ export async function executarBusca(ws, pedido, { progresso = () => {}, buscar =
     try { candidatos.push(...(await buscarDuckDuckGo(consulta, buscar))); } catch (e) { erros.push(`DuckDuckGo: ${e.message}`); }
   }
   if (fontes.includes('expertise')) {
-    const url = pedido.expertiseUrl || (pedido.regiao ? urlExpertise(pedido.regiao, pedido.cidade, pedido.nicho) : null);
-    if (url) {
-      try { candidatos.push(...(await buscarExpertise(url, buscar))); } catch (e) { erros.push(`Expertise.com: ${e.message}`); }
+    const urls = pedido.expertiseUrl ? [pedido.expertiseUrl] : pedido.regiao ? urlsExpertise(pedido.regiao, pedido.cidade, pedido.nicho) : [];
+    const falhas = [];
+    let achou = false;
+    for (const url of urls) {
+      try {
+        const lista = await buscarExpertise(url, buscar);
+        if (lista.length) { candidatos.push(...lista); achou = true; break; }
+        falhas.push(`${url} (sem empresas na página)`);
+      } catch (e) { falhas.push(`${url} (${e.message.replace(/^[^:]+:\s*/, '')})`); }
     }
+    if (!urls.length) erros.push('Expertise.com: pulada (informe o estado ou cole o link da lista).');
+    else if (!achou) erros.push(`Expertise.com: nenhuma lista encontrada para ${pedido.cidade}. Tentado: ${falhas.join('; ')}. Cole o link da lista, se existir.`);
   }
   candidatos.push(...lerUrlsColadas(pedido.urls));
 
@@ -88,7 +104,9 @@ export async function executarBusca(ws, pedido, { progresso = () => {}, buscar =
       salvarProvas(ws, lead, analise);
       const { nota, motivos } = pontuar({ achados: analise.achados, sinais: analise.sinais, emails, dominio: c.dominio });
       const estado = analise.veredito.abordar ? 'analisado' : 'descartado';
+      const nome = escolherNome({ ...(analise.medicoes.celular?.nomes || {}), titulo: analise.medicoes.celular?.titulo || c.titulo, nomeDiretorio: c.fonte === 'expertise' ? c.titulo : null, dominio: c.dominio, cidade: pedido.cidade, regiao: pedido.regiao });
       ws.leads.atualizar(lead.id, {
+        empresa: nome.nome, empresaFonte: nome.fonte, empresaConfianca: nome.confianca, empresaConferida: false,
         emails, analiseId: registroAnalise.id, nota, motivos, estado,
         sinais: { ...analise.sinais, anunciaGoogle: 'nao-conferido' },
         descarte: analise.veredito.abordar ? null : { motivo: analise.veredito.motivo },

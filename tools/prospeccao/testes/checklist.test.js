@@ -47,6 +47,34 @@ test('cada item que falta bloqueia: prova, recusa, idioma, vícios, nível', () 
   assert.ok(falhas(listaDeVerificacao(ws, rascunhoId)).includes('idioma'));
 });
 
+test('achado sem "Conferi na captura" bloqueia; conferir libera', async () => {
+  const { conferirProva } = await import('../regras/operacoes.js');
+  const ws = criarWsTeste();
+  configurarAssinatura(ws);
+  const { lead, rascunhoId } = criarRascunhoPronto(ws, 2, { conferidas: false });
+  assert.ok(falhas(listaDeVerificacao(ws, rascunhoId)).includes('conferido'));
+  for (const p of ws.provas.filtrar((x) => x.leadId === lead.id)) conferirProva(ws, p.id);
+  assert.deepEqual(falhas(listaDeVerificacao(ws, rascunhoId)), []);
+  assert.ok(ws.registro.ler().some((l) => l.acao === 'prova-conferida'));
+});
+
+test('saudação com título de página no lugar do nome bloqueia; nome conferido libera', async () => {
+  const { confirmarNome } = await import('../regras/operacoes.js');
+  const ws = criarWsTeste();
+  configurarAssinatura(ws);
+  const { lead, rascunhoId } = criarRascunhoPronto(ws, 0);
+  ws.leads.atualizar(lead.id, { empresa: 'House Cleaning Service Raleigh NC', empresaConfianca: 'baixa', empresaFonte: 'título da página' });
+  const r = ws.rascunhos.obter(rascunhoId);
+  ws.rascunhos.atualizar(rascunhoId, { frases: r.frases.map((f) => (f.tipo === 'saudacao' ? { ...f, texto: 'Hi House Cleaning Service Raleigh NC team,' } : f)) });
+  assert.ok(falhas(listaDeVerificacao(ws, rascunhoId)).includes('nome'));
+  // Nome plausível mas de confiança média, ainda não conferido: bloqueia.
+  ws.leads.atualizar(lead.id, { empresa: 'Pro Cleaning Solutions', empresaConfianca: 'media' });
+  ws.rascunhos.atualizar(rascunhoId, { frases: r.frases });
+  assert.ok(falhas(listaDeVerificacao(ws, rascunhoId)).includes('nome'));
+  confirmarNome(ws, lead.id, 'Pro Cleaning Solutions');
+  assert.deepEqual(falhas(listaDeVerificacao(ws, rascunhoId)), []);
+});
+
 test('ensaio (padrão): aprovar só registra o que faria, sem fila nem vaga usada', () => {
   const ws = criarWsTeste();
   configurarAssinatura(ws);

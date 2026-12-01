@@ -30,8 +30,9 @@ export function pontuar({ achados = [], sinais = {}, emails = [], dominio = '', 
   if (sinais.anosNoMercado >= 10) add(10, `${sinais.anosNoMercado} anos no mercado: negócio estabelecido`);
   else if (sinais.anosNoMercado >= 3) add(5, `${sinais.anosNoMercado} anos no mercado`);
   if (sinais.contratando) add(10, `está contratando ("${sinais.contratando}")`);
-  if (sinais.avaliacoes?.total >= 20) add(10, `${sinais.avaliacoes.total} avaliações no site`);
-  if (sinais.avaliacoes?.nota >= 4.5) add(5, `nota ${sinais.avaliacoes.nota} nas avaliações: elogio para citar`);
+  // Só conta avaliação que o visitante vê na página (número só no JSON-LD não vale).
+  if (sinais.avaliacoes?.visivel && sinais.avaliacoes.total >= 20) add(10, `${sinais.avaliacoes.total} avaliações visíveis na página inicial ("${sinais.avaliacoes.trecho}")`);
+  if (sinais.avaliacoes?.visivel && sinais.avaliacoes.nota >= 4.5) add(5, `nota ${sinais.avaliacoes.nota} visível na página: elogio para citar`);
   if (anunciaGoogle === 'sim') add(10, 'anuncia no Google: site fraco desperdiça o clique pago');
   if (emails.some((e) => dominio && e.endsWith(`@${dominio}`))) add(5, 'e-mail no domínio da empresa');
   const nota = Math.max(0, Math.min(100, motivos.reduce((s, m) => s + m.pontos, 0)));

@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
-import { SEVERIDADE } from '../analise/achados.js';
+import { SEVERIDADE, textoBotao } from '../analise/achados.js';
+import { pareceTitulo } from '../busca/nome.js';
 import { MARCADORES } from '../qualidade/texto.js';
 import { preferencias, aplicarPreferencias } from '../qualidade/aprendizado.js';
 
@@ -13,6 +14,21 @@ export function nomeEquipe(empresa) {
     .replace(/[,.]?\s*\b(LLC|L\.L\.C\.|Inc\.?|Co\.?|Company|Corp\.?|Ltda\.?|Lda\.?|S\.?L\.?)\s*$/i, '')
     .replace(/\s+(Services?|Solutions|Cleaning Services|Maid Service)\s*$/i, '')
     .trim();
+}
+
+/** Nome confiável para a saudação: não parece título e veio de fonte forte ou foi conferido. */
+export function nomeConfiavel(lead) {
+  if (!lead.empresa || pareceTitulo(lead.empresa, lead)) return false;
+  return lead.empresaConferida === true || lead.empresaConfianca === 'alta' || lead.empresaConfianca === undefined;
+}
+
+/** Botão citado sem caixa alta; texto longo, com números ou de formulário vira descrição genérica. */
+export function descreverBotao(t, valor = {}) {
+  const b = t.botao || { comTexto: 'the "{texto}" button', semTexto: 'the quote button', formulario: 'the quote form' };
+  if (valor?.tipo === 'formulário') return b.formulario;
+  const texto = textoBotao(valor?.ctaTexto || '');
+  if (!texto || texto.length > 28 || /\d/.test(texto)) return b.semTexto;
+  return b.comTexto.replace('{texto}', texto);
 }
 
 function preencher(modelo, dados) {
@@ -40,6 +56,8 @@ export function escreverComModelo({ lead, provas, config, textos, variante = var
   const captura = porCodigo('captura-celular');
   const achados = doLead
     .filter((p) => t.achados[p.codigo] && SEVERIDADE[p.codigo] >= 1)
+    // "Número em texto, não dá para tocar" seria impreciso quando há link de SMS.
+    .filter((p) => !(p.codigo === 'sem-telefone-clicavel' && p.valor?.sms))
     .sort((a, b) => SEVERIDADE[b.codigo] - SEVERIDADE[a.codigo]);
   if (!achados.length) throw new Error('lead sem achado com prova: não há o que dizer com honestidade');
   if (!captura) throw new Error('falta a captura no celular (prova da visita)');
@@ -53,7 +71,10 @@ export function escreverComModelo({ lead, provas, config, textos, variante = var
     cidade: lead.cidade,
   };
   const frases = [];
-  frases.push({ paragrafo: 0, tipo: 'saudacao', texto: preencher(lead.contatoNome ? t.saudacao.comNome : t.saudacao.semNome, dados) });
+  // Nome da empresa só entra na saudação quando é confiável; senão, saudação neutra.
+  const usaEquipe = nomeConfiavel(lead);
+  const saudacao = lead.contatoNome ? t.saudacao.comNome : usaEquipe ? t.saudacao.semNome : (t.saudacao.neutra || t.saudacao.semNome);
+  frases.push({ paragrafo: 0, tipo: 'saudacao', texto: preencher(saudacao, dados) });
   frases.push({ paragrafo: 1, tipo: 'apresentacao', texto: preencher(t.apresentacao, dados) });
 
   const anos = porCodigo('anos-no-mercado');
@@ -68,7 +89,9 @@ export function escreverComModelo({ lead, provas, config, textos, variante = var
   const menu = achados.find((a) => a.codigo === 'menu-cortado');
   if (menu && escolhidos.some((a) => a.codigo === 'overflow-horizontal') && !escolhidos.includes(menu)) escolhidos.push(menu);
   for (const a of escolhidos) {
-    frases.push({ paragrafo: 2, tipo: 'fato', texto: preencher(t.achados[a.codigo].fato, { ...dados, ctaTexto: a.valor?.ctaTexto }), provaIds: [a.id] });
+    const botao = descreverBotao(t, a.valor);
+    const texto = preencher(t.achados[a.codigo].fato, { ...dados, botao, Botao: botao.charAt(0).toUpperCase() + botao.slice(1), fonteNaTela: a.valor?.fonteNaTela });
+    frases.push({ paragrafo: 2, tipo: 'fato', texto, provaIds: [a.id] });
   }
   const comSugestao = escolhidos.find((a) => t.achados[a.codigo].sugestao);
   if (comSugestao) frases.push({ paragrafo: 2, tipo: 'sugestao', texto: t.achados[comSugestao.codigo].sugestao });

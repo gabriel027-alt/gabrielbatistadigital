@@ -16,6 +16,7 @@ export const AFIRMACOES = [
   { codigo: 'cta-outra-pagina', re: /separate (?:contact )?page|another page|otra página|outra página/i },
   { codigo: 'cta-abaixo-da-dobra', re: /after (?:a good amount of|some|a lot of|quite a bit of) scrolling|below the fold|tras (?:bastante )?desplaza|después de (?:bastante )?desplaza|depois de (?:bastante )?(?:rolar|deslizar)|só aparece\w* (?:depois|bem abaixo)/i },
   { codigo: 'sem-telefone-clicavel', re: /can(?:'|’)?t be tapped|(?:phone|number) (?:isn't|is not) (?:clickable|tappable)|no se puede tocar|não dá para tocar|não é clicável/i },
+  { codigo: 'texto-pequeno', re: /text (?:shows up|appears) at|texto de los párrafos aparece|texto dos parágrafos aparece/i },
   { codigo: 'copyright-antigo', re: /©\s?\d{4}|copyright \d{4}/i },
   { codigo: 'anos-no-mercado', re: /\bsince \d{4}|\bdesde \d{4}|\bover \d+ years|\b\d+\+? years|\bhá \d+ anos|\b\d+ años|\b\d+ anos/i },
   { codigo: 'avaliacoes', re: /\b\d+(?:[.,]\d)? stars?\b|\b\d+ (?:reviews|reseñas|avaliações|opiniones)\b/i },

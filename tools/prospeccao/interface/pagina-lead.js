@@ -31,10 +31,13 @@ function painelProva(lead, analise, provas, config, ctx) {
   return html`<section class="cartao" aria-labelledby="t-prova"><h2 id="t-prova">Prova</h2>
   ${analise ? html`<p class="suave">Analisado em ${dataHora(analise.data, config.fuso)} · ${analise.url}</p>` : html`<p class="suave">Sem análise.</p>`}
   ${capturas.length ? html`<div class="capturas">${capturas.map((c) => html`<figure><a href="/capturas/${lead.id}/${c.captura}"><img src="/capturas/${lead.id}/${c.captura}" alt="${c.rotulo}" loading="lazy"></a><figcaption>${c.rotulo} · ${dataHora(c.data, config.fuso)}</figcaption></figure>`)}</div>` : ''}
-  <h3 class="secao">Medições e textos do site</h3>
-  ${medicoes.length ? html`<div class="rolagem" tabindex="0" role="region" aria-label="Tabela"><table class="tabela"><thead><tr><th scope="col">O que foi visto</th><th scope="col">Valores</th><th scope="col">Quando</th></tr></thead><tbody>
-  ${medicoes.map((p) => html`<tr id="${p.id}"><td>${p.rotulo}</td><td class="num">${resumoValor(p.valor)}</td><td class="num">${dataHora(p.data, config.fuso)}</td></tr>`)}
-  </tbody></table></div>` : html`<p class="suave">Nada medido.</p>`}
+  <h3 class="secao">Achados: confira cada um na captura</h3>
+  <p class="suave">A ferramenta prova que a frase bate com a medição; só você garante que a medição está certa. Olhe o recorte e marque.</p>
+  ${medicoes.length ? html`<ul class="achados">${medicoes.map((p) => html`<li class="achado" id="${p.id}">
+    ${p.captura ? html`<a href="/capturas/${lead.id}/${p.captura}"><img src="/capturas/${lead.id}/${p.captura}" alt="Recorte da captura: ${p.rotulo}" loading="lazy"></a>` : html`<span class="sem-recorte suave">sem recorte</span>`}
+    <div><p><strong>${p.rotulo}</strong></p><p class="suave num">${resumoValor(p.valor)} · ${dataHora(p.data, config.fuso)}</p>
+    ${p.tipo === 'sinal' ? '' : html`<form method="post" action="/prova/${p.id}/conferir" class="inline">${campoCsrf(ctx.sessao)}<input type="hidden" name="conferida" value="${p.conferida ? '0' : '1'}">
+      ${p.conferida ? html`${selo('ok', 'Conferi na captura')} <button class="botao pequeno" type="submit">Desmarcar</button>` : html`<button class="botao pequeno" type="submit">Conferi na captura</button> ${selo('atencao', 'não conferido')}`}</form>`}</div></li>`)}</ul>` : html`<p class="suave">Nada medido.</p>`}
   <h3 class="secao">Anúncios no Google</h3>
   <p class="suave">Conferência manual no Centro de Transparência de Anúncios (sem API). <a href="${linkTransparenciaAds(lead.dominio, lead.pais)}" target="_blank" rel="noopener noreferrer">Abrir para ${lead.dominio}</a></p>
   <form method="post" action="/lead/${lead.id}/anuncios" class="linha-form">${campoCsrf(ctx.sessao)}
@@ -161,6 +164,11 @@ export function paginaLead(ctx, leadId, { editar = false, instrucao = null, erro
 <div class="cabeca"><div><p class="suave"><a href="/buscar">Buscar</a> / lead</p><h1>${lead.empresa}</h1>
 <p>${seloLead(lead)} <span class="num">Nota ${lead.nota ?? '–'}</span> · ${lead.cidade}${lead.regiao ? `, ${lead.regiao}` : ''} · ${lead.pais} · ${lead.idioma} · <a href="${lead.site}" target="_blank" rel="noopener noreferrer">${lead.dominio}</a></p>
 <p class="suave">Contato público: ${(lead.emails || []).join(', ') || 'nenhum'} · fonte: ${lead.fonte}</p></div></div>
+<form method="post" action="/lead/${lead.id}/nome" class="cartao linha-form">${campoCsrf(ctx.sessao)}
+  <div class="campo"><label for="nome-empresa">Nome da empresa</label><input id="nome-empresa" name="empresa" type="text" value="${lead.empresa}">
+  <p class="ajuda">Fonte: ${lead.empresaFonte || 'não registrada'}${lead.empresaConferida ? ' · conferido por você' : ` · confiança ${lead.empresaConfianca || '—'}. Confira no logo ou no rodapé do site.`}</p></div>
+  <div class="campo" style="align-self:end">${lead.empresaConferida ? selo('ok', 'Nome conferido') : ''} <button class="botao pequeno" type="submit">${lead.empresaConferida ? 'Salvar nome' : 'Confirmar nome'}</button></div>
+</form>
 ${erro ? html`<div class="alerta grave" role="alert">${erro}</div>` : ''}
 ${lead.motivos?.length ? html`<details class="cartao"><summary><strong>Por que a nota ${lead.nota}</strong></summary><ul>${lead.motivos.map((m) => html`<li><span class="num">+${m.pontos}</span> ${m.motivo}</li>`)}</ul></details>` : ''}
 <div class="duas secao">

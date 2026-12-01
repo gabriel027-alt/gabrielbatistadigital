@@ -24,12 +24,12 @@ export function criarWsTeste({ relogio } = {}) {
 }
 
 /** Lead e provas a partir de um exemplo de ouro, com e-mail fictício (.test). */
-export function semearDoOuro(ws, indice = 0, { email = `contato@empresa${indice}.test` } = {}) {
+export function semearDoOuro(ws, indice = 0, { email = `contato@empresa${indice}.test`, conferidas = true } = {}) {
   const ex = carregarOuro()[indice];
-  const lead = ws.leads.inserir({ ...ex.lead, id: undefined, site: `https://${ex.lead.dominio}`, emails: email ? [email] : [], estado: 'analisado', nota: 60, motivos: [], fonte: 'teste' });
+  const lead = ws.leads.inserir({ ...ex.lead, id: undefined, site: `https://${ex.lead.dominio}`, emails: email ? [email] : [], estado: 'analisado', nota: 60, motivos: [], fonte: 'teste', empresaConfianca: 'alta', empresaFonte: 'schema.org' });
   const mapa = {};
   for (const p of ex.provas) {
-    const nova = ws.provas.inserir({ ...p, id: undefined, leadId: lead.id, data: new Date(AGORA).toISOString(), url: `https://${ex.lead.dominio}/` });
+    const nova = ws.provas.inserir({ ...p, id: undefined, leadId: lead.id, data: new Date(AGORA).toISOString(), url: `https://${ex.lead.dominio}/`, conferida: conferidas });
     mapa[p.id] = nova.id;
   }
   const frases = ex.rascunho.frases.map((f) => ({ ...f, provaIds: (f.provaIds || []).map((id) => mapa[id]) }));

@@ -12,7 +12,7 @@ import { paginaConfiguracoes } from './pagina-config.js';
 import { executarBusca } from '../busca/buscar.js';
 import { pontuar } from '../busca/pontuacao.js';
 import { aprovar } from '../regras/checklist.js';
-import { pausar, retomar, cancelarFila, marcarEnviado, registrarResultado, salvarRegras } from '../regras/operacoes.js';
+import { pausar, retomar, cancelarFila, marcarEnviado, registrarResultado, salvarRegras, conferirProva, confirmarNome } from '../regras/operacoes.js';
 import { Supressao } from '../regras/supressao.js';
 import { criarRascunhoModelo, criarRascunhoApi, pedirAoClaudeCode, importarDoClaudeCode, editarRascunho, descartarLead } from '../escrita/rascunhos.js';
 
@@ -218,9 +218,16 @@ export function criarServidor({ ws, porta = 4317, buscaFn = executarBusca, sessa
       ws.registro.anotar({ acao: 'suprimido', regra: 'quem-disse-no-nunca-mais', ator: 'usuario' });
       return voltar('/configuracoes');
     }
-    if ((m = rota.match(/^\/lead\/([a-z0-9_]+)\/(rascunho|pedir-claude|importar-claude|api|descartar|resultado|anuncios)$/))) {
+    if ((m = rota.match(/^\/prova\/([a-z0-9_]+)\/conferir$/))) {
+      const p = ws.provas.obter(m[1]);
+      if (!p) return enviar(res, 404, '', 'text/plain');
+      conferirProva(ws, p.id, corpo.get('conferida') === '1');
+      return voltar(`/lead/${p.leadId}#${p.id}`);
+    }
+    if ((m = rota.match(/^\/lead\/([a-z0-9_]+)\/(rascunho|pedir-claude|importar-claude|api|descartar|resultado|anuncios|nome)$/))) {
       const [, id, acao] = m;
       try {
+        if (acao === 'nome') confirmarNome(ws, id, corpo.get('empresa'));
         if (acao === 'rascunho') criarRascunhoModelo(ws, id);
         if (acao === 'api') await criarRascunhoApi(ws, id);
         if (acao === 'pedir-claude') { sessao.ultimaInstrucao = pedirAoClaudeCode(ws, id).instrucao; return voltar(`/lead/${id}?instrucao=1`); }

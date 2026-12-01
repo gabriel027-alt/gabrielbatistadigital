@@ -1,5 +1,5 @@
 import { html, cru, dataHora } from './html.js';
-import { pagina, selo, seloNivel, campoCsrf } from './layout.js';
+import { pagina, selo, seloNivel, campoCsrf, VERSAO } from './layout.js';
 import { situacaoLimite } from '../regras/limite.js';
 import { emSilencio, formatarHora } from '../regras/agenda.js';
 import { listaDeVerificacao } from '../regras/checklist.js';
@@ -40,7 +40,7 @@ export function paginaEntrar({ config, definido, erro, tema }) {
   return html`<!doctype html>
 <html lang="pt-BR" data-theme="${tema === 'auto' ? '' : tema}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Entrar · ${config.marca?.nomeCurto || config.nome}</title>
-<link rel="stylesheet" href="/estatico/tema.css"><link rel="stylesheet" href="/estatico/estilo.css"></head>
+<link rel="stylesheet" href="/estatico/tema.css?v=${VERSAO}"><link rel="stylesheet" href="/estatico/estilo.css?v=${VERSAO}"></head>
 <body><main id="conteudo" class="entrar">
 <div class="cartao">
 <h1>${definido ? 'Entrar' : 'Criar PIN'}</h1>

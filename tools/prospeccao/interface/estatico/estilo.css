@@ -53,8 +53,10 @@ p { margin: 0 0 .75em; }
 }
 .marca { font-weight: 800; letter-spacing: -0.04em; font-size: 1.05rem; text-decoration: none; color: var(--ink); }
 .marca span { color: var(--copper); }
-.nav { display: flex; flex-wrap: wrap; gap: 2px; flex: 1; }
-.nav a { display: inline-flex; align-items: center; min-height: var(--alvo); padding: 0 12px; border-radius: var(--raio-p); text-decoration: none; color: var(--ink); font-weight: 600; font-size: .92rem; }
+/* Uma linha só: abaixo de ~1200 px o menu desce para a segunda linha e rola de lado, sem quebrar em três. */
+.nav { display: flex; flex-wrap: nowrap; gap: 2px; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: thin; }
+@media (max-width: 1200px) { .nav { order: 3; flex-basis: 100%; } .topo-acoes { margin-left: auto; } }
+.nav a { display: inline-flex; align-items: center; flex: none; white-space: nowrap; min-height: var(--alvo); padding: 0 10px; border-radius: var(--raio-p); text-decoration: none; color: var(--ink); font-weight: 600; font-size: .92rem; }
 .nav a[aria-current='page'] { background: var(--peach); color: var(--peach-ink); }
 .nav a .fase { font-size: .75rem; font-weight: 600; color: var(--soft); margin-left: 6px; }
 .nav a[aria-current='page'] .fase { color: var(--peach-ink); }
@@ -137,7 +139,8 @@ legend { font-weight: 700; padding: 0 6px; }
 /* Painel de prova */
 .capturas { display: grid; gap: 12px; grid-template-columns: 160px 1fr; align-items: start; }
 .capturas figure { margin: 0; }
-.capturas img { width: 100%; height: auto; border: 1px solid var(--line); border-radius: var(--raio-p); display: block; }
+.capturas { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.capturas img { width: 100%; height: auto; max-height: 360px; object-fit: cover; object-position: top; border: 1px solid var(--line); border-radius: var(--raio-p); display: block; }
 .capturas figcaption { font-size: .8rem; color: var(--soft); margin-top: 4px; }
 @media (max-width: 600px) { .capturas { grid-template-columns: 1fr 1fr; } }
 
@@ -194,3 +197,10 @@ pre.texto { white-space: pre-wrap; font-family: var(--fonte); background: var(--
   .topo { padding: 8px 12px; }
   main { padding: 20px 14px 140px; }
 }
+
+/* Achados com recorte da captura e conferência humana */
+.achados { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.achado { display: grid; grid-template-columns: 120px 1fr; gap: 12px; align-items: start; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.achado img { width: 120px; max-height: 220px; object-fit: cover; object-position: top; border: 1px solid var(--line); border-radius: var(--raio-p); display: block; }
+.achado p { margin: 0 0 6px; }
+.sem-recorte { display: grid; place-items: center; height: 80px; border: 1px dashed var(--line); border-radius: var(--raio-p); font-size: .8rem; }

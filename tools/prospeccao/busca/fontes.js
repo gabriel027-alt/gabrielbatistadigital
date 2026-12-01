@@ -22,7 +22,7 @@ async function baixar(url, buscar = fetch) {
   return r.text();
 }
 
-const decodificar = (s) => s.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#x27;|&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/<[^>]+>/g, '').trim();
+const decodificar = (s) => s.replace(/&apos;/g, "'").replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#x27;|&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/<[^>]+>/g, '').trim();
 
 /** Lê a página de resultados do DuckDuckGo HTML. */
 export function lerDuckDuckGo(html) {
@@ -54,7 +54,7 @@ export function lerExpertise(html) {
         const item = o.item || o;
         if (item.name && (item.url || item.sameAs) && /LocalBusiness|Organization|HouseCleaning|ProfessionalService|ListItem/i.test(`${item['@type']} ${o['@type']}`)) {
           const url = [item.url, ...(Array.isArray(item.sameAs) ? item.sameAs : [item.sameAs])].find((u) => u && !/expertise\.com/.test(u));
-          if (url) saida.push({ titulo: item.name, url, fonte: 'expertise', avaliacaoExpertise: item.aggregateRating ? Number(item.aggregateRating.ratingValue) : null });
+          if (url) saida.push({ titulo: decodificar(String(item.name)), url, fonte: 'expertise', avaliacaoExpertise: item.aggregateRating ? Number(item.aggregateRating.ratingValue) : null });
         }
         Object.values(o).forEach(visitar);
       };
@@ -71,10 +71,21 @@ export function lerExpertise(html) {
   return saida;
 }
 
+const slug = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+/**
+ * Endereços prováveis da lista da Expertise.com, na ordem de tentativa.
+ * Em 30/11/2026, `/nc/charlotte/house-cleaning` redirecionava para a lista real
+ * (`/home-improvement/house-cleaning/north-carolina/charlotte`); a forma com "-services" dava 404.
+ */
+export function urlsExpertise(regiao, cidade, nicho) {
+  const n = slug(nicho).replace(/-services?$/, '');
+  const base = `https://www.expertise.com/${slug(regiao)}/${slug(cidade)}`;
+  return [...new Set([`${base}/${n}`, `${base}/${n}-services`, `${base}/${n.replace(/^house-/, '')}`])];
+}
+
 export function urlExpertise(regiao, cidade, nicho) {
-  const slug = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-  const n = slug(nicho);
-  return `https://www.expertise.com/${slug(regiao)}/${slug(cidade)}/${n.endsWith('services') ? n : `${n}-services`}`;
+  return urlsExpertise(regiao, cidade, nicho)[0];
 }
 
 export async function buscarExpertise(url, buscar = fetch) {

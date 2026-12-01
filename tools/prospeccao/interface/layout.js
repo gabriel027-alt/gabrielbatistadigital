@@ -1,12 +1,19 @@
 import { html, cru } from './html.js';
 import { ROTULO_NIVEL } from '../regras/nivel.js';
 import { situacaoLimite } from '../regras/limite.js';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+/** Versão dos arquivos estáticos (data da última mudança): o navegador não fica com CSS velho. */
+const ESTATICO = path.join(path.dirname(fileURLToPath(import.meta.url)), 'estatico');
+export const VERSAO = Math.max(...['estilo.css', 'app.js'].map((f) => fs.statSync(path.join(ESTATICO, f)).mtimeMs)).toString(36).slice(0, 8) + Date.now().toString(36).slice(-4);
 
 export const NAV = [
   { href: '/', rotulo: 'Hoje', id: 'hoje' },
   { href: '/buscar', rotulo: 'Buscar', id: 'buscar' },
   { href: '/conversas', rotulo: 'Conversas', id: 'conversas', fase: 'fase 2' },
-  { href: '/respostas', rotulo: 'Respostas aprovadas', id: 'respostas', fase: 'fase 2' },
+  { href: '/respostas', rotulo: 'Respostas', id: 'respostas', fase: 'fase 2' },
   { href: '/numeros', rotulo: 'Números', id: 'numeros' },
   { href: '/registro', rotulo: 'Registro', id: 'registro' },
   { href: '/configuracoes', rotulo: 'Configurações', id: 'configuracoes' },
@@ -49,9 +56,9 @@ export function pagina({ ws, sessao, tema, titulo, atual, corpo, barra = null, a
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${titulo} · ${config.marca?.nomeCurto || config.nome}</title>
-<link rel="stylesheet" href="/estatico/tema.css">
-<link rel="stylesheet" href="/estatico/estilo.css">
-<script src="/estatico/app.js" defer></script>
+<link rel="stylesheet" href="/estatico/tema.css?v=${VERSAO}">
+<link rel="stylesheet" href="/estatico/estilo.css?v=${VERSAO}">
+<script src="/estatico/app.js?v=${VERSAO}" defer></script>
 </head>
 <body>
 <a class="pular" href="#conteudo">Pular para o conteúdo</a>

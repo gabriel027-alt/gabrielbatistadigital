@@ -27,7 +27,15 @@ test('análise (regras): sem viewport, largura, menu, dobra, outra página, tele
   const largo = interpretar({ celular: { ...base, larguraPagina: 768, navLinks: [{ texto: 'Home', direita: 60 }, { texto: 'Revie…', direita: 500 }] } });
   assert.ok(codigos(largo).includes('overflow-horizontal') && codigos(largo).includes('menu-cortado'));
   assert.ok(codigos(interpretar({ celular: { ...base, ctas: [{ texto: 'Free Quote', topo: 1680 }] } })).includes('cta-abaixo-da-dobra'));
-  assert.ok(codigos(interpretar({ celular: { ...base, formularioNaPagina: false, ctas: [{ texto: 'Quote', topo: 100, outraPagina: true }] } })).includes('cta-outra-pagina'));
+  // Botão na primeira tela que leva à página de agendamento não é problema.
+  assert.ok(!codigos(interpretar({ celular: { ...base, formularioNaPagina: false, ctas: [{ texto: 'Quote', topo: 100, outraPagina: true }] } })).includes('cta-outra-pagina'));
+  assert.ok(codigos(interpretar({ celular: { ...base, formularioNaPagina: false, ctas: [{ texto: 'Quote', topo: 1500, outraPagina: true }] } })).includes('cta-outra-pagina'));
+  // Formulário na primeira tela conta como pedido disponível.
+  assert.ok(!codigos(interpretar({ celular: { ...base, ctas: [{ texto: 'Book', topo: 2200 }], campos: [{ topo: 700, rotulo: 'Full name' }] } })).includes('cta-abaixo-da-dobra'));
+  // Viewport de largura fixa que não reduz a página (width=320 num aparelho de 375) não é problema.
+  assert.deepEqual(codigos(interpretar({ celular: { ...base, viewportMeta: 'width=320, user-scalable=yes', tipoViewport: 'largura-fixa', larguraTela: 320, larguraPagina: 320, escala: 1.17 } })), []);
+  // Janela sobreposta é achado próprio, não "falta de botão".
+  assert.ok(codigos(interpretar({ celular: { ...base, sobreposicoes: [{ fracao: 40, texto: 'Hi! Welcome', chat: false }] } })).includes('sobreposicao'));
   assert.ok(codigos(interpretar({ celular: { ...base, telefones: [] } })).includes('sem-telefone-clicavel'));
 });
 
@@ -66,7 +74,7 @@ test('análise no navegador (PC e 375x812), com capturas como prova', async (t) 
     const r = await analisarSite(`${raiz}/sem-viewport`, { navegador, pastaCapturas: pasta, prefixo: 'velho' });
     const c = codigos(r);
     assert.ok(c.includes('sem-viewport'), c.join());
-    assert.ok(c.includes('cta-outra-pagina'), c.join());
+    assert.ok(c.includes('texto-pequeno'), c.join());
     assert.ok(c.includes('sem-telefone-clicavel'), c.join());
     assert.equal(r.sinais.anoFundacao, 1984);
     assert.deepEqual(r.medicoes.celular.emails, ['office@old-cleaning.test']);
@@ -76,12 +84,11 @@ test('análise no navegador (PC e 375x812), com capturas como prova', async (t) 
     assert.ok(r.medicoes.pc.larguraTela === 1366);
   });
 
-  await t.test('largura, menu cortado, dobra e "contratando"', async () => {
+  await t.test('largura, menu cortado e "contratando"', async () => {
     const r = await analisarSite(`${raiz}/largo`, { navegador });
     const c = codigos(r);
     assert.ok(c.includes('overflow-horizontal'), c.join());
     assert.ok(c.includes('menu-cortado'), c.join());
-    assert.ok(c.includes('cta-abaixo-da-dobra'), c.join());
     assert.ok(r.sinais.contratando);
   });
 
