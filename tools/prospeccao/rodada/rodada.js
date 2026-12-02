@@ -136,7 +136,9 @@ export async function executarRodada(ws, op = {}) {
         const l = ws.leads.obter(id);
         if (l.estado === 'analisado') resumo.novos.push({ leadId: id, empresa: l.empresa, dominio: l.dominio, nota: l.nota });
       }
-      resumo.descartados = (busca.descartados || []).filter((d) => d.motivo !== 'acima do máximo desta busca').map((d) => ({ dominio: d.dominio, motivo: d.motivo }));
+      const descartes = (busca.descartados || []).filter((d) => d.motivo !== 'acima do máximo desta busca');
+      resumo.conhecidos = descartes.filter((d) => d.motivo === 'já analisado antes').length;
+      resumo.descartados = descartes.filter((d) => d.motivo !== 'já analisado antes').map((d) => ({ dominio: d.dominio, motivo: d.motivo }));
       resumo.encontrados = busca.encontrados || 0;
 
       // 2. Mede de novo quem já estava na fila (antes desta rodada).
@@ -196,7 +198,7 @@ export async function executarRodada(ws, op = {}) {
 
 /** Texto curto do resumo (CLI e tela Hoje). */
 export function textoResumo(r) {
-  const linhas = [`${r.item.nicho} em ${r.item.cidade}${r.item.regiao ? `, ${r.item.regiao}` : ''}: ${r.novos.length} lead(s) novo(s), ${r.descartados.length} descartado(s), ${r.remedidos} medido(s) de novo, ${r.mudaram.length} mudou(aram), ${r.briefs.length} brief(s) para o Claude Code, ${r.aguardandoAprovacao.length} rascunho(s) esperando aprovação.`];
+  const linhas = [`${r.item.nicho} em ${r.item.cidade}${r.item.regiao ? `, ${r.item.regiao}` : ''}: ${r.novos.length} lead(s) novo(s), ${r.descartados.length} descartado(s), ${r.conhecidos || 0} já conhecido(s), ${r.remedidos} medido(s) de novo, ${r.mudaram.length} mudou(aram), ${r.briefs.length} brief(s) para o Claude Code, ${r.aguardandoAprovacao.length} rascunho(s) esperando aprovação.`];
   for (const n of r.novos) linhas.push(`  novo: ${n.empresa} (${n.dominio}), nota ${n.nota}`);
   for (const m of r.mudaram) linhas.push(`  mudou: ${m.empresa}: ${m.antes || '—'} → ${m.depois || '—'}${m.continua ? '' : ' (descartado)'}`);
   for (const f of r.filaCancelada) linhas.push(`  tirado da fila: ${f.empresa} (o problema sumiu)`);
