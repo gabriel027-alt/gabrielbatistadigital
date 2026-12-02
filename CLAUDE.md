@@ -8,6 +8,16 @@ Leia primeiro [Retomada consolidada para Claude](docs/internacional/RETOMADA-202
 
 Fase 1 construída pelo Claude em `tools/prospeccao/` (README em português, `npm run prospeccao`, `npm run prospeccao:test`). Local, só em 127.0.0.1, PIN, nada é enviado sozinho, modo de ensaio ligado por padrão. Dados pessoais fora do repositório, em `%USERPROFILE%\GB-Digital\prospeccao` (workspace `gabriel`, 01/12/2026). Não usar AppData: o app Claude redireciona o AppData dos processos que abre e isso criou dois workspaces; foram unidos em 01/12. Publicado em `revisao-site` por ordem do usuário em 01/12/2026. API do Claude desligada até aprovação; preço continua fora. Fases 2 e 3 só no modelo de dados (`tools/prospeccao/ARQUITETURA.md`).
 
+Atualização de 02/12/2026:
+- `npm.cmd run prospeccao:rodada` roda uma rodada sem interface (busca, análise, nova medição e briefs; nunca envia).
+- O agente agendado `prospeccao-rodada` (tarefa do app Claude no computador do usuário, não do repositório) roda nos dias úteis às 9h, 13h e 17h e escreve até 5 rascunhos por rodada.
+- Tela **Funil** (CRM) com indicador de colunas fora da tela.
+- Próximas etapas pedidas pelo usuário, nesta ordem:
+  1. canal WhatsApp para o Brasil: link `wa.me` aberto à mão, a partir de um **chip separado** pré-pago Claro, que o usuário compra em 02/12. O 38 99826-7717 fica bloqueado para prospecção. Sem automação de WhatsApp Web;
+  2. fontes Biblioteca do Meta (anunciantes com página fraca), Google Maps (só API Places, com aprovação) e Instagram (só leitura, sem DM automática);
+  3. fechamento em um clique, a partir de pacotes pré-aprovados, com agenda, modelo de contrato e PayPal; o agente nunca fecha sozinho;
+  4. agente do Google e do Meta Ads, que analisa e propõe; decidir após o fim do teste em 03/12.
+
 # Continuidade do projeto
 
 Leia `AGENTS.md` e depois **Ponto de retomada para Claude: serviços, site e campanha**, no início de `docs/DESIGN-SYSTEM.md`.
