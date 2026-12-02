@@ -9,6 +9,7 @@ import { cssTema } from './layout.js';
 import { paginaEntrar, paginaHoje, paginaBuscar, paginaNumeros, paginaRegistro, paginaFase2 } from './paginas.js';
 import { paginaLead } from './pagina-lead.js';
 import { paginaConfiguracoes } from './pagina-config.js';
+import { paginaFunil } from './pagina-funil.js';
 import { executarBusca, reanalisarLead } from '../busca/buscar.js';
 import { lerRotacaoTexto, configRodada } from '../rodada/rodada.js';
 import { pontuar } from '../busca/pontuacao.js';
@@ -163,6 +164,11 @@ export function criarServidor({ ws, porta = 4317, buscaFn = executarBusca, sessa
       if (rota === '/') return enviar(res, 200, String(paginaHoje(ctx)));
       if (rota === '/buscar') return enviar(res, 200, String(paginaBuscar(ctx, { job: url.searchParams.get('job'), buscaId: url.searchParams.get('busca') })));
       if (rota === '/numeros') return enviar(res, 200, String(paginaNumeros(ctx)));
+      if (rota === '/funil') {
+        const q = url.searchParams;
+        const filtros = { canal: q.get('canal') || '', nicho: q.get('nicho') || '', cidade: q.get('cidade') || '', idioma: q.get('idioma') || '', precisa: q.get('precisa') === '1' };
+        return enviar(res, 200, String(paginaFunil(ctx, filtros)));
+      }
       if (rota === '/registro') return enviar(res, 200, String(paginaRegistro(ctx)));
       if (rota === '/configuracoes') return enviar(res, 200, String(paginaConfiguracoes(ctx)));
       if (rota === '/conversas' || rota === '/respostas') return enviar(res, 200, String(paginaFase2(ctx, rota.slice(1))));
@@ -263,7 +269,11 @@ export function criarServidor({ ws, porta = 4317, buscaFn = executarBusca, sessa
       const r = ws.rascunhos.obter(id);
       if (!r) return enviar(res, 404, '', 'text/plain');
       try {
-        if (acao === 'aprovar') aprovar(ws, id, 'usuario');
+        if (acao === 'aprovar') {
+          aprovar(ws, id, 'usuario');
+          // Vindo do Funil, volta para o Funil (o servidor conferiu a lista de verificação de novo).
+          if (corpo.get('voltar') === '/funil') return voltar('/funil');
+        }
         if (acao === 'editar') {
           const total = Number(corpo.get('total')) || 0;
           const frases = [];

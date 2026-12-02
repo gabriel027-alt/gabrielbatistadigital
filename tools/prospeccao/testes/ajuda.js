@@ -47,6 +47,26 @@ export function criarRascunhoPronto(ws, indice = 0, opcoes) {
   return { ...s, rascunhoId: r.id };
 }
 
+/** Cliente mínimo da interface que guarda o cookie de sessão (cria o PIN se preciso). */
+export async function entrar(url, pin = '482913') {
+  let cookie = '';
+  const pedir = async (caminho, { metodo = 'GET', corpo = null, cabecalhos = {} } = {}) => {
+    const r = await fetch(new URL(caminho, url), {
+      method: metodo, redirect: 'manual',
+      headers: { ...(cookie ? { Cookie: cookie } : {}), ...(corpo ? { 'Content-Type': 'application/x-www-form-urlencoded', Origin: url.replace(/\/$/, '') } : {}), ...cabecalhos },
+      body: corpo ? new URLSearchParams(corpo).toString() : undefined,
+    });
+    const set = r.headers.get('set-cookie');
+    if (set && set.startsWith('sessao=')) cookie = set.split(';')[0];
+    return r;
+  };
+  await pedir('/pin/criar', { metodo: 'POST', corpo: { pin, pin2: pin } });
+  if (!cookie) await pedir('/entrar', { metodo: 'POST', corpo: { pin } });
+  const html = await (await pedir('/')).text();
+  const csrf = html.match(/name="_csrf" value="([a-f0-9]+)"/)?.[1];
+  return { pedir, csrf, cookie: () => cookie };
+}
+
 export function desligarEnsaio(ws) {
   const c = ws.config();
   c.regras.ensaio = false;

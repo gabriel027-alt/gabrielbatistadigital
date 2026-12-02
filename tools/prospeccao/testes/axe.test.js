@@ -29,7 +29,7 @@ test('axe: telas principais sem violação AA, tema claro e escuro', async (t) =
   const navegador = await abrirNavegador();
   t.after(async () => { await navegador.close(); await app.parar(); });
 
-  const telas = ['/', '/buscar', `/lead/${a.lead.id}`, `/lead/${a.lead.id}?editar=1`, `/lead/${b.lead.id}`, `/lead/${c.lead.id}`, '/numeros', '/registro', '/configuracoes', '/conversas'];
+  const telas = ['/', '/funil', '/funil?precisa=1', '/buscar', `/lead/${a.lead.id}`, `/lead/${a.lead.id}?editar=1`, `/lead/${b.lead.id}`, `/lead/${c.lead.id}`, '/numeros', '/registro', '/configuracoes', '/conversas'];
   for (const tema of ['claro', 'escuro']) {
     const ctx = await navegador.newContext({ colorScheme: tema === 'escuro' ? 'dark' : 'light', viewport: { width: 1280, height: 900 }, bypassCSP: true });
     await ctx.addCookies([{ name: 'tema', value: tema, url }]);

@@ -21,6 +21,7 @@ Requisitos: Node 22+, `npm install` já feito na raiz (usa `playwright-core` e `
 ## Como se usa (um dia normal)
 
 1. **Hoje** mostra o que precisa de você: rascunhos para revisar, a fila "enviando em breve", quem não respondeu há uma semana e o limite do dia (ex.: 1/3).
+   **Funil** mostra todos os leads por etapa (Analisado → Aprovado → Enviado → Respondeu → Lembrete devido → Encerrado; Proposta, Fechado e Cliente "em breve"), com dias na etapa e a próxima ação. Filtros por canal, nicho, cidade, idioma e "só o que precisa de mim". Não há arrastar: um cartão só muda de etapa pelas ações da tela do lead, e "Aprovar" só aparece no cartão quando a lista de verificação inteira passa.
 2. **Buscar**: nicho, cidade, estado e país. A ferramenta consulta o DuckDuckGo e a lista da Expertise.com (ou os sites que você colar), tira diretórios e franquias, abre cada site no PC e num celular de 375 px, mede e guarda capturas. Site bom e site sem e-mail ficam de fora, com o motivo.
 3. **Lead**: a prova (capturas, medições, ano de fundação, avaliações) e a nota com o motivo de cada ponto. Para escrever:
    - **Pedir ao Claude Code** (padrão, na sua assinatura): a ferramenta grava um brief só com fatos do site e mostra uma instrução para colar no Claude Code. Quando ele salvar a resposta, clique em **Importar resposta**.

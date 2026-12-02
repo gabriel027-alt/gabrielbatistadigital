@@ -2,27 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { criarServidor } from '../interface/servidor.js';
-import { criarWsTeste, criarRascunhoPronto, configurarAssinatura } from './ajuda.js';
-
-/** Cliente mínimo que guarda o cookie de sessão. */
-export async function entrar(url, pin = '482913') {
-  let cookie = '';
-  const pedir = async (caminho, { metodo = 'GET', corpo = null, cabecalhos = {} } = {}) => {
-    const r = await fetch(new URL(caminho, url), {
-      method: metodo, redirect: 'manual',
-      headers: { ...(cookie ? { Cookie: cookie } : {}), ...(corpo ? { 'Content-Type': 'application/x-www-form-urlencoded', Origin: url.replace(/\/$/, '') } : {}), ...cabecalhos },
-      body: corpo ? new URLSearchParams(corpo).toString() : undefined,
-    });
-    const set = r.headers.get('set-cookie');
-    if (set && set.startsWith('sessao=')) cookie = set.split(';')[0];
-    return r;
-  };
-  await pedir('/pin/criar', { metodo: 'POST', corpo: { pin, pin2: pin } });
-  if (!cookie) await pedir('/entrar', { metodo: 'POST', corpo: { pin } });
-  const html = await (await pedir('/')).text();
-  const csrf = html.match(/name="_csrf" value="([a-f0-9]+)"/)?.[1];
-  return { pedir, csrf, cookie: () => cookie };
-}
+import { criarWsTeste, criarRascunhoPronto, configurarAssinatura, entrar } from './ajuda.js';
 
 test('servidor escuta só em 127.0.0.1 e exige PIN', async (t) => {
   const ws = criarWsTeste();

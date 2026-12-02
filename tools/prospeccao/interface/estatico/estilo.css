@@ -222,3 +222,32 @@ pre.texto { white-space: pre-wrap; font-family: var(--fonte); background: var(--
 .achado p { margin: 0 0 6px; overflow-wrap: anywhere; }
 main p, main td, main li { overflow-wrap: anywhere; }
 .sem-recorte { display: grid; place-items: center; height: 80px; border: 1px dashed var(--line); border-radius: var(--raio-p); font-size: .8rem; }
+
+/* Funil: colunas lado a lado no computador; seções que abrem e fecham no celular */
+.filtros .linha-form { grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); }
+.contagens { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; }
+.contagem-etapas { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.contagem-etapas li { display: flex; align-items: baseline; gap: 6px; font-weight: 600; }
+.grande-p { font-size: 1.3rem; font-weight: 800; }
+.conversao { margin: 0; }
+.quadro { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(250px, 1fr); gap: 12px; overflow-x: auto; padding-bottom: 8px; margin-top: 16px; align-items: start; }
+.coluna { background: var(--surface); border: 1px solid var(--line); border-radius: var(--raio); padding: 10px; min-width: 0; }
+.coluna > summary { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: var(--alvo); font-weight: 800; cursor: pointer; list-style-position: inside; }
+.coluna .contador { background: var(--peach); color: var(--peach-ink); border-radius: 999px; padding: 0 10px; font-size: .9rem; }
+.coluna.em-breve { border-style: dashed; }
+.coluna.em-breve > summary .nome-coluna { color: var(--soft); }
+.cartoes { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.cartao-funil { border: 1px solid var(--line); border-radius: var(--raio-p); padding: 10px; background: var(--paper); }
+.cartao-funil.precisa { border-left: 4px solid var(--estado-aprovacao); }
+.cartao-funil .titulo { font-weight: 800; color: var(--ink); display: inline-block; min-height: 24px; }
+.cartao-funil p { margin: 4px 0 0; font-size: .88rem; overflow-wrap: anywhere; }
+.cartao-funil form { margin-top: 8px; }
+.vazio-coluna { margin: 8px 0 0; font-size: .88rem; }
+@media (max-width: 900px) {
+  .quadro { grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: minmax(0, 1fr); overflow-x: visible; }
+}
+.coluna > summary { list-style: none; }
+.coluna > summary::-webkit-details-marker { display: none; }
+.coluna > summary .nome-coluna::before { content: '▸'; display: inline-block; width: 1em; color: var(--soft); transition: transform .15s; }
+.coluna[open] > summary .nome-coluna::before { transform: rotate(90deg); }
+@media (max-width: 640px) { .filtros .linha-form { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } }
