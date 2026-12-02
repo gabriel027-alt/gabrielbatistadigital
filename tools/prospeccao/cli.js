@@ -78,10 +78,35 @@ const comandos = {
   registro() {
     console.log(ws().registro.verificar());
   },
+  /**
+   * Rodada para o agente agendado. Nunca envia nem agenda nada.
+   * Saída 0: feita, já feita neste turno, pausada ou outra rodada em andamento. Saída 1: falhou (ver rodadas.log).
+   */
+  async rodada() {
+    const { executarRodada, textoResumo } = await import('./rodada/rodada.js');
+    const w = ws();
+    const arquivoLog = path.join(w.pasta, 'rodadas.log');
+    const log = (s) => {
+      const linha = `${new Date().toISOString()} ${s}`;
+      console.log(s);
+      fs.appendFileSync(arquivoLog, `${linha}\n`);
+    };
+    const i = args.indexOf('--maximo');
+    const maximo = i >= 0 ? Number(args[i + 1]) : undefined;
+    if (maximo !== undefined && !(Number.isInteger(maximo) && maximo >= 1 && maximo <= 25)) throw new Error('--maximo precisa ser um número de 1 a 25');
+    try {
+      const r = await executarRodada(w, { maximo, forcar: args.includes('--forcar'), log });
+      if (r.estado === 'ok') log(textoResumo(r.resumo));
+      log(`Fim: ${r.estado} (${r.chave}). Nada foi enviado nem agendado.`);
+    } catch (e) {
+      log(`FALHOU: ${e.stack || e.message}`);
+      throw new Error(`Rodada falhou: ${e.message} (detalhes em ${arquivoLog})`);
+    }
+  },
 };
 
 if (!comandos[comando]) {
-  console.log('Comandos: backup [destino] · restaurar <arquivo> <pasta> · verificar-segredos [--preparados] · instalar-hook · resumo · pedir <leadId> · importar <leadId> · registro');
+  console.log('Comandos: rodada [--maximo N] [--forcar] · backup [destino] · restaurar <arquivo> <pasta> · verificar-segredos [--preparados] · instalar-hook · resumo · pedir <leadId> · importar <leadId> · registro');
   process.exitCode = comando ? 1 : 0;
 } else {
   try {

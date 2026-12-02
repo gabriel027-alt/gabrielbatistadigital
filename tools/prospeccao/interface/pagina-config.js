@@ -5,6 +5,7 @@ import { LIMITE_MAXIMO } from '../regras/limite.js';
 import { Supressao } from '../regras/supressao.js';
 import { apiLigada, MODELO_API } from '../escrita/escritor-api.js';
 import { pastaDados } from '../nucleo/caminhos.js';
+import { configRodada, rotacaoParaTexto, CANAIS } from '../rodada/rodada.js';
 
 export function paginaConfiguracoes(ctx, { erro = null } = {}) {
   const { ws } = ctx;
@@ -12,6 +13,7 @@ export function paginaConfiguracoes(ctx, { erro = null } = {}) {
   const r = config.regras;
   const privado = ws.privado();
   const supressao = new Supressao(ws.pasta, ws.relogio).lista();
+  const rodada = configRodada(config);
   const corpo = html`
 <div class="cabeca"><div><h1>Configurações</h1><p class="suave">Empresa (workspace) <strong>${config.nome}</strong> · id <code>${config.id}</code> · dados em <code>${pastaDados()}</code> (fora do Git).</p></div></div>
 ${erro ? html`<div class="alerta grave" role="alert">${erro}</div>` : ''}
@@ -34,6 +36,16 @@ ${erro ? html`<div class="alerta grave" role="alert">${erro}</div>` : ''}
     ${Object.entries(PAISES).map(([c, p]) => html`<label class="escolha"><input type="checkbox" name="paises" value="${c}" ${r.paisesLiberados.includes(c) ? cru('checked') : ''} ${p.conferido ? '' : cru('disabled')}> ${p.nome} · ${p.lei} ${p.conferido ? selo('ok', 'conferido') : selo('bloqueado', 'não conferido')}</label>`)}
   </fieldset>
   <button class="botao primario" type="submit">Salvar regras</button>
+</form></section>
+
+<section class="cartao" id="rodada" aria-labelledby="t-rodada"><h2 id="t-rodada">Rodadas automáticas</h2>
+<p class="suave">O agente agendado pega o próximo item desta lista a cada rodada (dias úteis 9h, 13h e 17h), busca, analisa, mede de novo a fila e grava os briefs para o Claude Code. Nunca envia nem agenda nada. Pausar tudo também para as rodadas.</p>
+<form method="post" action="/configuracoes/rodada">${campoCsrf(ctx.sessao)}
+  <div class="campo"><label for="rotacao">Rotação (uma linha por item: nicho | cidade | estado | país | idioma | canal)</label>
+  <textarea id="rotacao" name="rotacao" rows="6">${rotacaoParaTexto(rodada.rotacao)}</textarea>
+  <p class="ajuda">Próximo: linha ${(rodada.proximo % rodada.rotacao.length) + 1}. Canais disponíveis: ${CANAIS.join(', ')}. País precisa estar na tabela de regras.</p></div>
+  <div class="linha-form"><div class="campo"><label for="rod-max">Máximo de sites por rodada</label><input id="rod-max" name="maximo" type="number" min="1" max="25" value="${rodada.maximo}"></div></div>
+  <button class="botao primario" type="submit">Salvar rotação</button>
 </form></section>
 
 <section class="cartao" id="assinatura" aria-labelledby="t-ass"><h2 id="t-ass">Assinatura e endereço</h2>

@@ -40,13 +40,13 @@ function pastaPedidos(ws) {
  * Escritor padrão: o Claude Code da assinatura do usuário, sob pedido.
  * A ferramenta grava o brief; o usuário cola a instrução no Claude Code; depois importa a resposta.
  */
-export function pedirAoClaudeCode(ws, leadId) {
+export function pedirAoClaudeCode(ws, leadId, ator = 'usuario') {
   const brief = montarBrief(ws, leadId);
   const pasta = pastaPedidos(ws);
   const arquivoPedido = path.join(pasta, `${leadId}.pedido.json`);
   const arquivoResposta = path.join(pasta, `${leadId}.resposta.json`);
   fs.writeFileSync(arquivoPedido, JSON.stringify(brief, null, 2));
-  ws.registro.anotar({ acao: 'pedido-claude-code', regra: 'escritor-claude-code', ator: 'usuario', alvo: leadId });
+  ws.registro.anotar({ acao: 'pedido-claude-code', regra: 'escritor-claude-code', ator, alvo: leadId });
   const instrucao = `Leia tools/prospeccao/escrita/INSTRUCOES-CLAUDE.md e o pedido em "${arquivoPedido}". Escreva o rascunho seguindo as instruções e salve o JSON em "${arquivoResposta}". Não envie nada.`;
   return { arquivoPedido, arquivoResposta, instrucao };
 }

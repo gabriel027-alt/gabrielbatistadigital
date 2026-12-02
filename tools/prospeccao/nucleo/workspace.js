@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { Colecao, lerJSON, gravarJSON } from './armazenamento.js';
+import { Colecao, lerJSON, gravarJSON, comTrava } from './armazenamento.js';
 import { Registro } from './registro.js';
 import { pastaWorkspace, RAIZ_FERRAMENTA } from './caminhos.js';
 import * as dpapi from '../seguranca/dpapi.js';
@@ -58,6 +58,16 @@ export class Workspace {
 
   salvarConfig(config) {
     gravarJSON(path.join(this.pasta, 'workspace.json'), config);
+  }
+
+  /** Lê, altera e grava a configuração sob a trava (seguro com a tela e a rodada ao mesmo tempo). */
+  alterarConfig(fn) {
+    return comTrava(this.pasta, () => {
+      const c = this.config();
+      const r = fn(c);
+      this.salvarConfig(c);
+      return r ?? c;
+    });
   }
 
   /** Dados privados (endereço postal, e-mail do remetente), cifrados com DPAPI. */

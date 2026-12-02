@@ -1,4 +1,5 @@
 import { Supressao } from './supressao.js';
+import { comTrava } from '../nucleo/armazenamento.js';
 import { filtrarLiberaveis } from './paises.js';
 import { LIMITE_MAXIMO } from './limite.js';
 
@@ -11,18 +12,12 @@ export const RESULTADOS = {
 };
 
 export function pausar(ws, motivo, ator = 'usuario') {
-  const c = ws.config();
-  c.regras.pausado = true;
-  c.regras.pausaMotivo = motivo;
-  ws.salvarConfig(c);
+  ws.alterarConfig((c) => { c.regras.pausado = true; c.regras.pausaMotivo = motivo; });
   ws.registro.anotar({ acao: 'pausado', regra: ator === 'sistema' ? 'pausa-automatica-por-risco' : 'pausar-tudo', ator, detalhe: { motivo } });
 }
 
 export function retomar(ws, ator = 'usuario') {
-  const c = ws.config();
-  c.regras.pausado = false;
-  c.regras.pausaMotivo = null;
-  ws.salvarConfig(c);
+  ws.alterarConfig((c) => { c.regras.pausado = false; c.regras.pausaMotivo = null; });
   ws.registro.anotar({ acao: 'retomado', regra: 'pausar-tudo', ator });
 }
 
@@ -99,6 +94,10 @@ export function confirmarNome(ws, leadId, nome, ator = 'usuario') {
 
 /** Mudanças de configuração com limites e registro. */
 export function salvarRegras(ws, mudancas, ator = 'usuario') {
+  return comTrava(ws.pasta, () => salvarRegrasSemTrava(ws, mudancas, ator));
+}
+
+function salvarRegrasSemTrava(ws, mudancas, ator) {
   const c = ws.config();
   const antes = structuredClone(c.regras);
   if (mudancas.limiteDiario !== undefined) {

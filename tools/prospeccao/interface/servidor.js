@@ -10,6 +10,7 @@ import { paginaEntrar, paginaHoje, paginaBuscar, paginaNumeros, paginaRegistro, 
 import { paginaLead } from './pagina-lead.js';
 import { paginaConfiguracoes } from './pagina-config.js';
 import { executarBusca, reanalisarLead } from '../busca/buscar.js';
+import { lerRotacaoTexto, configRodada } from '../rodada/rodada.js';
 import { pontuar } from '../busca/pontuacao.js';
 import { aprovar } from '../regras/checklist.js';
 import { pausar, retomar, cancelarFila, marcarEnviado, registrarResultado, salvarRegras, conferirProva, confirmarNome } from '../regras/operacoes.js';
@@ -206,6 +207,17 @@ export function criarServidor({ ws, porta = 4317, buscaFn = executarBusca, sessa
           horarioSilencio: { inicio: corpo.get('silencioInicio'), fim: corpo.get('silencioFim') },
         });
         return voltar('/configuracoes');
+      } catch (e) { return enviar(res, 400, String(paginaConfiguracoes(ctx, { erro: e.message }))); }
+    }
+    if (rota === '/configuracoes/rodada') {
+      try {
+        const rotacao = lerRotacaoTexto(corpo.get('rotacao') || '');
+        if (!rotacao.length) throw new Error('A rotação precisa de pelo menos uma linha.');
+        const maximo = Number(corpo.get('maximo'));
+        if (!Number.isInteger(maximo) || maximo < 1 || maximo > 25) throw new Error('Máximo de sites por rodada: de 1 a 25.');
+        ws.alterarConfig((c) => { const atual = configRodada(c); c.rodada = { rotacao, maximo, proximo: atual.proximo % rotacao.length }; });
+        ws.registro.anotar({ acao: 'rotacao-alterada', regra: 'configuracoes', ator: 'usuario', detalhe: { itens: rotacao.length, maximo } });
+        return voltar('/configuracoes#rodada');
       } catch (e) { return enviar(res, 400, String(paginaConfiguracoes(ctx, { erro: e.message }))); }
     }
     if (rota === '/configuracoes/privado') {

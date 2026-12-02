@@ -2,6 +2,44 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 
+/**
+ * Trava de escrita entre processos (a tela e a rodada agendada podem gravar ao mesmo tempo).
+ * Arquivo `.trava` criado com exclusividade; reentrante dentro do mesmo processo; trava velha (>30 s) é desfeita.
+ */
+const travasDoProcesso = new Map();
+const pausa = new Int32Array(new SharedArrayBuffer(4));
+
+export function comTrava(pasta, fn, { esperaMs = 15000 } = {}) {
+  const chave = path.resolve(pasta);
+  if (travasDoProcesso.get(chave)) {
+    travasDoProcesso.set(chave, travasDoProcesso.get(chave) + 1);
+    try { return fn(); } finally { travasDoProcesso.set(chave, travasDoProcesso.get(chave) - 1); }
+  }
+  fs.mkdirSync(chave, { recursive: true });
+  const arquivo = path.join(chave, '.trava');
+  const inicio = Date.now();
+  for (;;) {
+    try {
+      fs.writeFileSync(arquivo, `${process.pid} ${new Date().toISOString()}`, { flag: 'wx' });
+      break;
+    } catch (erro) {
+      if (erro.code !== 'EEXIST') throw erro;
+      try {
+        if (Date.now() - fs.statSync(arquivo).mtimeMs > 30000) { fs.unlinkSync(arquivo); continue; }
+      } catch { continue; }
+      if (Date.now() - inicio > esperaMs) throw new Error(`Dados ocupados por outro processo há mais de ${esperaMs / 1000} s (${arquivo}).`);
+      Atomics.wait(pausa, 0, 0, 20);
+    }
+  }
+  travasDoProcesso.set(chave, 1);
+  try {
+    return fn();
+  } finally {
+    travasDoProcesso.delete(chave);
+    try { fs.unlinkSync(arquivo); } catch { /* já removida */ }
+  }
+}
+
 export function novoId(prefixo) {
   return `${prefixo}_${Date.now().toString(36)}${crypto.randomBytes(3).toString('hex')}`;
 }
@@ -47,29 +85,33 @@ export class Colecao {
     return this.todos().filter(fn);
   }
   inserir(dados) {
-    const itens = this.todos();
-    const agora = agoraISO(this.relogio);
-    const item = { ...dados, id: novoId(this.prefixo), criadoEm: agora, atualizadoEm: agora };
-    itens.push(item);
-    gravarJSON(this.arquivo, itens);
-    return item;
+    return comTrava(path.dirname(this.arquivo), () => {
+      const itens = this.todos();
+      const agora = agoraISO(this.relogio);
+      const item = { ...dados, id: novoId(this.prefixo), criadoEm: agora, atualizadoEm: agora };
+      itens.push(item);
+      gravarJSON(this.arquivo, itens);
+      return item;
+    });
   }
   atualizar(id, mudancas) {
-    const itens = this.todos();
-    const i = itens.findIndex((item) => item.id === id);
-    if (i < 0) throw new Error(`não encontrado: ${id}`);
-    const novo = typeof mudancas === 'function' ? mudancas(structuredClone(itens[i])) : { ...itens[i], ...mudancas };
-    novo.atualizadoEm = agoraISO(this.relogio);
-    itens[i] = novo;
-    gravarJSON(this.arquivo, itens);
-    return novo;
+    return comTrava(path.dirname(this.arquivo), () => {
+      const itens = this.todos();
+      const i = itens.findIndex((item) => item.id === id);
+      if (i < 0) throw new Error(`não encontrado: ${id}`);
+      const novo = typeof mudancas === 'function' ? mudancas(structuredClone(itens[i])) : { ...itens[i], ...mudancas };
+      novo.atualizadoEm = agoraISO(this.relogio);
+      itens[i] = novo;
+      gravarJSON(this.arquivo, itens);
+      return novo;
+    });
   }
 }
 
 /** Arquivo JSONL só de acréscimo. Não existe função de remover ou reescrever. */
 export function acrescentarLinha(arquivo, objeto) {
   fs.mkdirSync(path.dirname(arquivo), { recursive: true });
-  fs.appendFileSync(arquivo, `${JSON.stringify(objeto)}\n`);
+  comTrava(path.dirname(arquivo), () => fs.appendFileSync(arquivo, `${JSON.stringify(objeto)}\n`));
 }
 
 export function lerLinhas(arquivo) {

@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { acrescentarLinha, lerLinhas, agoraISO } from '../nucleo/armazenamento.js';
+import { acrescentarLinha, lerLinhas, agoraISO, comTrava } from '../nucleo/armazenamento.js';
 
 /**
  * Lista de supressão permanente. Só acréscimo: não existe função de remover.
@@ -24,10 +24,12 @@ export class Supressao {
   adicionar(valor, motivo, ator = 'usuario') {
     const v = Supressao.normalizar(valor);
     if (!v) throw new Error('valor vazio');
-    if (this.lista().some((s) => s.valor === v)) return null;
-    const entrada = { valor: v, motivo, ator, data: agoraISO(this.relogio) };
-    acrescentarLinha(this.arquivo, entrada);
-    return entrada;
+    return comTrava(path.dirname(this.arquivo), () => {
+      if (this.lista().some((s) => s.valor === v)) return null;
+      const entrada = { valor: v, motivo, ator, data: agoraISO(this.relogio) };
+      acrescentarLinha(this.arquivo, entrada);
+      return entrada;
+    });
   }
 
   /** @returns {{suprimido:boolean, por?:object}} */

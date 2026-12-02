@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import path from 'node:path';
-import { acrescentarLinha, lerLinhas, agoraISO } from './armazenamento.js';
+import { acrescentarLinha, lerLinhas, agoraISO, comTrava } from './armazenamento.js';
 
 /**
  * Registro só de acréscimo com cadeia de hash: cada linha guarda o hash da anterior.
@@ -23,6 +23,11 @@ export class Registro {
 
   /** @param {{acao:string, regra?:string, ator?:string, alvo?:string, detalhe?:any}} evento */
   anotar(evento) {
+    // Ler a última linha e acrescentar a nova sob a mesma trava: a cadeia não se parte com dois processos.
+    return comTrava(path.dirname(this.arquivo), () => this._anotar(evento));
+  }
+
+  _anotar(evento) {
     const linhas = this.ler();
     const anterior = linhas.at(-1);
     const entrada = {

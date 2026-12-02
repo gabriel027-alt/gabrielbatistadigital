@@ -45,9 +45,18 @@ export async function reanalisarLead(ws, leadId, { navegador = null, analisar = 
   if (!lead) throw new Error('lead não encontrado');
   const analise = await analisar(lead.site, { navegador, pastaCapturas: path.join(ws.pastaCapturas, lead.id), prefixo: `${lead.dominio.replace(/[^a-z0-9]/g, '-')}-${Date.now().toString(36)}`, relogio: ws.relogio });
   const antigas = ws.provas.filtrar((p) => p.leadId === leadId && !p.obsoleta);
-  for (const p of antigas) ws.provas.atualizar(p.id, { obsoleta: true });
+  // Mesmos achados de antes: as provas (e o "Conferi na captura") continuam valendo; só anota a nova medição.
+  const codigos = (lista) => [...new Set(lista)].sort().join(',');
+  const antes = codigos(antigas.filter((p) => p.tipo === 'medicao').map((p) => p.codigo));
+  const depois = codigos(analise.achados.map((a) => a.codigo));
+  const mudou = antes !== depois;
   const registroAnalise = ws.analises.inserir({ leadId, ...analise });
-  salvarProvas(ws, lead, analise);
+  if (mudou) {
+    for (const p of antigas) ws.provas.atualizar(p.id, { obsoleta: true });
+    salvarProvas(ws, lead, analise);
+  } else {
+    for (const p of antigas) ws.provas.atualizar(p.id, { remedidaEm: analise.data });
+  }
   const emails = analise.medicoes.celular?.emails?.length ? analise.medicoes.celular.emails : lead.emails;
   const { nota, motivos } = pontuar({ achados: analise.achados, sinais: analise.sinais, emails, dominio: lead.dominio, anunciaGoogle: lead.sinais?.anunciaGoogle });
   const continua = analise.veredito.abordar;
@@ -61,8 +70,8 @@ export async function reanalisarLead(ws, leadId, { navegador = null, analisar = 
     const r = ws.rascunhos.obter(lead.rascunhoId);
     if (r?.estado === 'pronto') ws.rascunhos.atualizar(r.id, { estado: 'descartado' });
   }
-  ws.registro.anotar({ acao: 'medido-de-novo', regra: 'reabrir-antes-de-enviar', ator, alvo: leadId, detalhe: { antes: antigas.map((p) => p.codigo), depois: analise.achados.map((a) => a.codigo), veredito: analise.veredito.motivo } });
-  return { analise, continua };
+  ws.registro.anotar({ acao: 'medido-de-novo', regra: 'reabrir-antes-de-enviar', ator, alvo: leadId, detalhe: { mudou, antes, depois, veredito: analise.veredito.motivo } });
+  return { analise, continua, mudou, antes, depois };
 }
 
 /**
