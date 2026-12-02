@@ -3,6 +3,8 @@ import { buscarDuckDuckGo, buscarExpertise, urlsExpertise, lerUrlsColadas, domin
 import { marcaFranquia } from './franquias.js';
 import { pontuar } from './pontuacao.js';
 import { escolherNome, limparNome } from './nome.js';
+import { whatsappPublico } from '../analise/achados.js';
+import { formatarBR } from '../regras/whatsapp.js';
 import { analisarSite, abrirNavegador } from '../analise/analisar.js';
 import { Supressao } from '../regras/supressao.js';
 import { idiomaPadrao } from '../regras/paises.js';
@@ -32,6 +34,12 @@ export function salvarProvas(ws, lead, analise) {
   } else if (s.avaliacoes?.total) {
     add({ codigo: 'avaliacoes-nao-visiveis', tipo: 'sinal', rotulo: `Dados estruturados (JSON-LD, ${s.avaliacoes.item || 'sem item'}) declaram nota ${s.avaliacoes.nota} e ${s.avaliacoes.total} avaliações, mas o número não aparece na página. Não citar.`, valor: { nota: s.avaliacoes.nota, total: s.avaliacoes.total, fonte: 'JSON-LD aggregateRating', visivel: false } });
   }
+  // WhatsApp público: o número e o lugar exato onde aparece (exigência da regra do Brasil).
+  const w = whatsappPublico(analise.medicoes.celular || {});
+  if (w) {
+    const onde = `${w.origem === 'link' ? 'link do WhatsApp' : 'número escrito ao lado de "WhatsApp"'} no ${w.onde}`;
+    add({ codigo: 'whatsapp-publico', tipo: 'contato', rotulo: `WhatsApp público ${formatarBR(w.numero)}: ${onde}${w.pagina ? ` (${w.pagina})` : ''}`, valor: { ...w, ondeTexto: onde }, captura: analise.recortes?.whatsapp || telaCel, conferida: false });
+  }
   if (s.contratando) add({ codigo: 'contratando', tipo: 'sinal', rotulo: `Texto do site: "${s.contratando}"`, valor: { trecho: s.contratando } });
   return provas;
 }
@@ -43,7 +51,7 @@ export function salvarProvas(ws, lead, analise) {
 export async function reanalisarLead(ws, leadId, { navegador = null, analisar = analisarSite, ator = 'usuario' } = {}) {
   const lead = ws.leads.obter(leadId);
   if (!lead) throw new Error('lead não encontrado');
-  const analise = await analisar(lead.site, { navegador, pastaCapturas: path.join(ws.pastaCapturas, lead.id), prefixo: `${lead.dominio.replace(/[^a-z0-9]/g, '-')}-${Date.now().toString(36)}`, relogio: ws.relogio });
+  const analise = await analisar(lead.site, { navegador, pastaCapturas: path.join(ws.pastaCapturas, lead.id), prefixo: `${lead.dominio.replace(/[^a-z0-9]/g, '-')}-${Date.now().toString(36)}`, relogio: ws.relogio, canal: lead.canal || 'email' });
   const antigas = ws.provas.filtrar((p) => p.leadId === leadId && !p.obsoleta);
   // Mesmos achados de antes: as provas (e o "Conferi na captura") continuam valendo; só anota a nova medição.
   const codigos = (lista) => [...new Set(lista)].sort().join(',');
@@ -60,7 +68,7 @@ export async function reanalisarLead(ws, leadId, { navegador = null, analisar = 
   const emails = analise.medicoes.celular?.emails?.length ? analise.medicoes.celular.emails : lead.emails;
   const { nota, motivos } = pontuar({ achados: analise.achados, sinais: analise.sinais, emails, dominio: lead.dominio, anunciaGoogle: lead.sinais?.anunciaGoogle });
   const continua = analise.veredito.abordar;
-  const mudancas = { analiseId: registroAnalise.id, nota, motivos, sinais: { ...analise.sinais, anunciaGoogle: lead.sinais?.anunciaGoogle || 'nao-conferido' } };
+  const mudancas = { analiseId: registroAnalise.id, whatsapp: whatsappPublico(analise.medicoes.celular || {}) || lead.whatsapp || null, nota, motivos, sinais: { ...analise.sinais, anunciaGoogle: lead.sinais?.anunciaGoogle || 'nao-conferido' } };
   // Lead já enviado ou respondido não muda de estado; os outros seguem o novo veredito.
   if (['analisado', 'rascunho', 'descartado'].includes(lead.estado)) {
     Object.assign(mudancas, continua ? { estado: lead.estado === 'descartado' ? 'analisado' : lead.estado, descarte: null } : { estado: 'descartado', descarte: { motivo: `medido de novo: ${analise.veredito.motivo}` } });
@@ -81,7 +89,9 @@ export async function reanalisarLead(ws, leadId, { navegador = null, analisar = 
  */
 export async function executarBusca(ws, pedido, { progresso = () => {}, buscar = fetch, navegador = null, analisar = analisarSite } = {}) {
   const idioma = pedido.idioma || idiomaPadrao(pedido.pais);
-  const fontes = pedido.fontes || ['duckduckgo', 'expertise'];
+  const canal = pedido.canal || 'email';
+  // A Expertise.com só lista empresas dos EUA.
+  const fontes = (pedido.fontes || ['duckduckgo', 'expertise']).filter((f) => f !== 'expertise' || pedido.pais === 'US');
   const descartados = [];
   const candidatos = [];
   const erros = [];
@@ -134,9 +144,9 @@ export async function executarBusca(ws, pedido, { progresso = () => {}, buscar =
       const lead = ws.leads.inserir({
         empresa: nomeEmpresa(c.titulo, c.dominio), site: c.url, dominio: c.dominio,
         cidade: pedido.cidade, regiao: (pedido.regiao || '').toUpperCase(), pais: pedido.pais, idioma, nicho: pedido.nicho,
-        fonte: c.fonte, emails: [], estado: 'analisando', sinais: { anunciaGoogle: 'nao-conferido' },
+        fonte: c.fonte, emails: [], canal, estado: 'analisando', sinais: { anunciaGoogle: 'nao-conferido' },
       });
-      const analise = await analisar(c.url, { navegador: nav, pastaCapturas: path.join(ws.pastaCapturas, lead.id), prefixo: c.dominio.replace(/[^a-z0-9]/g, '-'), relogio: ws.relogio });
+      const analise = await analisar(c.url, { navegador: nav, pastaCapturas: path.join(ws.pastaCapturas, lead.id), prefixo: c.dominio.replace(/[^a-z0-9]/g, '-'), relogio: ws.relogio, canal });
       const registroAnalise = ws.analises.inserir({ leadId: lead.id, ...analise });
       const emails = analise.medicoes.celular?.emails || [];
       salvarProvas(ws, lead, analise);
@@ -145,7 +155,7 @@ export async function executarBusca(ws, pedido, { progresso = () => {}, buscar =
       const nome = escolherNome({ ...(analise.medicoes.celular?.nomes || {}), titulo: analise.medicoes.celular?.titulo || c.titulo, nomeDiretorio: c.fonte === 'expertise' ? c.titulo : null, dominio: c.dominio, cidade: pedido.cidade, regiao: pedido.regiao });
       ws.leads.atualizar(lead.id, {
         empresa: nome.nome, empresaFonte: nome.fonte, empresaConfianca: nome.confianca, empresaConferida: false,
-        emails, analiseId: registroAnalise.id, nota, motivos, estado,
+        emails, whatsapp: whatsappPublico(analise.medicoes.celular || {}), analiseId: registroAnalise.id, nota, motivos, estado,
         sinais: { ...analise.sinais, anunciaGoogle: 'nao-conferido' },
         descarte: analise.veredito.abordar ? null : { motivo: analise.veredito.motivo },
       });

@@ -15,7 +15,7 @@ import { PAISES } from '../regras/paises.js';
  * para o Claude Code e deixa um resumo para a tela Hoje.
  * NUNCA envia nem agenda nada. Respeita "Pausar tudo" e as pausas por risco.
  */
-export const CANAIS = ['email'];
+export const CANAIS = ['email', 'whatsapp'];
 
 export const ROTACAO_PADRAO = [
   { nicho: 'house cleaning', cidade: 'Raleigh', regiao: 'NC', pais: 'US', idioma: 'en', canal: 'email' },
@@ -130,7 +130,8 @@ export async function executarRodada(ws, op = {}) {
     const resumo = { chave, item, novos: [], descartados: [], remedidos: 0, mudaram: [], filaCancelada: [], briefs: [], aguardandoAprovacao: [], erros: [] };
     try {
       // 1. Busca e análise do próximo item da rotação.
-      const busca = await (op.buscaFn || executarBusca)(ws, { ...item, fontes: ['duckduckgo', 'expertise'], maximo }, { navegador: nav, progresso: (p) => p.etapa === 'analise' && log(`  ${p.texto} (${p.atual}/${p.total})`) });
+      // WhatsApp: mesma busca e análise; o lead precisa de WhatsApp público no site. Nunca envia.
+      const busca = await (op.buscaFn || executarBusca)(ws, { ...item, fontes: item.pais === 'US' ? ['duckduckgo', 'expertise'] : ['duckduckgo'], maximo }, { navegador: nav, progresso: (p) => p.etapa === 'analise' && log(`  ${p.texto} (${p.atual}/${p.total})`) });
       resumo.erros.push(...(busca.erros || []));
       for (const id of busca.leadIds || []) {
         const l = ws.leads.obter(id);

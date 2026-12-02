@@ -130,6 +130,31 @@ export function medirPagina() {
   }
   if (sobrepostos[0]) marcar(sobrepostos[0].el, 'sobreposicao');
 
+  // WhatsApp público: links wa.me / api.whatsapp.com / whatsapp:// e número escrito perto da palavra "WhatsApp".
+  const ondeEsta = (el) => (fixo(el) && !el.closest('header') ? 'botão flutuante' : el.closest('header, [class*="header" i], [class*="topbar" i]') ? 'cabeçalho' : el.closest('footer, [class*="footer" i], [class*="rodape" i]') ? 'rodapé' : 'corpo da página');
+  const whatsapps = [];
+  for (const a of document.querySelectorAll('a[href*="wa.me/" i], a[href*="api.whatsapp.com/send" i], a[href^="whatsapp://" i], a[href*="web.whatsapp.com/send" i]')) {
+    const href = a.getAttribute('href') || '';
+    const m = href.match(/wa\.me\/\+?(\d{10,15})/i) || href.match(/[?&]phone=\+?(\d{10,15})/i);
+    if (!m) continue;
+    whatsapps.push({ tipo: 'link', bruto: m[1], href: href.slice(0, 160), texto: texto(a).slice(0, 60), onde: ondeEsta(a), visivel: visivel(a), topo: visivel(a) ? topoAbs(a) : null });
+    if (visivel(a)) marcar(a, 'whatsapp');
+  }
+  if (!whatsapps.length) {
+    const re = /whats\s?app[^\d(+]{0,20}(\+?55\s?)?\(?(\d{2})\)?\s?(9?\d{4})[\s.-]?(\d{4})/i;
+    const andar = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n = andar.nextNode(); n; n = andar.nextNode()) {
+      const pai = n.parentElement;
+      const trecho = (pai?.innerText || n.textContent || '').replace(/\s+/g, ' ');
+      const m = trecho.match(re);
+      if (m && pai && visivel(pai)) {
+        whatsapps.push({ tipo: 'texto', bruto: `55${m[2]}${m[3]}${m[4]}`, texto: m[0].slice(0, 60), onde: ondeEsta(pai), visivel: true, topo: topoAbs(pai) });
+        marcar(pai, 'whatsapp');
+        break;
+      }
+    }
+  }
+
   const emails = new Set();
   document.querySelectorAll('a[href^="mailto:"]').forEach((a) => emails.add(decodeURIComponent(a.getAttribute('href').slice(7).split('?')[0]).trim().toLowerCase()));
   (corpo.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g) || []).forEach((e) => emails.add(e.toLowerCase()));
@@ -202,6 +227,7 @@ export function medirPagina() {
     chat,
     emails: [...emails].filter((e) => !/\.(png|jpe?g|gif|webp|svg)$/i.test(e) && !/example|sentry|wixpress|domain\.com/i.test(e)).slice(0, 5),
     linksContato: [...new Set(linksContato)].slice(0, 3),
+    whatsapps: whatsapps.slice(0, 4),
     anos: anos.slice(0, 3),
     copyright,
     avaliacoes,

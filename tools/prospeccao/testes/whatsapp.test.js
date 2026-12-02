@@ -1,0 +1,191 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import { normalizarBR, validarNumeroProspeccao, formatarBR, linkWaMe, NUMERO_PRINCIPAL } from '../regras/whatsapp.js';
+import { procurarSegredos } from '../seguranca/verificar-segredos.js';
+import { listaDeVerificacao, aprovar } from '../regras/checklist.js';
+import { registrarResultado, salvarRegras, marcarEnviado } from '../regras/operacoes.js';
+import { Supressao } from '../regras/supressao.js';
+import { situacaoPais } from '../regras/paises.js';
+import { escreverComModelo } from '../escrita/escritor-modelo.js';
+import { avaliarRascunho } from '../qualidade/pipeline.js';
+import { montarCorpo } from '../qualidade/texto.js';
+import { montarFunil } from '../funil/funil.js';
+import { executarRodada } from '../rodada/rodada.js';
+import { analisarSite, abrirNavegador } from '../analise/analisar.js';
+import { criarServidor } from '../interface/servidor.js';
+import { criarWsTeste, desligarEnsaio, entrar, AGORA } from './ajuda.js';
+
+// Números montados em tempo de execução: nenhum celular real fica escrito no código.
+const celular = (ddd, a, b) => ['55', ddd, '9', a, b].join('');
+const CHIP = celular('38', '8765', '4321');
+const DA_EMPRESA = celular('38', '9123', '4567');
+
+/** Lead de WhatsApp com provas conferidas e rascunho pronto, como a busca deixaria. */
+function leadWhatsapp(ws, { numero = DA_EMPRESA, conferida = true, dominio = 'clinica.test' } = {}) {
+  const lead = ws.leads.inserir({ empresa: 'Clínica Sorriso', empresaConfianca: 'alta', site: `https://${dominio}/`, dominio, cidade: 'Montes Claros', regiao: 'MG', pais: 'BR', idioma: 'pt-BR', nicho: 'clínica odontológica', canal: 'whatsapp', emails: [], whatsapp: { numero, onde: 'rodapé', origem: 'link' }, estado: 'analisado', nota: 50, motivos: [], fonte: 'teste' });
+  const cap = ws.provas.inserir({ leadId: lead.id, codigo: 'captura-celular', tipo: 'captura', rotulo: 'Captura no celular', valor: {} });
+  const achado = ws.provas.inserir({ leadId: lead.id, codigo: 'sem-viewport', tipo: 'medicao', rotulo: 'Sem viewport: página de 980 px reduzida', valor: { larguraLayout: 980 }, conferida });
+  const w = ws.provas.inserir({ leadId: lead.id, codigo: 'whatsapp-publico', tipo: 'contato', rotulo: 'WhatsApp público no rodapé', valor: { numero, onde: 'rodapé', origem: 'link', ondeTexto: 'link do WhatsApp no rodapé' }, conferida });
+  const dados = escreverComModelo({ lead, provas: [cap, achado, w], config: ws.config(), textos: ws.textos(), variante: 'A' });
+  const r = ws.rascunhos.inserir({ leadId: lead.id, ...dados, nivel: 'aprovacao', estado: 'pronto', versoes: [], edicoes: 0 });
+  ws.leads.atualizar(lead.id, { estado: 'rascunho', rascunhoId: r.id });
+  return { lead, rascunhoId: r.id, rascunho: r, provas: [cap, achado, w] };
+}
+
+function prepararCanal(ws) {
+  ws.salvarPrivado({ numeroProspeccao: CHIP });
+  salvarRegras(ws, { paisesLiberadosWhatsapp: ['BR'] });
+  desligarEnsaio(ws);
+}
+const falhas = (l) => l.itens.filter((i) => !i.ok).map((i) => i.id);
+
+test('número: celular brasileiro com 9 dígitos; 8 dígitos pede conferência; principal bloqueado', () => {
+  assert.equal(normalizarBR(`+${CHIP.slice(0, 2)} (${CHIP.slice(2, 4)}) ${CHIP.slice(4, 9)}-${CHIP.slice(9)}`).numero, CHIP);
+  assert.equal(normalizarBR(CHIP.slice(2)).numero, CHIP, 'sem o +55 também vale');
+  const oito = validarNumeroProspeccao(`+55 38 ${CHIP.slice(5, 9)}-${CHIP.slice(9)}`);
+  assert.equal(oito.ok, false);
+  assert.match(oito.erro, /8 dígitos.*WhatsApp Business/s);
+  assert.equal(normalizarBR(`+55 38 ${CHIP.slice(5, 9)}-${CHIP.slice(9)}`).tipo, 'fixo', 'lead com fixo é aceito, com aviso');
+  const principal = validarNumeroProspeccao(NUMERO_PRINCIPAL);
+  assert.equal(principal.ok, false);
+  assert.match(principal.erro, /número principal/);
+  assert.match(validarNumeroProspeccao(['55', '20', '9', '1234', '5678'].join('')).erro, /DDD 20/);
+  assert.equal(formatarBR(CHIP), `+55 38 ${CHIP.slice(4, 9)}-${CHIP.slice(9)}`);
+  assert.equal(linkWaMe(CHIP, 'Olá. "não"'), `https://wa.me/${CHIP}?text=Ol%C3%A1.%20%22n%C3%A3o%22`);
+});
+
+test('verificação de segredos acha celular brasileiro no código', () => {
+  const linha = `const chip = '+55 38 ${CHIP.slice(4, 9)}-${CHIP.slice(9)}';`;
+  assert.deepEqual(procurarSegredos(linha).map((a) => a.tipo), ['telefone']);
+  assert.deepEqual(procurarSegredos(`${linha} // segredos:permitir`), []);
+});
+
+test('país por canal: Brasil liberável para WhatsApp (LGPD), não para e-mail; Portugal bloqueado', () => {
+  assert.equal(situacaoPais('BR', ['BR'], 'whatsapp').liberado, true);
+  assert.deepEqual(situacaoPais('BR', ['BR'], 'whatsapp').requisitos, ['numero_publico_comercial', 'fonte_registrada', 'identificacao', 'linha_recusa']);
+  assert.equal(situacaoPais('BR', ['BR'], 'email').liberado, false);
+  assert.equal(situacaoPais('PT', ['PT'], 'whatsapp').liberado, false);
+  assert.equal(situacaoPais('US', ['US'], 'whatsapp').liberado, false);
+  const ws = criarWsTeste();
+  desligarEnsaio(ws);
+  salvarRegras(ws, { paisesLiberadosWhatsapp: ['BR', 'PT'] });
+  assert.deepEqual(ws.config().regras.paisesLiberadosWhatsapp, ['BR'], 'país não conferido é ignorado');
+  assert.equal(ws.config().regras.ensaio, true, 'regra nova religa o ensaio');
+});
+
+test('mensagem pt-BR do WhatsApp: cita o achado com prova, sem assunto nem endereço, com nome e recusa', () => {
+  const ws = criarWsTeste();
+  const { rascunho, provas, lead } = leadWhatsapp(ws);
+  assert.equal(rascunho.canal, 'whatsapp');
+  assert.equal(rascunho.assunto, '');
+  const texto = montarCorpo(rascunho.frases);
+  assert.match(texto, /^Olá, pessoal da Clínica Sorriso\./);
+  assert.match(texto, /versão de computador reduzida/);
+  assert.match(texto, /Gabriel Batista/);
+  assert.match(texto, /responder "não" que eu não entro mais em contato\.$/);
+  assert.doesNotMatch(texto, /\{\{|endere|@/);
+  const q = avaliarRascunho({ rascunho, provas, leadId: lead.id });
+  assert.equal(q.ok, true, JSON.stringify(q.camadas.flatMap((c) => c.problemas)));
+});
+
+test('lista do WhatsApp: exige chip (nunca o principal), país liberado e prova de onde o número foi achado', () => {
+  const ws = criarWsTeste();
+  desligarEnsaio(ws);
+  const { lead, rascunhoId } = leadWhatsapp(ws);
+  let f = falhas(listaDeVerificacao(ws, rascunhoId));
+  assert.ok(f.includes('remetente') && f.includes('pais'), f.join());
+  assert.ok(!f.includes('endereco'), 'WhatsApp não pede endereço postal');
+  ws.salvarPrivado({ numeroProspeccao: NUMERO_PRINCIPAL });
+  assert.ok(falhas(listaDeVerificacao(ws, rascunhoId)).includes('remetente'), 'principal nunca prospecta');
+  prepararCanal(ws);
+  assert.deepEqual(falhas(listaDeVerificacao(ws, rascunhoId)), []);
+  // Número sem a prova de onde foi achado: bloqueia.
+  const pw = ws.provas.filtrar((p) => p.leadId === lead.id && p.codigo === 'whatsapp-publico')[0];
+  ws.provas.atualizar(pw.id, { obsoleta: true });
+  assert.ok(falhas(listaDeVerificacao(ws, rascunhoId)).includes('contato'));
+});
+
+test('limite do WhatsApp separado (5/dia); aprovar não envia; "no" suprime o número para sempre', () => {
+  const ws = criarWsTeste();
+  prepararCanal(ws);
+  const ids = [];
+  for (let i = 0; i < 6; i += 1) ids.push(leadWhatsapp(ws, { numero: celular('38', String(9100 + i), '4567'), dominio: `clinica${'abcdef'[i]}.test` }));
+  for (let i = 0; i < 5; i += 1) {
+    const { item } = aprovar(ws, ids[i].rascunhoId);
+    assert.equal(item.canal, 'whatsapp');
+    assert.equal(item.estado, 'agendado', 'aprovar só agenda o lembrete; o envio é manual');
+  }
+  assert.throws(() => aprovar(ws, ids[5].rascunhoId), /limite do dia \(WhatsApp\)/);
+  assert.equal(ws.config().regras.limiteDiario, 3, 'o limite do e-mail não muda');
+  // Recusa: o número entra na lista e outro lead com o mesmo número fica bloqueado.
+  const item0 = ws.fila.filtrar((f) => f.leadId === ids[0].lead.id)[0];
+  marcarEnviado(ws, item0.id);
+  registrarResultado(ws, ids[0].lead.id, 'no');
+  assert.equal(new Supressao(ws.pasta).conferir(Supressao.valorTelefone(ids[0].lead.whatsapp.numero)).suprimido, true);
+  ws.avancar(86400000);
+  const repetido = leadWhatsapp(ws, { numero: ids[0].lead.whatsapp.numero, dominio: 'outro.test' });
+  assert.ok(falhas(listaDeVerificacao(ws, repetido.rascunhoId)).includes('supressao'));
+});
+
+test('tela: envio do WhatsApp é só o link wa.me com aviso do chip; Funil mostra o canal', async (t) => {
+  const ws = criarWsTeste();
+  prepararCanal(ws);
+  const { lead, rascunhoId } = leadWhatsapp(ws);
+  aprovar(ws, rascunhoId);
+  const app = criarServidor({ ws, porta: 0 });
+  const { url } = await app.iniciar();
+  t.after(() => app.parar());
+  const cli = await entrar(url);
+  const pagina = await (await cli.pedir(`/lead/${lead.id}`)).text();
+  assert.match(pagina, /Enviar pelo WhatsApp \(você envia\)/);
+  assert.match(pagina, new RegExp(`https://wa\\.me/${DA_EMPRESA}\\?text=`));
+  assert.match(pagina, /chip de prospecção \(final 4321\)/);
+  assert.match(pagina, /Nunca o número principal/);
+  assert.equal(ws.leads.obter(lead.id).estado, 'aprovado', 'abrir a página não envia nada');
+  const funil = await (await cli.pedir('/funil')).text();
+  assert.match(funil, /WhatsApp/);
+  assert.equal(montarFunil(ws).colunas.aprovado[0].proxima.texto, 'enviar agora pelo WhatsApp do chip');
+  // Configurações recusa o número principal e o de 8 dígitos.
+  const r1 = await cli.pedir('/configuracoes/privado', { metodo: 'POST', corpo: { _csrf: cli.csrf, emailRemetente: '', enderecoPostal: '', numeroProspeccao: NUMERO_PRINCIPAL } });
+  assert.equal(r1.status, 400);
+  assert.match(await r1.text(), /número principal/);
+  const r2 = await cli.pedir('/configuracoes/privado', { metodo: 'POST', corpo: { _csrf: cli.csrf, emailRemetente: '', enderecoPostal: '', numeroProspeccao: `38 ${CHIP.slice(5, 9)}-${CHIP.slice(9)}` } });
+  assert.equal(r2.status, 400);
+});
+
+test('rodada com item de WhatsApp: busca só fontes públicas brasileiras e nunca envia', async () => {
+  const ws = criarWsTeste({ relogio: () => AGORA });
+  ws.alterarConfig((c) => { c.rodada = { rotacao: [{ nicho: 'clínica odontológica', cidade: 'Montes Claros', regiao: 'MG', pais: 'BR', idioma: 'pt-BR', canal: 'whatsapp' }], proximo: 0, maximo: 5 }; });
+  const pedidos = [];
+  const r = await executarRodada(ws, { buscaFn: async (w, p) => { pedidos.push(p); return w.buscas.inserir({ ...p, encontrados: 0, leadIds: [], descartados: [], erros: [] }); }, reanalisarFn: async () => ({ mudou: false }) });
+  assert.equal(r.estado, 'ok');
+  assert.equal(pedidos[0].canal, 'whatsapp');
+  assert.deepEqual(pedidos[0].fontes, ['duckduckgo']);
+  assert.equal(ws.fila.todos().length, 0);
+});
+
+test('análise acha o WhatsApp público e guarda onde (site local, navegador real)', async (t) => {
+  const pad = '<p>Atendemos com hora marcada, equipe experiente e ambiente confortável para toda a família.</p>'.repeat(8);
+  const link = `https://wa.me/${DA_EMPRESA}?text=Ol%C3%A1`;
+  const paginas = {
+    '/com': `<!doctype html><html><head><title>Clínica Sorriso</title></head><body style="width:960px"><h1>Clínica Sorriso</h1>${pad}<footer><a href="${link}">Fale no WhatsApp</a></footer></body></html>`,
+    '/texto': `<!doctype html><html><head><title>Clínica Dois</title></head><body style="width:960px"><h1>Clínica Dois</h1>${pad}<p>WhatsApp: (${DA_EMPRESA.slice(2, 4)}) ${DA_EMPRESA.slice(4, 9)}-${DA_EMPRESA.slice(9)}</p></body></html>`,
+    '/sem': `<!doctype html><html><head><title>Clínica Três</title></head><body style="width:960px"><h1>Clínica Três</h1>${pad}<a href="mailto:a@b.test">a@b.test</a></body></html>`,
+  };
+  const srv = http.createServer((req, res) => { res.writeHead(paginas[req.url] ? 200 : 404, { 'Content-Type': 'text/html; charset=utf-8' }); res.end(paginas[req.url] || ''); });
+  await new Promise((ok) => srv.listen(0, '127.0.0.1', ok));
+  const raiz = `http://127.0.0.1:${srv.address().port}`;
+  const nav = await abrirNavegador();
+  t.after(async () => { await nav.close(); srv.close(); });
+  const com = await analisarSite(`${raiz}/com`, { navegador: nav, canal: 'whatsapp' });
+  assert.equal(com.veredito.abordar, true, com.veredito.motivo);
+  const w = com.medicoes.celular.whatsapps[0];
+  assert.equal(w.tipo, 'link');
+  assert.equal(w.onde, 'rodapé');
+  const texto = await analisarSite(`${raiz}/texto`, { navegador: nav, canal: 'whatsapp' });
+  assert.equal(texto.medicoes.celular.whatsapps[0].tipo, 'texto');
+  assert.equal(texto.veredito.abordar, true);
+  const sem = await analisarSite(`${raiz}/sem`, { navegador: nav, canal: 'whatsapp' });
+  assert.match(sem.veredito.motivo, /sem WhatsApp público/);
+});

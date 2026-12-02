@@ -89,7 +89,7 @@ test('quarta aprovação do dia é bloqueada; cancelar libera a vaga; no dia seg
   desligarEnsaio(ws);
   const ids = [0, 1, 2, 0].map((i, k) => criarRascunhoPronto(ws, i, { email: `x${k}@empresa${k}.test` }).rascunhoId);
   const itens = ids.slice(0, 3).map((id) => aprovar(ws, id).item);
-  assert.deepEqual(situacaoLimite(ws), { limite: 3, usados: 3, restante: 0, dentro: false });
+  assert.deepEqual(situacaoLimite(ws), { limite: 3, usados: 3, restante: 0, dentro: false, canal: 'email' });
   assert.throws(() => aprovar(ws, ids[3]), /limite do dia/);
   ws.fila.atualizar(itens[0].id, { estado: 'cancelado' });
   assert.equal(situacaoLimite(ws).usados, 2);

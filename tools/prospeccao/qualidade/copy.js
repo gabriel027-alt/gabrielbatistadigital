@@ -28,12 +28,17 @@ const AVISOS_TEXTO = [
  */
 export function revisarCopy(rascunho) {
   const problemas = [];
+  const whats = rascunho.canal === 'whatsapp';
   const assunto = rascunho.assunto || '';
-  if (!assunto.trim()) problemas.push({ severidade: 'bloqueio', mensagem: 'assunto vazio' });
-  if (/[—–]/.test(assunto)) problemas.push({ severidade: 'bloqueio', mensagem: 'travessão no assunto (copywriting: nenhum em linha de assunto)' });
-  if (assunto.length > 60) problemas.push({ severidade: 'aviso', mensagem: `assunto com ${assunto.length} caracteres (ideal até 60)` });
-  if (/^(?:re|fwd?):/i.test(assunto)) problemas.push({ severidade: 'bloqueio', mensagem: 'assunto finge resposta ("Re:"): enganoso' });
-  if (/[!]/.test(assunto)) problemas.push({ severidade: 'bloqueio', mensagem: 'exclamação no assunto' });
+  if (!whats) {
+    if (!assunto.trim()) problemas.push({ severidade: 'bloqueio', mensagem: 'assunto vazio' });
+    if (/[—–]/.test(assunto)) problemas.push({ severidade: 'bloqueio', mensagem: 'travessão no assunto (copywriting: nenhum em linha de assunto)' });
+    if (assunto.length > 60) problemas.push({ severidade: 'aviso', mensagem: `assunto com ${assunto.length} caracteres (ideal até 60)` });
+    if (/^(?:re|fwd?):/i.test(assunto)) problemas.push({ severidade: 'bloqueio', mensagem: 'assunto finge resposta ("Re:"): enganoso' });
+    if (/[!]/.test(assunto)) problemas.push({ severidade: 'bloqueio', mensagem: 'exclamação no assunto' });
+  }
+  // WhatsApp: sem emoji (primeiro contato sério) e curto.
+  if (whats && /\p{Extended_Pictographic}/u.test(rascunho.frases.map((f) => f.texto).join(' '))) problemas.push({ severidade: 'bloqueio', mensagem: 'emoji no primeiro contato pelo WhatsApp' });
 
   rascunho.frases.forEach((f, frase) => {
     if (f.tipo === 'assinatura') return;
@@ -45,7 +50,8 @@ export function revisarCopy(rascunho) {
 
   const corpoSemAssinatura = rascunho.frases.filter((f) => !['assinatura', 'recusa', 'despedida'].includes(f.tipo)).map((f) => f.texto).join(' ');
   const palavras = contarPalavras(corpoSemAssinatura);
-  if (palavras > 150) problemas.push({ severidade: 'aviso', mensagem: `corpo com ${palavras} palavras (primeiro contato curto: até 150)` });
+  const teto = whats ? 90 : 150;
+  if (palavras > teto) problemas.push({ severidade: 'aviso', mensagem: `corpo com ${palavras} palavras (primeiro contato curto: até ${teto})` });
   const perguntas = (corpoSemAssinatura.match(/\?/g) || []).length;
   if (perguntas === 0) problemas.push({ severidade: 'bloqueio', mensagem: 'sem pergunta final (o leitor precisa saber o que responder)' });
   if (perguntas > 1) problemas.push({ severidade: 'aviso', mensagem: `${perguntas} perguntas (uma só pede uma resposta clara)` });

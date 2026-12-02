@@ -173,7 +173,8 @@ export function paginaBuscar(ctx, { job = null, buscaId = null } = {}) {
   </div>
   <div class="linha-form">
     <div class="campo"><label for="pais">País</label><select id="pais" name="pais">${Object.entries(PAISES).map(([c, p]) => html`<option value="${c}" ${c === (ultimo.pais || 'US') ? cru('selected') : ''}>${p.nome}${config.regras.paisesLiberados.includes(c) ? '' : ' (bloqueado para envio)'}</option>`)}</select></div>
-    <div class="campo"><label for="idioma">Idioma do e-mail</label><select id="idioma" name="idioma">${IDIOMAS.map((i) => html`<option value="${i}" ${i === (ultimo.idioma || 'en') ? cru('selected') : ''}>${i}</option>`)}</select></div>
+    <div class="campo"><label for="canal">Canal</label><select id="canal" name="canal"><option value="email" ${(ultimo.canal || 'email') === 'email' ? cru('selected') : ''}>E-mail</option><option value="whatsapp" ${ultimo.canal === 'whatsapp' ? cru('selected') : ''}>WhatsApp (precisa de número público no site)</option></select></div>
+    <div class="campo"><label for="idioma">Idioma da mensagem</label><select id="idioma" name="idioma">${IDIOMAS.map((i) => html`<option value="${i}" ${i === (ultimo.idioma || 'en') ? cru('selected') : ''}>${i}</option>`)}</select></div>
     <div class="campo"><label for="maximo">Máximo de sites</label><input id="maximo" name="maximo" type="number" min="1" max="25" value="10"></div>
   </div>
   <fieldset><legend>Fontes</legend>

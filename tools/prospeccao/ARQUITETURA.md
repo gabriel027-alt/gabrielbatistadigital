@@ -62,6 +62,15 @@ Regras de nível (já implementadas em `regras/nivel.js` e usadas no rascunho): 
 
 LGPD para o produto de clínicas: cada workspace tem dados isolados; `consentimento`, `finalidade` e `retencaoAte` ficam no registro do titular; exportação e exclusão a pedido entram no registro; papéis `dono` e `recepcao` (fase 3).
 
+## Canais
+
+| Canal | Contato exigido | Envio | Limite | Países |
+| --- | --- | --- | --- | --- |
+| `email` | e-mail público do site | o usuário envia pelo Gmail comercial | `limiteDiario` (3, teto 10) | `paisesLiberados` (EUA, CAN-SPAM) |
+| `whatsapp` | WhatsApp público do site, com prova `whatsapp-publico` (número, onde: cabeçalho, rodapé, botão flutuante, página de contato; link ou texto) | link `wa.me` aberto e enviado à mão no WhatsApp Business do chip de prospecção | `limiteDiarioWhatsapp` (5, teto 20) | `paisesLiberadosWhatsapp` (Brasil, LGPD) |
+
+Campos: `lead.canal`, `lead.whatsapp` (`numero`, `onde`, `origem`, `href`), `rascunho.canal` (WhatsApp sem assunto e sem endereço postal), `fila.canal`, `privado.numeroProspeccao` (cifrado). O número principal (`NUMERO_PRINCIPAL` em `regras/whatsapp.js`) é recusado como chip. Supressão por telefone: `tel:55DDNNNNNNNNN`. Futuro: respostas recebidas pela Cloud API oficial, só para quem escreveu primeiro e dentro de 24 h, com os mesmos três níveis.
+
 ## Análise: o que vira achado
 
 Só problema que aparece na página renderizada (Chrome, 375x812, identificação de celular, depois de a página assentar):

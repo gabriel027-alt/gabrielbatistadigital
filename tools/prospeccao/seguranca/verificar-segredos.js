@@ -30,6 +30,9 @@ const PADROES = [
   { tipo: 'endereco', re: /\bP\.?\s?O\.?\s+Box\s+\d+/gi },
   { tipo: 'endereco', re: /\b(?:Rua|Avenida|Av\.|Alameda|Travessa|Rodovia|Estrada)\s+[A-ZÀ-Ú][^\n,]{2,60},\s*(?:n[ºo°.]\s*)?\d{1,5}\b/g },
   { tipo: 'endereco', re: /\b\d{5}-\d{3}\b/g },
+  // Celular brasileiro (o número do chip de prospecção nunca entra no código).
+  { tipo: 'telefone', re: /\+?55[\s.-]?\(?[1-9]{2}\)?[\s.-]?9\d{4}[\s.-]?\d{4}\b/g },
+  { tipo: 'telefone', re: /\(\d{2}\)\s?9\d{4}-?\d{4}\b/g },
 ];
 
 const EXTENSOES_TEXTO = /\.(js|mjs|cjs|ts|json|md|html|css|txt|yml|yaml|sh|ps1|jsonl)$/i;

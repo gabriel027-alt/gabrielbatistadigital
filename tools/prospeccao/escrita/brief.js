@@ -13,8 +13,18 @@ export function montarBrief(ws, leadId) {
   const config = ws.config();
   const provas = ws.provas.filtrar((p) => p.leadId === leadId && !p.obsoleta).map(({ id, codigo, tipo, rotulo, valor }) => ({ id, codigo, tipo, rotulo, valor }));
   const ouro = carregarOuro().filter((e) => e.rascunho.idioma === lead.idioma);
+  const canal = lead.canal || 'email';
+  const regrasCanal = canal === 'whatsapp'
+    ? [
+      'Canal WhatsApp: mensagem curta (até 80 palavras), sem assunto ("assunto": ""), sem endereço postal nem e-mail.',
+      'Assinatura: uma linha só com o nome do remetente (tipo "assinatura"). A identificação pelo nome é exigência da regra do Brasil.',
+      'Tom de conversa, mas sem gíria, sem emoji e sem exclamação. Tratar a empresa, não uma pessoa, salvo se o nome do contato estiver no pedido.',
+      'Última frase: a linha de recusa do idioma (tipo "recusa"). Quem responder "não" nunca mais recebe nada.',
+    ]
+    : ['Assinatura: use exatamente as linhas "{{remetente_email}}" e "{{endereco_postal}}" (tipo "assinatura"); a ferramenta preenche.'];
   return {
-    versao: 1,
+    versao: 2,
+    canal,
     variante: varianteDe(lead.id),
     lead: { empresa: lead.empresa, dominio: lead.dominio, cidade: lead.cidade, regiao: lead.regiao, pais: lead.pais, idioma: lead.idioma, nicho: lead.nicho, contatoNome: lead.contatoNome || null },
     remetente: { nome: config.remetente.nome, apresentacao: config.remetente.apresentacao[lead.idioma], servico: config.remetente.servico[lead.idioma] },
@@ -25,7 +35,7 @@ export function montarBrief(ws, leadId) {
       'Sem preço, desconto, grátis, prazo, garantia ou promessa de clientes, ranking, velocidade ou resultado.',
       'Sem SEO, Google Ads ou velocidade: não foram verificados.',
       'Uma pergunta só, no fim, pedindo permissão para mandar um plano curto por escrito.',
-      'Assinatura: use exatamente as linhas "{{remetente_email}}" e "{{endereco_postal}}" (tipo "assinatura"); a ferramenta preenche.',
+      ...regrasCanal,
       'Última frase: a linha de recusa do idioma (tipo "recusa").',
       situacaoPais(lead.pais, config.regras.paisesLiberados).liberado ? 'País liberado.' : 'Atenção: país bloqueado; o rascunho não poderá ser aprovado.',
     ],

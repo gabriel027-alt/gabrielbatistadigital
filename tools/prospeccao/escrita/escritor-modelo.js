@@ -51,6 +51,10 @@ export function assinatura(config, paragrafo) {
 export function escreverComModelo({ lead, provas, config, textos, variante = varianteDe(lead.id), aprendizado = { substituicoes: [] } }) {
   const t = textos[lead.idioma];
   if (!t) throw new Error(`sem modelos de texto para ${lead.idioma}`);
+  // WhatsApp: mensagem curta, sem assunto nem endereço postal; identificação pelo nome e recusa no fim.
+  const whats = lead.canal === 'whatsapp';
+  if (whats && !t.whatsapp) throw new Error(`sem modelo de WhatsApp para ${lead.idioma}`);
+  const m = whats ? { ...t, ...t.whatsapp } : t;
   const doLead = provas.filter((p) => p.leadId === lead.id);
   const porCodigo = (c) => doLead.find((p) => p.codigo === c);
   const captura = porCodigo('captura-celular');
@@ -73,9 +77,9 @@ export function escreverComModelo({ lead, provas, config, textos, variante = var
   const frases = [];
   // Nome da empresa só entra na saudação quando é confiável; senão, saudação neutra.
   const usaEquipe = nomeConfiavel(lead);
-  const saudacao = lead.contatoNome ? t.saudacao.comNome : usaEquipe ? t.saudacao.semNome : (t.saudacao.neutra || t.saudacao.semNome);
+  const saudacao = lead.contatoNome ? m.saudacao.comNome : usaEquipe ? m.saudacao.semNome : (m.saudacao.neutra || m.saudacao.semNome);
   frases.push({ paragrafo: 0, tipo: 'saudacao', texto: preencher(saudacao, dados) });
-  frases.push({ paragrafo: 1, tipo: 'apresentacao', texto: preencher(t.apresentacao, dados) });
+  frases.push({ paragrafo: 1, tipo: 'apresentacao', texto: preencher(m.apresentacao, dados) });
 
   const anos = porCodigo('anos-no-mercado');
   const aval = porCodigo('avaliacoes');
@@ -83,7 +87,7 @@ export function escreverComModelo({ lead, provas, config, textos, variante = var
   else if (anos?.valor?.anos) frases.push({ paragrafo: 2, tipo: 'forca', texto: preencher(t.forca.anos, { ...dados, anos: anos.valor.anos }), provaIds: [anos.id] });
   else if (aval?.valor?.nota >= 4.5 && aval.valor.total >= 10) frases.push({ paragrafo: 2, tipo: 'forca', texto: preencher(t.forca.avaliacoes, { ...dados, ...aval.valor }), provaIds: [aval.id] });
 
-  frases.push({ paragrafo: 2, tipo: 'fato', texto: preencher(t.abertura[variante], dados), provaIds: [captura.id] });
+  frases.push({ paragrafo: 2, tipo: 'fato', texto: preencher(m.abertura[variante], dados), provaIds: [captura.id] });
   // Achados fortes primeiro; detalhe (severidade 1) só entra quando não há nenhum forte.
   const fortes = achados.filter((a) => SEVERIDADE[a.codigo] >= 2);
   const escolhidos = (fortes.length ? fortes : achados).slice(0, 2);
@@ -103,13 +107,13 @@ export function escreverComModelo({ lead, provas, config, textos, variante = var
     frases.push({ paragrafo: 2, tipo: 'sugestao', texto });
   }
 
-  frases.push({ paragrafo: 3, tipo: 'oferta', texto: config.remetente.servico[lead.idioma] });
-  frases.push({ paragrafo: 3, tipo: 'pergunta', texto: t.pergunta[variante] });
-  frases.push({ paragrafo: 4, tipo: 'despedida', texto: t.despedida });
-  frases.push(...assinatura(config, 4));
-  frases.push({ paragrafo: 5, tipo: 'recusa', texto: t.recusa });
+  frases.push({ paragrafo: 3, tipo: 'oferta', texto: whats ? m.oferta : config.remetente.servico[lead.idioma] });
+  frases.push({ paragrafo: 3, tipo: 'pergunta', texto: m.pergunta[variante] });
+  frases.push({ paragrafo: 4, tipo: 'despedida', texto: m.despedida });
+  frases.push(...(whats ? [{ paragrafo: 4, tipo: 'assinatura', texto: config.remetente.nome }] : assinatura(config, 4)));
+  frases.push({ paragrafo: 5, tipo: 'recusa', texto: m.recusa });
 
   const prefs = preferencias(aprendizado, lead.idioma);
   for (const f of frases) if (f.tipo !== 'assinatura') f.texto = aplicarPreferencias(f.texto, prefs);
-  return { idioma: lead.idioma, variante, escritor: 'modelo', assunto: preencher(t.assunto[variante], dados), frases };
+  return { idioma: lead.idioma, variante, escritor: 'modelo', canal: whats ? 'whatsapp' : 'email', assunto: whats ? '' : preencher(t.assunto[variante], dados), frases };
 }

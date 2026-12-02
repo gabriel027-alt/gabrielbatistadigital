@@ -121,7 +121,8 @@ test('medir de novo sem mudança mantém as provas e o "Conferi na captura"', as
 test('rotação: texto validado (canal ainda não disponível e país desconhecido são recusados)', () => {
   const r = lerRotacaoTexto('house cleaning | Durham | nc | US | en | email\nlandscaping | Cary | NC');
   assert.deepEqual(r.map((x) => [x.cidade, x.regiao, x.canal]), [['Durham', 'NC', 'email'], ['Cary', 'NC', 'email']]);
-  assert.throws(() => lerRotacaoTexto('dentista | Montes Claros | MG | BR | pt-BR | whatsapp'), /canal ainda não disponível/);
+  assert.equal(lerRotacaoTexto('clínica odontológica | Montes Claros | MG | BR | pt-BR | whatsapp')[0].canal, 'whatsapp');
+  assert.throws(() => lerRotacaoTexto('dentista | Montes Claros | MG | BR | pt-BR | pombo'), /canal ainda não disponível/);
   assert.throws(() => lerRotacaoTexto('x | y | z | ZZ | en | email'), /país desconhecido/);
   assert.equal(configRodada({}).rotacao.length, 4);
 });

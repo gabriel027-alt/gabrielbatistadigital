@@ -12,6 +12,7 @@ import { paginaConfiguracoes } from './pagina-config.js';
 import { paginaFunil } from './pagina-funil.js';
 import { executarBusca, reanalisarLead } from '../busca/buscar.js';
 import { lerRotacaoTexto, configRodada } from '../rodada/rodada.js';
+import { validarNumeroProspeccao } from '../regras/whatsapp.js';
 import { pontuar } from '../busca/pontuacao.js';
 import { aprovar } from '../regras/checklist.js';
 import { pausar, retomar, cancelarFila, marcarEnviado, registrarResultado, salvarRegras, conferirProva, confirmarNome } from '../regras/operacoes.js';
@@ -198,7 +199,7 @@ export function criarServidor({ ws, porta = 4317, buscaFn = executarBusca, sessa
     if (rota === '/buscar') {
       const pedido = {
         nicho: (corpo.get('nicho') || '').trim(), cidade: (corpo.get('cidade') || '').trim(), regiao: (corpo.get('regiao') || '').trim(),
-        pais: corpo.get('pais') || 'US', idioma: corpo.get('idioma') || 'en', fontes: corpo.getAll('fontes'),
+        pais: corpo.get('pais') || 'US', idioma: corpo.get('idioma') || 'en', fontes: corpo.getAll('fontes'), canal: corpo.get('canal') === 'whatsapp' ? 'whatsapp' : 'email',
         urls: corpo.get('urls') || '', expertiseUrl: (corpo.get('expertiseUrl') || '').trim() || undefined,
         maximo: Math.min(25, Math.max(1, Number(corpo.get('maximo')) || 10)),
       };
@@ -211,6 +212,7 @@ export function criarServidor({ ws, porta = 4317, buscaFn = executarBusca, sessa
           limiteDiario: corpo.get('limiteDiario'), ensaio: corpo.get('ensaio') === '1', paisesLiberados: corpo.getAll('paises'),
           janelaEnvio: { inicio: corpo.get('janelaInicio'), fim: corpo.get('janelaFim') },
           horarioSilencio: { inicio: corpo.get('silencioInicio'), fim: corpo.get('silencioFim') },
+          limiteDiarioWhatsapp: corpo.get('limiteDiarioWhatsapp') ?? undefined, paisesLiberadosWhatsapp: corpo.getAll('paisesWhatsapp'),
         });
         return voltar('/configuracoes');
       } catch (e) { return enviar(res, 400, String(paginaConfiguracoes(ctx, { erro: e.message }))); }
@@ -227,7 +229,15 @@ export function criarServidor({ ws, porta = 4317, buscaFn = executarBusca, sessa
       } catch (e) { return enviar(res, 400, String(paginaConfiguracoes(ctx, { erro: e.message }))); }
     }
     if (rota === '/configuracoes/privado') {
-      ws.salvarPrivado({ emailRemetente: (corpo.get('emailRemetente') || '').trim(), enderecoPostal: (corpo.get('enderecoPostal') || '').replace(/\s*\n\s*/g, ', ').trim() });
+      // Número de prospecção: celular brasileiro com 9 dígitos, nunca o principal. Vazio = não muda.
+      const bruto = (corpo.get('numeroProspeccao') || '').trim();
+      let numeroProspeccao;
+      if (bruto) {
+        const v = validarNumeroProspeccao(bruto);
+        if (!v.ok) return enviar(res, 400, String(paginaConfiguracoes(ctx, { erro: `Número de prospecção: ${v.erro}` })));
+        numeroProspeccao = v.numero;
+      }
+      ws.salvarPrivado({ emailRemetente: (corpo.get('emailRemetente') || '').trim(), enderecoPostal: (corpo.get('enderecoPostal') || '').replace(/\s*\n\s*/g, ', ').trim(), ...(numeroProspeccao ? { numeroProspeccao } : {}) });
       ws.registro.anotar({ acao: 'assinatura-alterada', regra: 'configuracoes', ator: 'usuario' });
       return voltar('/configuracoes#assinatura');
     }

@@ -50,6 +50,7 @@ export function campoCsrf(sessao) {
 export function pagina({ ws, sessao, tema, titulo, atual, corpo, barra = null, aviso = null, largo = false }) {
   const config = ws.config();
   const lim = situacaoLimite(ws);
+  const limW = situacaoLimite(ws, ws.relogio(), 'whatsapp');
   const pausado = config.regras.pausado;
   return html`<!doctype html>
 <html lang="pt-BR" data-theme="${tema === 'auto' ? '' : tema}">
@@ -69,7 +70,7 @@ export function pagina({ ws, sessao, tema, titulo, atual, corpo, barra = null, a
     ${NAV.map((n) => html`<a href="${n.href}" ${n.id === atual ? cru('aria-current="page"') : ''}>${n.rotulo}${n.fase ? html`<span class="fase">(${n.fase})</span>` : ''}</a>`)}
   </nav>
   <div class="topo-acoes">
-    <span class="num" title="Primeiros contatos aprovados hoje">${lim.usados}/${lim.limite} hoje</span>
+    <span class="num" title="Primeiros contatos aprovados hoje: e-mail e WhatsApp têm limites separados">e-mail ${lim.usados}/${lim.limite} · WhatsApp ${limW.usados}/${limW.limite}</span>
     <form method="post" action="/tema" class="inline">${campoCsrf(sessao)}
       <button class="botao pequeno" type="submit" name="tema" value="${tema === 'escuro' ? 'claro' : 'escuro'}">${tema === 'escuro' ? 'Tema claro' : 'Tema escuro'}</button>
     </form>

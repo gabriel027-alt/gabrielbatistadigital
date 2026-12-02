@@ -29,6 +29,8 @@ export function compararComOuro(rascunho, exemplos = carregarOuro()) {
     if (!atual.tipos.has(tipo)) problemas.push({ severidade: 'bloqueio', mensagem: `falta a parte "${tipo}" que todo exemplo de ouro tem` });
   }
   if (!atual.tipos.has('fato')) problemas.push({ severidade: 'bloqueio', mensagem: 'sem nenhuma observação verificada (os exemplos de ouro sempre citam o que foi visto)' });
+  // WhatsApp: os exemplos de ouro são e-mails; vale a estrutura, não o tamanho.
+  if (rascunho.canal === 'whatsapp') return problemas;
   if (atual.palavras > media * 1.6) problemas.push({ severidade: 'aviso', mensagem: `${atual.palavras} palavras; os exemplos de ouro têm em média ${Math.round(media)}` });
   if (atual.palavras < media * 0.5) problemas.push({ severidade: 'aviso', mensagem: `${atual.palavras} palavras; curto demais perto dos exemplos (${Math.round(media)})` });
   return problemas;

@@ -84,7 +84,8 @@ export function proximaAcao(ws, lead, etapa, agora) {
   if (etapa === 'aprovado') {
     const f = ws.fila.filtrar((x) => x.leadId === lead.id && x.estado === 'agendado').at(-1);
     const quando = f ? Date.parse(f.agendadoPara) : agora;
-    return { texto: quando > agora ? 'enviar no horário de lá' : 'enviar agora pelo Gmail', precisaDeMim: quando <= agora, acao: null, ancora: 'enviar' };
+    const meio = (lead.canal || 'email') === 'whatsapp' ? 'pelo WhatsApp do chip' : 'pelo Gmail';
+    return { texto: quando > agora ? 'enviar no horário de lá' : `enviar agora ${meio}`, precisaDeMim: quando <= agora, acao: null, ancora: 'enviar' };
   }
   if (etapa === 'enviado') {
     const faltam = Math.max(1, Math.ceil((Date.parse(lead.enviadoEm) + DIAS_LEMBRETE * DIA - agora) / DIA));

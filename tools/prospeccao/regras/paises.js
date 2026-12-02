@@ -13,25 +13,48 @@ export const PAISES = {
     observacao: 'Endereço postal físico válido e forma clara de recusar. Atender pedidos de recusa e nunca mais escrever.',
   },
   CA: { nome: 'Canadá', conferido: false, lei: 'CASL', observacao: 'Exige consentimento prévio em muitos casos. Bloqueado.' },
-  BR: { nome: 'Brasil', conferido: false, lei: 'LGPD', observacao: 'Prospecção no Brasil segue por WhatsApp (fase 3). E-mail frio bloqueado até conferir.' },
-  PT: { nome: 'Portugal', conferido: false, lei: 'RGPD / Lei 41/2004', observacao: 'União Europeia: regras a conferir. Bloqueado.' },
-  ES: { nome: 'Espanha', conferido: false, lei: 'RGPD / LSSI', observacao: 'União Europeia: regras a conferir. Bloqueado.' },
+  BR: {
+    nome: 'Brasil', conferido: false, lei: 'LGPD', observacao: 'E-mail frio no Brasil bloqueado até conferir. Prospecção no Brasil segue por WhatsApp.',
+    whatsapp: {
+      conferido: true,
+      lei: 'LGPD (Lei 13.709/2018), legítimo interesse',
+      fonte: 'https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm',
+      requisitos: ['numero_publico_comercial', 'fonte_registrada', 'identificacao', 'linha_recusa'],
+      observacao: 'Só número comercial público, com o lugar onde foi achado guardado; mensagem identificada (nome) e com recusa; quem recusa nunca mais recebe. Envio manual pelo chip de prospecção.',
+    },
+  },
+  PT: { nome: 'Portugal', conferido: false, lei: 'RGPD / Lei 41/2004', observacao: 'União Europeia: regras a conferir. Bloqueado (e-mail e WhatsApp).' },
+  ES: { nome: 'Espanha', conferido: false, lei: 'RGPD / LSSI', observacao: 'União Europeia: regras a conferir. Bloqueado (e-mail e WhatsApp).' },
   MX: { nome: 'México', conferido: false, lei: 'LFPDPPP', observacao: 'A conferir. Bloqueado.' },
   GB: { nome: 'Reino Unido', conferido: false, lei: 'UK GDPR / PECR', observacao: 'A conferir. Bloqueado.' },
 };
 
-/** @returns {{liberado:boolean, motivo:string, requisitos:string[]}} */
-export function situacaoPais(codigo, paisesLiberados = []) {
+/** Regra de um país para um canal ("email" usa a regra do próprio país; "whatsapp" a do bloco whatsapp). */
+export function regraDoCanal(codigo, canal = 'email') {
   const p = PAISES[codigo];
-  if (!p) return { liberado: false, motivo: `País ${codigo || '?'} sem regra registrada: bloqueado.`, requisitos: [] };
-  if (!p.conferido) return { liberado: false, motivo: `${p.nome}: regra não conferida (${p.lei}). ${p.observacao}`, requisitos: [] };
-  if (!paisesLiberados.includes(codigo)) return { liberado: false, motivo: `${p.nome} não está liberado em Configurações.`, requisitos: p.requisitos };
-  return { liberado: true, motivo: `${p.nome}: ${p.lei} conferido.`, requisitos: p.requisitos };
+  if (!p) return null;
+  if (canal === 'email') return p;
+  return { nome: p.nome, conferido: false, lei: p.lei, requisitos: [], observacao: `${canal} em ${p.nome}: regras a conferir. Bloqueado.`, ...(p[canal] || {}) };
 }
 
-/** Só países conferidos podem entrar na lista de liberados. */
-export function filtrarLiberaveis(codigos) {
-  return codigos.filter((c) => PAISES[c]?.conferido);
+/** @returns {{liberado:boolean, motivo:string, requisitos:string[]}} */
+export function situacaoPais(codigo, paisesLiberados = [], canal = 'email') {
+  const p = regraDoCanal(codigo, canal);
+  const nomeCanal = canal === 'email' ? '' : ` (${canal === 'whatsapp' ? 'WhatsApp' : canal})`;
+  if (!p) return { liberado: false, motivo: `País ${codigo || '?'} sem regra registrada: bloqueado.`, requisitos: [] };
+  if (!p.conferido) return { liberado: false, motivo: `${p.nome}${nomeCanal}: regra não conferida (${p.lei}). ${p.observacao}`, requisitos: [] };
+  if (!paisesLiberados.includes(codigo)) return { liberado: false, motivo: `${p.nome}${nomeCanal} não está liberado em Configurações.`, requisitos: p.requisitos };
+  return { liberado: true, motivo: `${p.nome}${nomeCanal}: ${p.lei} conferido.`, requisitos: p.requisitos };
+}
+
+/** Só países conferidos (para aquele canal) podem entrar na lista de liberados. */
+export function filtrarLiberaveis(codigos, canal = 'email') {
+  return codigos.filter((c) => regraDoCanal(c, canal)?.conferido);
+}
+
+/** Lista de países liberados de um canal, na configuração. */
+export function liberadosDoCanal(config, canal = 'email') {
+  return canal === 'whatsapp' ? (config.regras.paisesLiberadosWhatsapp || []) : config.regras.paisesLiberados;
 }
 
 const FUSOS_EUA = {

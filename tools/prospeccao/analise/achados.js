@@ -4,6 +4,8 @@
  * ou um botão que leva a outra página, sozinhos, não são problema.
  * Severidade: 3 = problema claro no celular; 2 = atrapalha o pedido de orçamento; 1 = detalhe; 0 = fraco demais sozinho.
  */
+import { normalizarBR, NUMERO_PRINCIPAL } from '../regras/whatsapp.js';
+
 export const SEVERIDADE = {
   'sem-viewport': 3,
   'overflow-horizontal': 3,
@@ -110,10 +112,20 @@ export function interpretar(m, anoAtual = new Date().getFullYear()) {
   const fortes = achados.filter((a) => a.severidade >= 2);
   let veredito;
   if (sinais.franquia) veredito = { abordar: false, motivo: `parece franquia ("${sinais.franquia}")` };
-  else if (!c.emails?.length) veredito = { abordar: false, motivo: 'sem e-mail público no site' };
+  else if (m.canal === 'whatsapp' && !whatsappPublico(c)) veredito = { abordar: false, motivo: 'sem WhatsApp público no site' };
+  else if (m.canal !== 'whatsapp' && !c.emails?.length) veredito = { abordar: false, motivo: 'sem e-mail público no site' };
   else if (!fortes.length) veredito = { abordar: false, motivo: 'site bom no celular: sem problema claro para uma abordagem honesta' };
   else veredito = { abordar: true, motivo: fortes.map((a) => a.codigo).join(', ') };
   return { achados: achados.sort((a, b) => b.severidade - a.severidade), sinais, veredito };
+}
+
+/** Primeiro WhatsApp público válido do site (número brasileiro normalizado + onde foi achado). */
+export function whatsappPublico(c) {
+  for (const w of c.whatsapps || []) {
+    const r = normalizarBR(w.bruto);
+    if (r.ok && r.numero !== NUMERO_PRINCIPAL) return { numero: r.numero, tipoNumero: r.tipo, onde: w.onde, origem: w.tipo, texto: w.texto, href: w.href || null, pagina: w.pagina || null };
+  }
+  return null;
 }
 
 export function sinaisDe(c, anoAtual = new Date().getFullYear()) {

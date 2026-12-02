@@ -89,7 +89,7 @@ async function medirEm(navegador, url, tela, pastaCapturas, prefixo) {
         const longa = `${prefixo}-${tela}-pagina.png`;
         const altura = Math.min(medicoes.alturaPagina, 4000);
         if (await capturar({ path: path.join(pastaCapturas, longa), clip: { x: 0, y: 0, width: medicoes.larguraTela, height: altura }, fullPage: true })) capturas.push({ arquivo: longa, tela, tipo: 'pagina-ate-4000px' });
-        for (const alvo of new Set([...Object.values(ALVO_CAPTURA), 'form'])) {
+        for (const alvo of new Set([...Object.values(ALVO_CAPTURA), 'form', 'whatsapp'])) {
           const nome = `${prefixo}-${tela}-${alvo}.png`;
           if (await recortar(pagina, alvo, path.join(pastaCapturas, nome), medicoes.larguraTela).catch(() => false)) recortes[alvo] = nome;
         }
@@ -106,19 +106,26 @@ async function medirEm(navegador, url, tela, pastaCapturas, prefixo) {
         extras.ctasNoMenu = await pagina.evaluate(ctasNoMenu).catch(() => []);
       }
     }
-    // Sem e-mail na inicial: tenta a página de contato do mesmo site.
-    if (!medicoes.emails.length && medicoes.linksContato.length && tela === 'celular') {
+    // Sem e-mail ou sem WhatsApp na inicial: tenta a página de contato do mesmo site.
+    if ((!medicoes.emails.length || !medicoes.whatsapps.length) && medicoes.linksContato.length && tela === 'celular') {
       for (const link of medicoes.linksContato.slice(0, 2)) {
         try {
           await pagina.goto(link, { waitUntil: 'domcontentloaded', timeout: 20000 });
           await pagina.waitForTimeout(800);
           const extra = await pagina.evaluate(medirPagina);
-          if (extra.emails.length) {
+          if (!medicoes.emails.length && extra.emails.length) {
             medicoes.emails = extra.emails;
             medicoes.emailsOrigem = link;
-            break;
           }
-        } catch { /* contato não abriu: segue sem e-mail */ }
+          if (!medicoes.whatsapps.length && extra.whatsapps.length) {
+            medicoes.whatsapps = extra.whatsapps.map((w) => ({ ...w, onde: `${w.onde} da página de contato`, pagina: link }));
+            if (pastaCapturas) {
+              const nome = `${prefixo}-${tela}-whatsapp.png`;
+              if (await recortar(pagina, 'whatsapp', path.join(pastaCapturas, nome), extra.larguraTela).catch(() => false)) recortes.whatsapp = nome;
+            }
+          }
+          if (medicoes.emails.length && medicoes.whatsapps.length) break;
+        } catch { /* contato não abriu: segue sem */ }
       }
     }
     return { medicoes, capturas, recortes, extras };
@@ -136,20 +143,20 @@ async function medirEm(navegador, url, tela, pastaCapturas, prefixo) {
  * Analisa um site no PC (1366x768) e no celular (375x812), com capturas como prova.
  * Cada achado leva o recorte da captura que o mostra (`achado.captura`), para conferência humana.
  */
-export async function analisarSite(url, { navegador, pastaCapturas, prefixo = 'site', relogio = Date.now } = {}) {
+export async function analisarSite(url, { navegador, pastaCapturas, prefixo = 'site', relogio = Date.now, canal = 'email' } = {}) {
   const proprio = !navegador;
   const nav = navegador || (await abrirNavegador());
   try {
     const celular = await medirEm(nav, url, 'celular', pastaCapturas, prefixo);
     const pc = celular.medicoes.erro ? { medicoes: null, capturas: [] } : await medirEm(nav, url, 'pc', pastaCapturas, prefixo);
     const data = new Date(relogio()).toISOString();
-    const interpretacao = interpretar({ celular: celular.medicoes, pc: pc.medicoes, extras: celular.extras }, new Date(relogio()).getFullYear());
+    const interpretacao = interpretar({ celular: celular.medicoes, pc: pc.medicoes, extras: celular.extras, canal }, new Date(relogio()).getFullYear());
     const telaCel = celular.capturas.find((c) => c.tipo === 'primeira-tela')?.arquivo || null;
     for (const a of interpretacao.achados) {
       const alvo = a.codigo === 'cta-abaixo-da-dobra' && a.valor?.tipo === 'formulário' ? 'form' : ALVO_CAPTURA[a.codigo];
       a.captura = celular.recortes[alvo] || telaCel;
     }
-    return { data, url, medicoes: { celular: celular.medicoes, pc: pc.medicoes }, extras: celular.extras, capturas: [...celular.capturas, ...pc.capturas], ...interpretacao };
+    return { data, url, canal, medicoes: { celular: celular.medicoes, pc: pc.medicoes }, extras: celular.extras, recortes: celular.recortes, capturas: [...celular.capturas, ...pc.capturas], ...interpretacao };
   } finally {
     if (proprio) await nav.close();
   }

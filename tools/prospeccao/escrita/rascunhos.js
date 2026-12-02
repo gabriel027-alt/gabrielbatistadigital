@@ -52,6 +52,8 @@ export function pedirAoClaudeCode(ws, leadId, ator = 'usuario') {
 }
 
 export function normalizarResposta(resposta, config, brief) {
+  const canal = brief.canal || 'email';
+  if (resposta && canal === 'whatsapp' && resposta.assunto === undefined) resposta.assunto = '';
   if (!resposta || typeof resposta.assunto !== 'string' || !Array.isArray(resposta.frases)) throw new Error('resposta sem "assunto" e "frases"');
   const frases = resposta.frases.map((f, i) => {
     if (typeof f.texto !== 'string' || !f.texto.trim()) throw new Error(`frase ${i + 1} sem texto`);
@@ -62,9 +64,10 @@ export function normalizarResposta(resposta, config, brief) {
     const p = Math.max(...frases.map((f) => f.paragrafo)) + 1;
     const recusa = frases.filter((f) => f.tipo === 'recusa');
     const resto = frases.filter((f) => f.tipo !== 'recusa');
-    return { idioma: brief.lead.idioma, variante: brief.variante, escritor: resposta.escritor || 'claude-code', assunto: resposta.assunto.trim(), frases: [...resto, ...assinatura(config, p), ...recusa.map((f) => ({ ...f, paragrafo: p + 1 }))] };
+    const assin = canal === 'whatsapp' ? [{ paragrafo: p, tipo: 'assinatura', texto: config.remetente.nome }] : assinatura(config, p);
+    return { idioma: brief.lead.idioma, variante: brief.variante, canal, escritor: resposta.escritor || 'claude-code', assunto: resposta.assunto.trim(), frases: [...resto, ...assin, ...recusa.map((f) => ({ ...f, paragrafo: p + 1 }))] };
   }
-  return { idioma: brief.lead.idioma, variante: brief.variante, escritor: resposta.escritor || 'claude-code', assunto: resposta.assunto.trim(), frases };
+  return { idioma: brief.lead.idioma, variante: brief.variante, canal, escritor: resposta.escritor || 'claude-code', assunto: resposta.assunto.trim(), frases };
 }
 
 export function importarDoClaudeCode(ws, leadId, ator = 'usuario') {

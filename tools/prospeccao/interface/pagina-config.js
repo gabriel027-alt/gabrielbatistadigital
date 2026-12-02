@@ -1,11 +1,12 @@
 import { html, cru, dataHora } from './html.js';
 import { pagina, selo, campoCsrf } from './layout.js';
-import { PAISES } from '../regras/paises.js';
+import { PAISES, regraDoCanal } from '../regras/paises.js';
 import { LIMITE_MAXIMO } from '../regras/limite.js';
 import { Supressao } from '../regras/supressao.js';
 import { apiLigada, MODELO_API } from '../escrita/escritor-api.js';
 import { pastaDados } from '../nucleo/caminhos.js';
 import { configRodada, rotacaoParaTexto, CANAIS } from '../rodada/rodada.js';
+import { LIMITE_WHATSAPP_MAXIMO, LIMITE_WHATSAPP_PADRAO, formatarBR } from '../regras/whatsapp.js';
 
 export function paginaConfiguracoes(ctx, { erro = null } = {}) {
   const { ws } = ctx;
@@ -35,6 +36,11 @@ ${erro ? html`<div class="alerta grave" role="alert">${erro}</div>` : ''}
     <p class="ajuda">Só país com regra conferida pode ser liberado. Liberar um país novo religa o modo de ensaio.</p>
     ${Object.entries(PAISES).map(([c, p]) => html`<label class="escolha"><input type="checkbox" name="paises" value="${c}" ${r.paisesLiberados.includes(c) ? cru('checked') : ''} ${p.conferido ? '' : cru('disabled')}> ${p.nome} · ${p.lei} ${p.conferido ? selo('ok', 'conferido') : selo('bloqueado', 'não conferido')}</label>`)}
   </fieldset>
+  <fieldset><legend>WhatsApp</legend>
+    <div class="campo"><label for="limite-w">Limite diário de primeiros contatos pelo WhatsApp</label><input id="limite-w" name="limiteDiarioWhatsapp" type="number" min="0" max="${LIMITE_WHATSAPP_MAXIMO}" value="${r.limiteDiarioWhatsapp ?? LIMITE_WHATSAPP_PADRAO}"><p class="ajuda">Separado do e-mail. Comece com 5 e suba aos poucos: chip novo mandando muito para desconhecidos é banido. Teto: ${LIMITE_WHATSAPP_MAXIMO}.</p></div>
+    <p class="ajuda">Países liberados para WhatsApp (regra própria por canal):</p>
+    ${Object.entries(PAISES).map(([c]) => { const rg = regraDoCanal(c, 'whatsapp'); return html`<label class="escolha"><input type="checkbox" name="paisesWhatsapp" value="${c}" ${(r.paisesLiberadosWhatsapp || []).includes(c) ? cru('checked') : ''} ${rg.conferido ? '' : cru('disabled')}> ${rg.nome} · ${rg.lei} ${rg.conferido ? selo('ok', 'conferido') : selo('bloqueado', 'não conferido')}</label>`; })}
+  </fieldset>
   <button class="botao primario" type="submit">Salvar regras</button>
 </form></section>
 
@@ -48,10 +54,11 @@ ${erro ? html`<div class="alerta grave" role="alert">${erro}</div>` : ''}
   <button class="botao primario" type="submit">Salvar rotação</button>
 </form></section>
 
-<section class="cartao" id="assinatura" aria-labelledby="t-ass"><h2 id="t-ass">Assinatura e endereço</h2>
+<section class="cartao" id="assinatura" aria-labelledby="t-ass"><h2 id="t-ass">Remetente, endereço e WhatsApp</h2>
 <p class="suave">Guardados cifrados com a proteção do Windows (DPAPI), só nesta conta deste computador. Nunca vão para o Git nem para a IA; entram no texto só na hora de copiar para o Gmail.</p>
 <form method="post" action="/configuracoes/privado">${campoCsrf(ctx.sessao)}
   <div class="campo"><label for="email-rem">E-mail do remetente</label><input id="email-rem" name="emailRemetente" type="text" autocomplete="off" value="${privado.emailRemetente || ''}"></div>
+  <div class="campo"><label for="numero-w">Número de prospecção (WhatsApp Business)</label><input id="numero-w" name="numeroProspeccao" type="text" inputmode="tel" autocomplete="off" placeholder="+55 DDD 9XXXX-XXXX" value="${privado.numeroProspeccao ? formatarBR(privado.numeroProspeccao) : ''}"><p class="ajuda">O chip separado, nunca o número principal do site. Digite exatamente o número que o WhatsApp Business mostra (Configurações → Perfil), com o 9. Fica cifrado aqui, fora do Git.</p></div>
   <div class="campo"><label for="endereco">Endereço postal físico válido (exigido nos EUA)</label><textarea id="endereco" name="enderecoPostal" rows="3">${privado.enderecoPostal || ''}</textarea><p class="ajuda">Pode ser caixa postal. Uma linha só fica melhor na assinatura.</p></div>
   <button class="botao primario" type="submit">Salvar</button>
 </form></section>

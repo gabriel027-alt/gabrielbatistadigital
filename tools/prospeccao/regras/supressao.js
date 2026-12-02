@@ -40,10 +40,19 @@ export class Supressao {
     return por ? { suprimido: true, por } : { suprimido: false };
   }
 
-  /** Lead suprimido se qualquer e-mail dele estiver na lista, ou se o domínio do site estiver. */
+  /** Telefone (WhatsApp) guardado como "tel:55DDNNNNNNNNN". */
+  static valorTelefone(numero) {
+    return `tel:${String(numero || '').replace(/\D/g, '')}`;
+  }
+
+  /** Lead suprimido se qualquer e-mail ou o WhatsApp dele estiver na lista, ou se o domínio do site estiver. */
   conferirLead(lead) {
     for (const email of lead.emails || []) {
       const r = this.conferir(email);
+      if (r.suprimido) return r;
+    }
+    if (lead.whatsapp?.numero) {
+      const r = this.conferir(Supressao.valorTelefone(lead.whatsapp.numero));
       if (r.suprimido) return r;
     }
     if (lead.dominio) {

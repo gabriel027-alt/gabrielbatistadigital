@@ -36,6 +36,16 @@ Requisitos: Node 22+, `npm install` já feito na raiz (usa `playwright-core` e `
 
 **Modo de ensaio** vem ligado: aprovar só registra o que faria. Desligue em Configurações quando quiser usar de verdade. Liberar um país novo religa o ensaio. **Pausar tudo** fica sempre no topo.
 
+## WhatsApp (Brasil)
+
+1. Em **Configurações**, preencha **Número de prospecção (WhatsApp Business)**: o chip separado, exatamente como o WhatsApp Business mostra, com o 9. A ferramenta recusa número com 8 dígitos depois do DDD (o gerenciador do chip às vezes mostra assim) e recusa o número principal do site. Ele fica cifrado, fora do Git.
+2. Ainda em Configurações, marque **Brasil** em "Países liberados para WhatsApp" (regra da LGPD registrada) e confira o limite próprio: **5 por dia** no começo, separado do e-mail. Liberar um país religa o modo de ensaio.
+3. Em **Buscar**, escolha o canal **WhatsApp** (ou ponha `whatsapp` como canal numa linha da rotação). Só entra lead com WhatsApp **público** no site (link wa.me ou número ao lado da palavra "WhatsApp"), e a ferramenta guarda onde achou, com recorte. Confira esse recorte com "Conferi na captura".
+4. A mensagem sai em pt-BR, curta, citando o achado real, com seu nome e a linha de recusa.
+5. Aprovar não envia: mostra o link **wa.me** com o texto pronto. Abra no **WhatsApp Business do chip** (nunca no número principal), confira e toque em enviar. Depois, **Já enviei**.
+
+Nada de automação do WhatsApp Web, bibliotecas não oficiais ou mensagem fria pela API oficial: isso bane o número. Quem responder "não" vai para a lista de recusa pelo número e nunca mais recebe nada.
+
 ## O que a ferramenta garante (regra imposta + teste)
 
 | Regra | Teste |
@@ -59,6 +69,8 @@ Requisitos: Node 22+, `npm install` já feito na raiz (usa `playwright-core` e `
 | Cópia cifrada restaura igual; frase errada e adulteração falham | `seguranca.test.js` |
 | Registro só de acréscimo (cadeia de hash) | `seguranca.test.js` |
 | Contraste AA (axe) nas telas principais, tema claro e escuro | `axe.test.js` |
+| WhatsApp: número principal nunca prospecta; chip validado (9 dígitos); limite próprio de 5/dia; só país com regra do canal (Brasil, LGPD); número do lead com prova de onde foi achado; "envio" é só o link wa.me; "não" suprime o número | `whatsapp.test.js` |
+| Celular brasileiro escrito no código é bloqueado antes do commit | `whatsapp.test.js`, `seguranca.test.js` |
 
 Rodar tudo (cerca de 1 a 2 minutos, abre o Chrome sem janela):
 

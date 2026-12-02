@@ -92,3 +92,18 @@ Nada é enviado sem que isso esteja dito na tela.
 - Prospecção na União Europeia (regras a conferir).
 - Domínio próprio de envio (só a documentação, sem mexer em DNS).
 - Venda para clínicas (só depois de a ferramenta funcionar no uso do próprio usuário).
+
+## 8. Canal WhatsApp (Brasil), 02/12/2026
+
+Pedido do usuário depois de ativar o chip de prospecção (Claro pré-pago, SIM 2). Construído em `tools/prospeccao/` (detalhes em `ARQUITETURA.md` e no README).
+
+| Regra | Como é imposta |
+| --- | --- |
+| Nunca envia sozinho | "Enviar" é um link `wa.me` que o usuário abre e envia à mão; sem automação do WhatsApp Web, sem bibliotecas não oficiais, sem mensagem fria pela API oficial |
+| Número principal nunca prospecta | o número do site e da conversão do Google Ads é recusado como chip, em Configurações e na lista de verificação |
+| Chip certo | celular brasileiro com 9 dígitos; com 8 dígitos a ferramenta pede o número exato que o WhatsApp Business mostra |
+| Número do lead só público e com prova | link wa.me ou número ao lado de "WhatsApp" no site; onde foi achado fica guardado, com recorte, e precisa de "Conferi na captura" |
+| País com regra própria do canal | Brasil conferido sob a LGPD (número comercial público, fonte registrada, identificação pelo nome, linha de recusa); União Europeia a conferir |
+| Limite separado | 5 por dia no começo, teto 20, independente do e-mail |
+| Recusa permanente | "não" ou spam põe o número na lista de recusa; ele nunca mais recebe nada |
+| Fora do repositório | o número do chip fica cifrado na pasta de dados; a verificação antes do commit bloqueia celular brasileiro no código |

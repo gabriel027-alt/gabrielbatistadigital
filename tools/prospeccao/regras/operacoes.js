@@ -2,6 +2,7 @@ import { Supressao } from './supressao.js';
 import { comTrava } from '../nucleo/armazenamento.js';
 import { filtrarLiberaveis } from './paises.js';
 import { LIMITE_MAXIMO } from './limite.js';
+import { LIMITE_WHATSAPP_MAXIMO } from './whatsapp.js';
 
 export const RESULTADOS = {
   yes: 'Respondeu "yes"',
@@ -66,6 +67,7 @@ export function registrarResultado(ws, leadId, tipo, nota = '', ator = 'usuario'
   if (tipo === 'no' || tipo === 'spam') {
     const s = new Supressao(ws.pasta, ws.relogio);
     for (const email of lead.emails || []) s.adicionar(email, `respondeu ${tipo}`, ator);
+    if (lead.whatsapp?.numero) s.adicionar(Supressao.valorTelefone(lead.whatsapp.numero), `respondeu ${tipo} (WhatsApp)`, ator);
     if (lead.dominio) s.adicionar(`@${lead.dominio}`, `respondeu ${tipo} (domínio do site)`, ator);
     ws.registro.anotar({ acao: 'suprimido', regra: 'quem-disse-no-nunca-mais', ator: 'sistema', alvo: leadId });
   }
@@ -111,6 +113,16 @@ function salvarRegrasSemTrava(ws, mudancas, ator) {
     // Regra nova volta ao modo de ensaio: primeiro mostra o que faria.
     if (novos.some((p) => !antes.paisesLiberados.includes(p))) c.regras.ensaio = true;
     c.regras.paisesLiberados = novos;
+  }
+  if (mudancas.limiteDiarioWhatsapp !== undefined) {
+    const n = Math.floor(Number(mudancas.limiteDiarioWhatsapp));
+    if (!Number.isFinite(n) || n < 0 || n > LIMITE_WHATSAPP_MAXIMO) throw new Error(`Limite diário do WhatsApp precisa ficar entre 0 e ${LIMITE_WHATSAPP_MAXIMO}. Comece com 5 e suba aos poucos.`);
+    c.regras.limiteDiarioWhatsapp = n;
+  }
+  if (mudancas.paisesLiberadosWhatsapp) {
+    const novos = filtrarLiberaveis(mudancas.paisesLiberadosWhatsapp, 'whatsapp');
+    if (novos.some((p) => !(antes.paisesLiberadosWhatsapp || []).includes(p))) c.regras.ensaio = true;
+    c.regras.paisesLiberadosWhatsapp = novos;
   }
   for (const campo of ['janelaEnvio', 'horarioSilencio']) {
     if (mudancas[campo]) {

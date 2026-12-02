@@ -7,6 +7,7 @@ import { RESULTADOS } from '../regras/operacoes.js';
 import { linkTransparenciaAds } from '../busca/fontes.js';
 import { MARCADORES, montarCorpo, TIPOS_FRASE } from '../qualidade/texto.js';
 import { apiLigada } from '../escrita/escritor-api.js';
+import { linkWaMe, formatarBR, validarNumeroProspeccao } from '../regras/whatsapp.js';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -71,7 +72,7 @@ function editorVisual(rascunho, qualidade, provas, privado, config) {
     paragrafos[p].partes.push(corpo);
   });
   return html`<div class="email">
-    <div class="assunto"><span class="suave">Assunto:</span> ${rascunho.assunto}</div>
+    ${rascunho.canal === 'whatsapp' ? html`<div class="assunto"><span class="suave">Mensagem de WhatsApp</span> (sem assunto)</div>` : html`<div class="assunto"><span class="suave">Assunto:</span> ${rascunho.assunto}</div>`}
     ${paragrafos.filter(Boolean).map((p) => html`<p>${p.partes.map((x, k) => html`${k ? (p.tipo === 'assinatura' || p.tipo === 'despedida' ? cru('<br>') : ' ') : ''}${x}`)}</p>`)}
   </div>
   <p class="legenda"><span class="frase com-prova">sublinhado</span> = tem prova (passe o mouse ou foque) <span class="frase sem-prova">riscado</span> = sem prova, não sai</p>`;
@@ -139,6 +140,23 @@ export function paginaLead(ctx, leadId, { editar = false, instrucao = null, erro
   })();
 
   const secaoEnvio = filaItem && filaItem.estado === 'agendado' ? (() => {
+    if ((filaItem.canal || rascunhoAtivo.canal) === 'whatsapp') {
+      // WhatsApp: só um link que você abre e envia à mão, do chip de prospecção. Nada sai sozinho.
+      const texto = montarCorpo(rascunhoAtivo.frases);
+      const numero = lead.whatsapp?.numero || '';
+      const chip = privado.numeroProspeccao ? validarNumeroProspeccao(privado.numeroProspeccao) : null;
+      const link = linkWaMe(numero, texto);
+      return html`<section class="cartao secao" id="enviar" aria-labelledby="t-enviar"><h2 id="t-enviar">Enviar pelo WhatsApp (você envia)</h2>
+      <div class="alerta grave" role="note"><strong>Use o WhatsApp Business do chip de prospecção${chip?.ok ? html` (final ${chip.numero.slice(-4)})` : ''}.</strong> Nunca o número principal. O link abre a conversa com o texto pronto; você confere e toca em enviar.</div>
+      <p>Horário sugerido: <strong>${formatarHora(Date.parse(filaItem.agendadoPara), filaItem.fusoDestino)}</strong> (horário comercial de lá) · <span class="contagem" data-ate="${filaItem.agendadoPara}"></span></p>
+      <div class="campo"><label for="env-numero">Para (WhatsApp público da empresa)</label><input id="env-numero" type="text" readonly value="${formatarBR(numero)}"> <button class="botao pequeno" type="button" data-copiar="env-numero">Copiar</button></div>
+      <div class="campo"><label for="env-corpo">Mensagem</label><textarea id="env-corpo" readonly rows="10">${texto}</textarea> <button class="botao pequeno" type="button" data-copiar="env-corpo">Copiar mensagem</button></div>
+      <p><a class="botao primario" href="${link}" target="_blank" rel="noopener noreferrer">Abrir no WhatsApp</a> <input id="env-link" type="text" readonly value="${link}" aria-label="Link wa.me para abrir no celular"> <button class="botao pequeno" type="button" data-copiar="env-link">Copiar link</button></p>
+      <p class="ajuda">No computador, o link abre o WhatsApp que estiver conectado: confira que é o do chip. No celular, mande o link para você e abra no WhatsApp Business do chip.</p>
+      <form method="post" action="/fila/${filaItem.id}/enviado" class="inline" data-confirmar="Confirma que você enviou esta mensagem pelo WhatsApp do chip de prospecção?">${campoCsrf(ctx.sessao)}<button class="botao primario" type="submit">Já enviei</button></form>
+      <form method="post" action="/fila/${filaItem.id}/cancelar" class="inline">${campoCsrf(ctx.sessao)}<button class="botao perigo" type="submit">Cancelar</button></form>
+    </section>`;
+    }
     const subs = substituicoes(privado, false);
     const corpoFinal = montarCorpo(rascunhoAtivo.frases, subs);
     // Um destinatário só: o do domínio do site, senão o que lembra o nome do site, senão o primeiro.
@@ -169,7 +187,7 @@ export function paginaLead(ctx, leadId, { editar = false, instrucao = null, erro
   const corpo = html`
 <div class="cabeca"><div><p class="suave"><a href="/buscar">Buscar</a> / lead</p><h1>${lead.empresa}</h1>
 <p>${seloLead(lead)} <span class="num">Nota ${lead.nota ?? '–'}</span> · ${lead.cidade}${lead.regiao ? `, ${lead.regiao}` : ''} · ${lead.pais} · ${lead.idioma} · <a href="${lead.site}" target="_blank" rel="noopener noreferrer">${lead.dominio}</a></p>
-<p class="suave">Contato público: ${(lead.emails || []).join(', ') || 'nenhum'} · fonte: ${lead.fonte}</p></div></div>
+<p class="suave">Canal: ${lead.canal === 'whatsapp' ? 'WhatsApp' : 'e-mail'} · contato público: ${lead.canal === 'whatsapp' ? (lead.whatsapp ? `WhatsApp ${formatarBR(lead.whatsapp.numero)} (${lead.whatsapp.origem === 'link' ? 'link' : 'texto'} no ${lead.whatsapp.onde})` : 'nenhum WhatsApp') : ((lead.emails || []).join(', ') || 'nenhum')} · fonte: ${lead.fonte}</p></div></div>
 <form method="post" action="/lead/${lead.id}/nome" class="cartao linha-form">${campoCsrf(ctx.sessao)}
   <div class="campo"><label for="nome-empresa">Nome da empresa</label><input id="nome-empresa" name="empresa" type="text" value="${lead.empresa}">
   <p class="ajuda">Fonte: ${lead.empresaFonte || 'não registrada'}${lead.empresaConferida ? ' · conferido por você' : ` · confiança ${lead.empresaConfianca || '—'}. Confira no logo ou no rodapé do site.`}</p></div>
