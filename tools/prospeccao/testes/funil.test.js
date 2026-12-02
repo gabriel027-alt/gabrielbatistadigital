@@ -69,6 +69,53 @@ test('funil: colunas, dias na etapa, conversão e filtros', () => {
   assert.ok(ib);
 });
 
+test('funil: indicador de rolagem só aparece quando o quadro transborda', async (t) => {
+  const { abrirNavegador } = await import('../analise/analisar.js');
+  const ws = criarWsTeste({ relogio: Date.now });
+  criarRascunhoPronto(ws, 0, { email: 'a@a.test' });
+  const app = criarServidor({ ws, porta: 0 });
+  const { url } = await app.iniciar();
+  const nav = await abrirNavegador();
+  t.after(async () => { await nav.close(); await app.parar(); });
+  const abrir = async (opcoes) => {
+    const ctx = await nav.newContext(opcoes);
+    const p = await ctx.newPage();
+    await p.goto(`${url}pin/criar`);
+    if (await p.locator('#pin2').count()) { await p.fill('#pin', '482913'); await p.fill('#pin2', '482913'); } else { await p.goto(`${url}entrar`); await p.fill('#pin', '482913'); }
+    await p.click('button[type=submit]');
+    await p.waitForURL(url);
+    await p.goto(`${url}funil`);
+    return { ctx, p };
+  };
+  const estado = (p) => p.evaluate(() => {
+    const e = document.querySelector('[data-quadro]');
+    return { transborda: e.dataset.transborda, oculto: e.querySelector('[data-quadro-controles]').hidden, esquerda: e.classList.contains('tem-esquerda'), direita: e.classList.contains('tem-direita'), status: e.querySelector('[data-quadro-status]').textContent };
+  });
+
+  const pc = await abrir({ viewport: { width: 1440, height: 900 } });
+  let s = await estado(pc.p);
+  assert.equal(s.transborda, 'sim');
+  assert.equal(s.oculto, false);
+  assert.deepEqual([s.esquerda, s.direita], [false, true]);
+  const [, visiveis, total] = s.status.match(/^(\d+) de (\d+) colunas visíveis/) || [];
+  assert.equal(Number(total), 9);
+  assert.ok(Number(visiveis) >= 5, `cabem ${visiveis} colunas a 1440 px`);
+  await pc.p.getByRole('button', { name: 'Ver mais colunas à direita' }).click();
+  await pc.p.waitForFunction(() => document.querySelector('.quadro').scrollLeft > 0);
+  await pc.p.waitForTimeout(400);
+  s = await estado(pc.p);
+  assert.equal(s.esquerda, true);
+  assert.match(s.status, /\(2 a /);
+  await pc.ctx.close();
+
+  const cel = await abrir({ viewport: { width: 375, height: 812 }, isMobile: true });
+  s = await estado(cel.p);
+  assert.equal(s.transborda, 'nao');
+  assert.equal(s.oculto, true, 'no celular as colunas são seções; sem indicador');
+  assert.deepEqual([s.esquerda, s.direita], [false, false]);
+  await cel.ctx.close();
+});
+
 test('funil: tela abre, sem arrastar; aprovar pelo cartão passa pela mesma conferência e volta ao funil', async (t) => {
   const ws = criarWsTeste();
   configurarAssinatura(ws);

@@ -44,12 +44,19 @@ export function paginaFunil(ctx, filtros = {}) {
   <ul class="contagem-etapas">${ativas.map((e) => html`<li><span class="num grande-p">${colunas[e.id].length}</span> ${e.rotulo}</li>`)}</ul>
   <p class="conversao">Enviados <span class="num">${conversao.enviados}</span> → responderam <span class="num">${conversao.responderam}</span> (${pct(conversao.responderam, conversao.enviados)}) → "yes" <span class="num">${conversao.sim}</span> (${pct(conversao.sim, conversao.enviados)})</p>
 </section>
-<div class="quadro">
+<div class="quadro-envolto" data-quadro>
+<div class="quadro-controles" data-quadro-controles hidden>
+  <button class="botao pequeno" type="button" data-quadro-ir="-1" aria-label="Ver mais colunas à esquerda" aria-controls="quadro">← <span>Ver mais colunas</span></button>
+  <p class="suave" aria-live="polite" data-quadro-status></p>
+  <button class="botao pequeno" type="button" data-quadro-ir="1" aria-label="Ver mais colunas à direita" aria-controls="quadro"><span>Ver mais colunas</span> →</button>
+</div>
+<div class="quadro" id="quadro" tabindex="0" role="region" aria-label="Colunas do funil">
   ${ETAPAS.map((e) => (e.emBreve
     ? html`<details class="coluna em-breve"><summary><span class="nome-coluna">${e.rotulo}</span> <span class="selo neutro" data-icone="·">em breve</span></summary><p class="suave">Aparece quando o fechamento (proposta, contrato e pagamento) existir.</p></details>`
     : html`<details class="coluna" open><summary><span class="nome-coluna">${e.rotulo}</span> <span class="num contador">${colunas[e.id].length}</span></summary>
       ${colunas[e.id].length ? html`<ul class="cartoes">${colunas[e.id].map((c) => cartao(c, ctx))}</ul>` : html`<p class="suave vazio-coluna">Nada aqui.</p>`}
     </details>`))}
+</div>
 </div>`;
-  return pagina({ ...ctx, titulo: 'Funil', atual: 'funil', corpo });
+  return pagina({ ...ctx, titulo: 'Funil', atual: 'funil', corpo, largo: true });
 }

@@ -50,6 +50,39 @@
     });
   });
 
+  // Funil: indicador de rolagem lateral (só aparece quando o quadro não cabe na tela).
+  document.querySelectorAll('[data-quadro]').forEach((envolto) => {
+    const quadro = envolto.querySelector('.quadro');
+    const controles = envolto.querySelector('[data-quadro-controles]');
+    const status = envolto.querySelector('[data-quadro-status]');
+    const [voltar, avancar] = envolto.querySelectorAll('[data-quadro-ir]');
+    const colunas = [...quadro.querySelectorAll(':scope > .coluna')];
+    const atualizar = () => {
+      const transborda = quadro.scrollWidth > quadro.clientWidth + 1;
+      controles.hidden = !transborda;
+      const esquerda = transborda && quadro.scrollLeft > 2;
+      const direita = transborda && quadro.scrollLeft + quadro.clientWidth < quadro.scrollWidth - 2;
+      envolto.classList.toggle('tem-esquerda', esquerda);
+      envolto.classList.toggle('tem-direita', direita);
+      voltar.disabled = !esquerda;
+      avancar.disabled = !direita;
+      const caixa = quadro.getBoundingClientRect();
+      const visiveis = colunas.filter((c) => { const r = c.getBoundingClientRect(); return r.left >= caixa.left - 2 && r.right <= caixa.right + 2; });
+      const primeira = colunas.indexOf(visiveis[0]) + 1;
+      status.textContent = transborda && visiveis.length
+        ? `${visiveis.length} de ${colunas.length} colunas visíveis (${primeira} a ${primeira + visiveis.length - 1})`
+        : '';
+      envolto.dataset.transborda = transborda ? 'sim' : 'nao';
+    };
+    const passo = () => (colunas[0]?.getBoundingClientRect().width || 240) + 12;
+    voltar.addEventListener('click', () => { quadro.scrollLeft -= passo(); });
+    avancar.addEventListener('click', () => { quadro.scrollLeft += passo(); });
+    quadro.addEventListener('scroll', () => window.requestAnimationFrame(atualizar), { passive: true });
+    window.addEventListener('resize', atualizar);
+    colunas.forEach((c) => c.addEventListener('toggle', atualizar));
+    atualizar();
+  });
+
   // Progresso da busca/análise.
   const painel = document.querySelector('[data-job]');
   if (painel) {

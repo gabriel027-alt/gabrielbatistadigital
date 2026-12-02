@@ -47,7 +47,7 @@ export function campoCsrf(sessao) {
 /**
  * @param {{ws:any, sessao:any, tema:string, titulo:string, atual:string, corpo:any, barra?:any, aviso?:string}} p
  */
-export function pagina({ ws, sessao, tema, titulo, atual, corpo, barra = null, aviso = null }) {
+export function pagina({ ws, sessao, tema, titulo, atual, corpo, barra = null, aviso = null, largo = false }) {
   const config = ws.config();
   const lim = situacaoLimite(ws);
   const pausado = config.regras.pausado;
@@ -80,7 +80,7 @@ export function pagina({ ws, sessao, tema, titulo, atual, corpo, barra = null, a
 </header>
 ${config.regras.ensaio ? html`<div class="faixa ensaio" role="status">${selo('automatico', 'Modo de ensaio')} A ferramenta mostra o que faria e registra, sem agendar nada. Desligue em Configurações quando quiser usar de verdade.</div>` : ''}
 ${pausado ? html`<div class="faixa pausa" role="alert">${selo('so-voce', 'Pausado')} ${config.regras.pausaMotivo || 'Pausado por você.'} Aprovações e lembretes estão parados.</div>` : ''}
-<main id="conteudo" tabindex="-1">
+<main id="conteudo" tabindex="-1" ${largo ? cru('class="largo"') : ''}>
 ${aviso ? html`<div class="alerta info" role="status">${aviso}</div>` : ''}
 ${corpo}
 </main>
