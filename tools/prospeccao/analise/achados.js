@@ -53,6 +53,10 @@ export function interpretar(m, anoAtual = new Date().getFullYear()) {
   const achados = [];
   const add = (codigo, rotulo, valor) => achados.push({ codigo, severidade: SEVERIDADE[codigo], rotulo, valor });
 
+  // 401/403/429/503: o site respondeu, mas bloqueou a visita automática. Não é "fora do ar".
+  if (c?.erro && /HTTP (401|403|429|503)\b/.test(c.erro)) {
+    return { achados, sinais: {}, veredito: { abordar: false, motivo: `o site bloqueou a visita automática (${c.erro}): conferir à mão` } };
+  }
   if (!c || c.erro) {
     // Fora do ar é dor alta, mas sem a página não há contato público para uma abordagem honesta.
     if (c?.erro) add('site-fora-do-ar', `O site não abriu (${c.erro})`, { erro: c.erro });

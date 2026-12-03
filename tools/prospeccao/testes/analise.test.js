@@ -57,6 +57,10 @@ test('análise (regras): sem e-mail, franquia, site fora do ar e página vazia f
   assert.match(interpretar({ celular: { ...problema, emails: [] } }).veredito.motivo, /sem e-mail/);
   assert.match(interpretar({ celular: { ...problema, franquia: 'independently owned and operated' } }).veredito.motivo, /franquia/);
   assert.match(interpretar({ celular: { erro: 'HTTP 500' } }).veredito.motivo, /não abriu/);
+  // 403 é bloqueio de robô (visto ao vivo em 02/12), não site fora do ar.
+  const bloqueio = interpretar({ celular: { erro: 'HTTP 403' } });
+  assert.deepEqual(codigos(bloqueio), []);
+  assert.match(bloqueio.veredito.motivo, /bloqueou a visita automática/);
   assert.match(interpretar({ celular: { ...problema, caracteres: 50 } }).veredito.motivo, /vazia/);
   assert.equal(interpretar({ celular: problema }).veredito.abordar, true);
 });
@@ -103,6 +107,8 @@ test('busca: link na bio vira lead próprio (chave com o perfil); diretórios do
   assert.equal(plataformaSemSite('https://clinica.test/'), null);
   const { DIRETORIOS } = await import('../busca/fontes.js');
   assert.ok(DIRETORIOS.test('doctoralia.com.br') && DIRETORIOS.test('boaconsulta.com'));
+  // Vazaram nas amostras ao vivo de 02/12.
+  for (const d of ['acheioprofissional.com.br', 'guiatelefone.com', 'dentistas.net.br', 'dentistsranked.com', 'montesclaros.net.br']) assert.ok(DIRETORIOS.test(d), d);
 });
 
 test('análise (regras): anos no mercado a partir do texto', () => {
