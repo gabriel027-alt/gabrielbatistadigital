@@ -6,7 +6,7 @@
  */
 const AGENTE = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
 
-export const DIRETORIOS = /(^|\.)(yelp|angi|angieslist|thumbtack|homeadvisor|facebook|instagram|tiktok|youtube|linkedin|twitter|x|expertise|bbb|nextdoor|yellowpages|google|mapquest|houzz|porch|care|indeed|glassdoor|reddit|wikipedia|bing|duckduckgo|tripadvisor|groupon|manta|chamberofcommerce|birdeye|threebestrated|bark|homeguide|networx|apple|amazon|craigslist|patch|wral|newsobserver|zillow|realtor|doctoralia|boaconsulta|guiamais|telelistas|apontador|kekanto|reclameaqui|olx|mercadolivre|jusbrasil|ifood|solutudo|cylex|encontrasp|encontrabh|acheioprofissional|guiatelefone|dentistas|dentmap|dentistsranked|montesclaros)\.[a-z.]+$/i;
+export const DIRETORIOS = /(^|\.)(yelp|angi|angieslist|thumbtack|homeadvisor|facebook|instagram|tiktok|youtube|linkedin|twitter|x|expertise|bbb|nextdoor|yellowpages|google|mapquest|houzz|porch|care|indeed|glassdoor|reddit|wikipedia|bing|duckduckgo|tripadvisor|groupon|manta|chamberofcommerce|birdeye|threebestrated|bark|homeguide|networx|apple|amazon|craigslist|patch|wral|newsobserver|zillow|realtor|doctoralia|boaconsulta|guiamais|telelistas|apontador|kekanto|reclameaqui|olx|mercadolivre|jusbrasil|ifood|solutudo|cylex|encontrasp|encontrabh|acheioprofissional|guiatelefone|dentistas|dentmap|dentistsranked|montesclaros|clinicasesteticas|acharesteticas|guiademassagem|eguias|encontrabrasil|guiapinzon|guiadebh|bhaz)\.[a-z.]+$/i;
 
 /** Chave do lead: o domínio; para link na bio e WhatsApp, o domínio mais o primeiro trecho do caminho. */
 export function chaveDoEndereco(url) {
@@ -31,10 +31,99 @@ export function dominioDe(url) {
   }
 }
 
-async function baixar(url, buscar = fetch) {
-  const r = await buscar(url, { headers: { 'User-Agent': AGENTE, 'Accept-Language': 'en-US,en;q=0.8' }, redirect: 'follow', signal: AbortSignal.timeout(20000) });
+async function baixar(url, buscar = fetch, idioma = 'en-US,en;q=0.8') {
+  const r = await buscar(url, { headers: { 'User-Agent': AGENTE, 'Accept-Language': idioma }, redirect: 'follow', signal: AbortSignal.timeout(20000) });
   if (!r.ok) throw new Error(`${new URL(url).hostname}: HTTP ${r.status}`);
   return r.text();
+}
+
+/** Região e idioma do DuckDuckGo por país (parâmetro `kl`). */
+export const REGIAO_DDG = { BR: { kl: 'br-pt', idioma: 'pt-BR,pt;q=0.9' }, PT: { kl: 'pt-pt', idioma: 'pt-PT,pt;q=0.9' }, ES: { kl: 'es-es', idioma: 'es-ES,es;q=0.9' }, MX: { kl: 'mx-es', idioma: 'es-MX,es;q=0.9' }, US: { kl: 'us-en', idioma: 'en-US,en;q=0.8' } };
+
+/** Consultas por país: no Brasil, o nicho com a cidade e o estado, e uma variação "em <cidade>". */
+export function consultasDe({ nicho, cidade, regiao, pais }) {
+  const principal = `${nicho} ${cidade} ${regiao || ''}`.trim();
+  if (pais === 'BR' || pais === 'PT') return [principal, `${nicho} em ${cidade}`];
+  return [principal];
+}
+
+/** Diretórios e listas que citam clínicas: a página vira fonte dos sites (e WhatsApp) das empresas listadas. */
+export const DIRETORIOS_LISTA = /(^|\.)(doctoralia|boaconsulta|guiamais|telelistas|apontador|solutudo|cylex|acheioprofissional|guiatelefone|dentistas|clinicasesteticas|acharesteticas|guiademassagem|encontrabh|encontrasp|eguias|encontrabrasil|guiapinzon)\.[a-z.]+$/i;
+export function pareceLista({ titulo = '', dominio = '' }) {
+  return DIRETORIOS_LISTA.test(dominio) || /^\s*\d+\s+(cl[ií]nicas|dentistas|consult[óo]rios|psic[óo]logos|est[ée]ticas)|\b(melhores|lista de|guia de)\b.*\b(cl[ií]nicas|dentistas|psic[óo]logos)/i.test(titulo);
+}
+
+/** Links de sites próprios (e wa.me / link na bio) numa página de diretório. Redes sociais e outros diretórios ficam de fora. */
+export function lerDiretorio(html, base) {
+  const hostBase = dominioDe(base);
+  const vistos = new Set();
+  const saida = [];
+  for (const m of html.matchAll(/<a[^>]+href="(https?:\/\/[^"#]+)[^"]*"[^>]*>([\s\S]{0,200}?)<\/a>/g)) {
+    let url = decodificar(m[1]);
+    // api.whatsapp.com/send?phone=X vira wa.me/X (cada número é um lead).
+    const tel = /(?:api|web)\.whatsapp\.com\/send\?(?:[^"]*&)?phone=(\d{10,13})/.exec(url);
+    if (tel) url = `https://wa.me/${tel[1]}`;
+    const chave = chaveDoEndereco(url);
+    const dom = dominioDe(url);
+    if (!chave || !dom || dom === hostBase || dom.endsWith(`.${hostBase}`) || DIRETORIOS.test(dom) || DIRETORIOS_LISTA.test(dom)) continue;
+    if (/(^|\.)(google|gstatic|googleapis|facebook|instagram|youtube|twitter|x|tiktok|linkedin|pinterest|apple|microsoft|cloudflare|wordpress|wix|w3|schema|creativecommons|jsdelivr|unpkg)\.[a-z.]+$/i.test(dom)) continue;
+    if (vistos.has(chave)) continue;
+    vistos.add(chave);
+    const texto = decodificar(m[2]);
+    saida.push({ titulo: texto && texto.length < 80 ? texto : chave, url, fonte: `diretório (${hostBase})` });
+    if (saida.length >= 15) break;
+  }
+  return saida;
+}
+
+/**
+ * Perfis internos de cada diretório (a lista leva ao perfil; o perfil leva ao site da clínica).
+ * Conferido em 03/12/2026: o perfil da clinicasesteticas.com.br traz o site e o WhatsApp da clínica;
+ * acharesteticas e guiatelefone não trazem site no perfil (o passo roda, mas rende pouco).
+ */
+export const PERFIS_DIRETORIO = [
+  { host: /(^|\.)clinicasesteticas\.com\.br$/, perfil: /^\/[a-z]{2}\/[^/]+\/[^/]+\/[^/]+\/?$/ },
+  { host: /(^|\.)acharesteticas\.com\.br$/, perfil: /^\/estetica\/[^/]+\/?$/ },
+  { host: /(^|\.)guiatelefone\.com$/, perfil: /^\/[^/]+-[a-z]{2}\/[^/]+\/\d+\/[^/]+\/?$/ },
+  { host: /(^|\.)doctoralia\.com\.br$/, perfil: /^\/[^/]+\/[^/]+\/[^/]+\/?$/ },
+];
+
+/** Links para perfis internos numa página de lista (endereços absolutos, sem repetir). */
+export function lerPerfis(html, base) {
+  const b = new URL(base);
+  const regra = PERFIS_DIRETORIO.find((p) => p.host.test(b.hostname.replace(/^www\./, '')));
+  if (!regra) return [];
+  const vistos = new Set();
+  for (const m of html.matchAll(/href=["']([^"'#?]+)["']/g)) {
+    let u;
+    try { u = new URL(decodificar(m[1]), b); } catch { continue; }
+    if (u.hostname !== b.hostname || !regra.perfil.test(u.pathname) || u.pathname === b.pathname) continue;
+    vistos.add(u.href);
+  }
+  return [...vistos];
+}
+
+/** Um perfil de diretório vira no máximo um candidato: o site próprio da clínica; sem site, o WhatsApp (wa.me). */
+export function lerPerfil(html, base) {
+  const achados = lerDiretorio(html, base).filter((c) => !/(^|\.)(waze\.com|goo\.gl|maps\.app\.goo\.gl)$/.test(dominioDe(c.url) || ''));
+  const titulo = decodificar(/<h1[^>]*>([\s\S]{1,160}?)<\/h1>/i.exec(html)?.[1] || /<title>([^<]{1,160})<\/title>/i.exec(html)?.[1] || '');
+  const site = achados.find((c) => dominioDe(c.url) !== 'wa.me');
+  const escolhido = site || achados.find((c) => dominioDe(c.url) === 'wa.me');
+  return escolhido ? [{ ...escolhido, titulo: titulo || escolhido.titulo, perfil: base }] : [];
+}
+
+export async function buscarDiretorio(url, buscar = fetch, pais = 'BR', { limitePerfis = 8, pausa = 1500 } = {}) {
+  const idioma = (REGIAO_DDG[pais] || REGIAO_DDG.US).idioma;
+  const html = await baixar(url, buscar, idioma);
+  const diretos = lerDiretorio(html, url);
+  if (diretos.length >= 3) return diretos;
+  // Lista sem links externos: abre alguns perfis (devagar) e pega o site de cada clínica.
+  const saida = [...diretos];
+  for (const [i, perfil] of lerPerfis(html, url).slice(0, limitePerfis).entries()) {
+    if (i && pausa) await new Promise((ok) => setTimeout(ok, pausa));
+    try { saida.push(...lerPerfil(await baixar(perfil, buscar, idioma), perfil)); } catch { /* perfil fora do ar: segue */ }
+  }
+  return saida;
 }
 
 const decodificar = (s) => s.replace(/&apos;/g, "'").replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#x27;|&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/<[^>]+>/g, '').trim();
@@ -53,8 +142,25 @@ export function lerDuckDuckGo(html) {
   return saida;
 }
 
-export async function buscarDuckDuckGo(consulta, buscar = fetch) {
-  const html = await baixar(`https://html.duckduckgo.com/html/?q=${encodeURIComponent(consulta)}`, buscar);
+/**
+ * Página do DuckDuckGo sem nenhum resultado: "nenhum resultado" de verdade ou bloqueio temporário
+ * (página de desafio com HTTP 200, como na rodada de 03/12 às 9h). Nunca volta vazio em silêncio.
+ */
+export function situacaoDuckDuckGo(html) {
+  if (/result__a/.test(html)) return 'ok';
+  if (/no-results|No results found|Nenhum resultado/i.test(html)) return 'sem-resultado';
+  return 'bloqueio';
+}
+
+export async function buscarDuckDuckGo(consulta, buscar = fetch, { pais = 'US' } = {}) {
+  const reg = REGIAO_DDG[pais];
+  const html = await baixar(`https://html.duckduckgo.com/html/?q=${encodeURIComponent(consulta)}${reg ? `&kl=${reg.kl}` : ''}`, buscar, reg?.idioma);
+  const situacao = situacaoDuckDuckGo(html);
+  if (situacao === 'bloqueio') {
+    const e = new Error(`DuckDuckGo devolveu uma página sem resultados para "${consulta}" (provável bloqueio temporário da consulta automática)`);
+    e.bloqueio = true;
+    throw e;
+  }
   return lerDuckDuckGo(html);
 }
 

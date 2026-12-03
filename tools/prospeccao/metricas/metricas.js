@@ -1,4 +1,5 @@
 /** Números: envios, respostas e "yes" por nicho, cidade, idioma e variante; qualidade dos textos; saúde da entrega. */
+import { partesLocais } from '../regras/agenda.js';
 
 function grupo(linhas, chave) {
   const mapa = new Map();
@@ -28,8 +29,9 @@ export function calcularMetricas(ws, periodo = {}) {
     .map((f) => {
       const l = leads.get(f.leadId) || {};
       const r = rascunhos.get(f.rascunhoId) || {};
-      return { nicho: l.nicho, cidade: l.cidade, idioma: l.idioma, variante: r.variante, dominio: l.dominio, resultado: l.resultado?.tipo || null };
-    });
+      return { nicho: l.nicho, cidade: l.cidade, idioma: l.idioma, variante: r.variante, dominio: l.dominio, empresa: l.empresa, canal: f.canal || l.canal || 'email', enviadoEm: f.enviadoEm, resultado: l.resultado?.tipo || null };
+    })
+    .sort((a, b) => Date.parse(a.enviadoEm) - Date.parse(b.enviadoEm));
   const total = grupo(enviados.map((e) => ({ ...e, todos: 'total' })), 'todos')[0] || { envios: 0, respostas: 0, yes: 0, no: 0, devolvidos: 0, taxaResposta: 0, taxaYes: 0 };
   const rs = [...rascunhos.values()].filter((r) => { const t = Date.parse(r.criadoEm); return t >= desde && t < ate; });
   const edicoesMedias = rs.length ? rs.reduce((s, r) => s + (r.edicoes || 0), 0) / rs.length : 0;
@@ -51,6 +53,7 @@ export function calcularMetricas(ws, periodo = {}) {
     descartados: descartados.length,
     motivosDescarte: Object.entries(motivos).sort((a, b) => b[1] - a[1]),
     saude,
+    envios: enviados,
   };
 }
 
@@ -64,6 +67,14 @@ export function resumoSemanal(ws, agoraMs = ws.relogio()) {
     `Resumo dos últimos 7 dias`,
     `Envios: ${m.total.envios} · respostas: ${m.total.respostas} (${pct(m.total.taxaResposta)}) · "yes": ${m.total.yes} · "no": ${m.total.no} · devolvidos: ${m.total.devolvidos}`,
   ];
+  // Cada envio com a data (horário da configuração), para conferir o número acima.
+  const fuso = ws.config().fuso;
+  const RESULTADO = { yes: 'respondeu "yes"', no: 'respondeu "no"', outra: 'respondeu', devolvido: 'devolvido' };
+  for (const e of m.envios) {
+    const p = partesLocais(Date.parse(e.enviadoEm), fuso);
+    const d = (n) => String(n).padStart(2, '0');
+    linhas.push(`  ${d(p.dia)}/${d(p.mes)} ${d(p.hora)}:${d(p.minuto)} · ${e.empresa || e.dominio || '—'}${e.dominio && e.empresa ? ` (${e.dominio})` : ''} · ${e.canal === 'whatsapp' ? 'WhatsApp' : 'e-mail'} · ${RESULTADO[e.resultado] || 'sem resposta'}`);
+  }
   const mn = melhor(m.porNicho);
   const mc = melhor(m.porCidade);
   const mv = melhor(m.porVariante);

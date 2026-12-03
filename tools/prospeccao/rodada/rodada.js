@@ -77,6 +77,21 @@ export function propostaAguardando(cr) {
   return cr.proposta?.estado === 'aguardando';
 }
 
+/** Data e hora locais curtas: "02/12/2026, 23:49". */
+export function dataHoraLocal(iso, fuso) {
+  const p = partesLocais(Date.parse(iso), fuso);
+  const d = (n) => String(n).padStart(2, '0');
+  return `${d(p.dia)}/${d(p.mes)}/${p.ano}, ${d(p.hora)}:${d(p.minuto)}`;
+}
+
+/** Situação real da rotação, lida da configuração (o resumo nunca inventa). */
+export function situacaoRotacao(cr, fuso) {
+  const p = cr.proposta;
+  if (p?.estado === 'aguardando') return { estado: 'aguardando', texto: 'Rotação nova aguardando sua aprovação em Configurações.' };
+  if (p?.estado === 'aprovada') return { estado: 'aprovada', aprovadaEm: p.aprovadaEm || null, texto: `Rotação aprovada${p.aprovadaEm ? ` em ${dataHoraLocal(p.aprovadaEm, fuso)}` : ''}; ${cr.ativos.length} item(ns) ativo(s).` };
+  return { estado: 'manual', texto: `Rotação definida em Configurações; ${cr.ativos.length} item(ns) ativo(s).` };
+}
+
 /** Grava a migração (uma vez): limpeza residencial sai da rotação ativa e a proposta fica aguardando aprovação. */
 export function migrarRotacao(ws, ator = 'sistema') {
   let feita = false;
@@ -222,7 +237,7 @@ export async function executarRodada(ws, op = {}) {
     const naFila = ws.leads.filtrar((l) => ['analisado', 'rascunho', 'aprovado'].includes(l.estado)).map((l) => l.id);
     const precisaNavegador = item || naFila.length;
     const nav = op.navegador || (!precisaNavegador || (op.buscaFn && op.reanalisarFn) ? null : await abrirNavegador());
-    const resumo = { chave, item, semBusca, novos: [], descartados: [], remedidos: 0, mudaram: [], filaCancelada: [], briefs: [], aguardandoAprovacao: [], erros: [] };
+    const resumo = { chave, item, semBusca, rotacao: situacaoRotacao(cr, config.fuso), diagnostico: null, novos: [], descartados: [], remedidos: 0, mudaram: [], filaCancelada: [], briefs: [], aguardandoAprovacao: [], erros: [] };
     try {
       // 1. Busca e análise do próximo item da rotação.
       // WhatsApp: mesma busca e análise; o lead precisa de WhatsApp público no site. Nunca envia.
@@ -237,6 +252,7 @@ export async function executarRodada(ws, op = {}) {
         resumo.conhecidos = descartes.filter((d) => d.motivo === 'já analisado antes').length;
         resumo.descartados = descartes.filter((d) => d.motivo !== 'já analisado antes').map((d) => ({ dominio: d.dominio, motivo: d.motivo }));
         resumo.encontrados = busca.encontrados || 0;
+        resumo.diagnostico = busca.diagnostico || null;
       }
 
       // 2. Mede de novo quem já estava na fila (antes desta rodada).
@@ -298,7 +314,12 @@ export async function executarRodada(ws, op = {}) {
 /** Texto curto do resumo (CLI e tela Hoje). */
 export function textoResumo(r) {
   const onde = r.item ? `${r.item.nicho} em ${r.item.cidade}${r.item.regiao ? `, ${r.item.regiao}` : ''}` : `Sem busca nova (${r.semBusca})`;
-  const linhas = [`${onde}: ${r.novos.length} lead(s) novo(s), ${r.descartados.length} descartado(s), ${r.conhecidos || 0} já conhecido(s), ${r.remedidos} medido(s) de novo, ${r.mudaram.length} mudou(aram), ${r.briefs.length} brief(s) para o Claude Code, ${r.aguardandoAprovacao.length} rascunho(s) esperando aprovação.`];
+  const linhas = [];
+  if (r.rotacao?.texto) linhas.push(r.rotacao.texto);
+  const achou = r.item ? `${r.encontrados || 0} encontrado(s), ` : '';
+  linhas.push(`${onde}: ${achou}${r.novos.length} lead(s) novo(s), ${r.descartados.length} descartado(s), ${r.conhecidos || 0} já conhecido(s), ${r.remedidos} medido(s) de novo, ${r.mudaram.length} mudou(aram), ${r.briefs.length} brief(s) para o Claude Code, ${r.aguardandoAprovacao.length} rascunho(s) esperando aprovação.`);
+  // Busca sem lead novo: diz o porquê (erro na fonte, bloqueio, nenhum resultado, tudo filtrado ou descartado).
+  if (r.item && r.diagnostico && r.diagnostico.motivo !== 'ok') linhas.push(`  por quê: ${r.diagnostico.texto}`);
   for (const n of r.novos) linhas.push(`  novo: ${n.empresa} (${n.dominio}), nota ${n.nota}`);
   for (const m of r.mudaram) linhas.push(`  mudou: ${m.empresa}: ${m.antes || '—'} → ${m.depois || '—'}${m.continua ? '' : ' (descartado)'}`);
   for (const f of r.filaCancelada) linhas.push(`  tirado da fila: ${f.empresa} (o problema sumiu)`);

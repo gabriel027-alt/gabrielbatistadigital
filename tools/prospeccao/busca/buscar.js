@@ -1,5 +1,7 @@
 import path from 'node:path';
-import { buscarDuckDuckGo, buscarExpertise, urlsExpertise, lerUrlsColadas, chaveDoEndereco, DIRETORIOS } from './fontes.js';
+import { buscarDuckDuckGo, buscarExpertise, urlsExpertise, lerUrlsColadas, chaveDoEndereco, dominioDe, DIRETORIOS, consultasDe, pareceLista, buscarDiretorio } from './fontes.js';
+
+const esperar = (ms) => new Promise((ok) => setTimeout(ok, ms));
 import { marcaFranquia } from './franquias.js';
 import { pontuar, anuncioFraco } from './pontuacao.js';
 import { escolherNome, limparNome } from './nome.js';
@@ -91,7 +93,32 @@ export async function reanalisarLead(ws, leadId, { navegador = null, analisar = 
  * @param {import('../nucleo/workspace.js').Workspace} ws
  * @param {{nicho:string, cidade:string, regiao?:string, pais:string, idioma?:string, fontes?:string[], urls?:string, expertiseUrl?:string, maximo?:number}} pedido
  */
-export async function executarBusca(ws, pedido, { progresso = () => {}, buscar = fetch, navegador = null, analisar = analisarSite } = {}) {
+/** Contagem dos motivos de descarte, do mais comum ao menos comum. */
+export function motivosDeDescarte(descartados = []) {
+  const conta = new Map();
+  for (const d of descartados) conta.set(d.motivo, (conta.get(d.motivo) || 0) + 1);
+  return [...conta].sort((a, b) => b[1] - a[1]).map(([motivo, quantos]) => ({ motivo, quantos }));
+}
+
+/**
+ * Por que a busca deu (ou não) leads: nunca um zero sem explicação.
+ * motivo: erro-fonte | bloqueio | nenhum-resultado | todos-filtrados | todos-descartados | ok
+ */
+export function diagnosticar({ candidatos, analisados, aproveitados, erros = [], fontesInfo = {}, descartados = [] }) {
+  const bloqueada = (fontesInfo.consultas || []).some((c) => c.bloqueio);
+  const motivos = motivosDeDescarte(descartados);
+  const lista = motivos.slice(0, 4).map((m) => `${m.motivo} (${m.quantos})`).join('; ');
+  if (!candidatos) {
+    if (bloqueada) return { motivo: 'bloqueio', texto: 'A busca achou 0: o DuckDuckGo bloqueou a consulta automática (tentou de novo e não conseguiu). Tente mais tarde.' };
+    if (erros.length) return { motivo: 'erro-fonte', texto: `A busca achou 0: erro na fonte (${erros[0]}).` };
+    return { motivo: 'nenhum-resultado', texto: 'A busca achou 0: a fonte respondeu, mas sem nenhum resultado para esta consulta.' };
+  }
+  if (!analisados) return { motivo: 'todos-filtrados', texto: `Achou ${candidatos}, mas nenhum foi para análise: ${lista}.` };
+  if (!aproveitados) return { motivo: 'todos-descartados', texto: `Achou ${candidatos} e analisou ${analisados}, mas todos foram descartados: ${lista}.` };
+  return { motivo: 'ok', texto: `Achou ${candidatos}, analisou ${analisados}, ${aproveitados} na fila.` };
+}
+
+export async function executarBusca(ws, pedido, { progresso = () => {}, buscar = fetch, navegador = null, analisar = analisarSite, pausa = 4000 } = {}) {
   const idioma = pedido.idioma || idiomaPadrao(pedido.pais);
   const canal = pedido.canal || 'email';
   // A Expertise.com só lista empresas dos EUA.
@@ -101,9 +128,34 @@ export async function executarBusca(ws, pedido, { progresso = () => {}, buscar =
   const erros = [];
 
   progresso({ etapa: 'fontes', texto: 'Consultando fontes públicas' });
+  const fontesInfo = { consultas: [], diretorios: [] };
   if (fontes.includes('duckduckgo')) {
-    const consulta = `${pedido.nicho} ${pedido.cidade} ${pedido.regiao || ''}`.trim();
-    try { candidatos.push(...(await buscarDuckDuckGo(consulta, buscar))); } catch (e) { erros.push(`DuckDuckGo: ${e.message}`); }
+    for (const [i, consulta] of consultasDe(pedido).entries()) {
+      if (i) await esperar(pausa);
+      // Bloqueio temporário (página sem resultados): espera e tenta de novo uma vez.
+      for (let tentativa = 1; tentativa <= 2; tentativa += 1) {
+        try {
+          const lista = await buscarDuckDuckGo(consulta, buscar, { pais: pedido.pais });
+          candidatos.push(...lista);
+          fontesInfo.consultas.push({ consulta, resultados: lista.length, tentativa });
+          break;
+        } catch (e) {
+          if (e.bloqueio && tentativa === 1) { await esperar(pausa * 5); continue; }
+          fontesInfo.consultas.push({ consulta, resultados: 0, erro: e.message, bloqueio: Boolean(e.bloqueio) });
+          erros.push(`DuckDuckGo: ${e.message}`);
+          break;
+        }
+      }
+    }
+    // Diretórios e listas de clínicas entre os resultados: os sites listados neles viram candidatos, com a fonte.
+    const listas = candidatos.filter((c) => c.fonte === 'duckduckgo' && pareceLista({ titulo: c.titulo, dominio: dominioDe(c.url) || '' })).slice(0, 3);
+    for (const l of listas) {
+      try {
+        const achados = await buscarDiretorio(l.url, buscar, pedido.pais, { pausa: pausa ? 1500 : 0 });
+        candidatos.push(...achados);
+        fontesInfo.diretorios.push({ url: l.url, encontrados: achados.length });
+      } catch (e) { fontesInfo.diretorios.push({ url: l.url, encontrados: 0, erro: e.message }); }
+    }
   }
   if (fontes.includes('expertise')) {
     const urls = pedido.expertiseUrl ? [pedido.expertiseUrl] : pedido.regiao ? urlsExpertise(pedido.regiao, pedido.cidade, pedido.nicho) : [];
@@ -171,7 +223,9 @@ export async function executarBusca(ws, pedido, { progresso = () => {}, buscar =
     if (nav && !navegador) await nav.close();
   }
 
-  const busca = ws.buscas.inserir({ ...pedido, idioma, fontes, encontrados: candidatos.length, leadIds, descartados, erros });
+  const aproveitados = leadIds.length - descartados.filter((d) => d.leadId).length;
+  const diagnostico = diagnosticar({ candidatos: candidatos.length, analisados: lote.length, aproveitados, erros, fontesInfo, descartados });
+  const busca = ws.buscas.inserir({ ...pedido, idioma, fontes, encontrados: candidatos.length, leadIds, descartados, erros, fontesInfo, diagnostico });
   ws.registro.anotar({ acao: 'busca', regra: 'fontes-publicas', ator: 'usuario', alvo: busca.id, detalhe: { nicho: pedido.nicho, cidade: pedido.cidade, analisados: leadIds.length, descartados: descartados.length, erros } });
   progresso({ etapa: 'fim', texto: 'Busca concluída', buscaId: busca.id });
   return busca;
