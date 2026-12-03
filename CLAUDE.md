@@ -1,3 +1,24 @@
+## Passagem do Claude para o Codex — 02/12/2026, por volta das 23h45
+
+O usuário vai continuar no Codex por limite de uso do Claude. Estado:
+- **WhatsApp Business no chip de prospecção (Claro pré-pago) pronto em 02/12:**
+  - nome "Gabriel Batista Digital", categoria "Serviços de marketing na internet", foto do site;
+  - descrição "Sites, campanhas e atendimento para clínicas e negócios locais.";
+  - região Montes Claros, MG, sem rua, e cobertura em km em vez de localização exata;
+  - seg–sex 9h–18h, e-mail comercial, site;
+  - mensagem de ausência configurada no celular;
+  - conectado ao app WhatsApp do Windows.
+
+  O número fica só nas Configurações da ferramenta, fora do Git. Antes de prospectar: 3 a 5 dias de uso normal. Depois disso, na ferramenta: preencher o número, aprovar a rotação nova (commit `60732d2`) e liberar o Brasil para WhatsApp. Ainda nada enviado por WhatsApp.
+- **7717 continua WhatsApp comum** (site, botão do anúncio e conversão do Google Ads apontam para ele). Não trocar o contato do site para o chip de prospecção. Antes de religar anúncios, migrar o 7717 para o WhatsApp Business: o número é o mesmo, então os links continuam valendo; fazer backup antes.
+- **Agente de IA da Meta no WhatsApp Business** (gratuito, liberação gradual; informações vindas de um vídeo, não verificadas):
+  - no chip de prospecção, deixar desligado por enquanto, porque a primeira resposta a quem foi abordado tem que ser pessoal;
+  - no 7717, depois da migração: responder só "conversas individuais, exceto contatos", desligar "usar conversas anteriores" (são conversas pessoais), nunca informar preço, prazo ou desconto e passar para o Gabriel quando perguntarem preço, prazo ou contrato, ou houver reclamação; sem promessa de resultado;
+  - a fase 2 da ferramenta deve usar esse agente, e não construir um motor de respostas próprio;
+  - oportunidade de serviço: configurar o agente da Meta para clínicas (base de conhecimento, regras dentro do CFM/CFO, agenda, passagem para a recepção) como porta de entrada da prospecção.
+- **Campanha:** termina em 03/12. Não é preciso depositar os R$ 40 antes do fim. Depois, analisar no GA4 o comportamento dos 11 cliques e revisar o anúncio e a /clinicas antes de religar. Prospecção direta parece mais barata para os primeiros clientes.
+- **Ferramenta:** o agente agendado `prospeccao-rodada` roda nos dias úteis às 9h, 13h e 17h. Até a rotação nova ser aprovada, ele só mede de novo a fila. Na amostra ao vivo de 40 sites, nenhum se qualificou na nota nova, porque as fontes que trazem dor forte (Biblioteca do Meta, Instagram, Maps) ainda não estão ligadas. Elas são a próxima etapa.
+
 ## Retomada de Ads e ferramentas — evidência até 02/12/2026
 
 Leia [o registro atualizado](docs/campanhas/clinicas/RETOMADA-2026-12-02.md) antes de retomar Ads. Últimos dias mostrados somam **11 cliques, R$ 70,12 de gasto e nenhuma conversa recebida no WhatsApp final 7717**. Um evento Ads de clique no botão não virou contato confirmado. Depósitos totais **R$ 100**, saldo mostrado **R$ 29,88**; os R$ 40 restantes completariam o financiamento original de R$ 140 e ainda não foram comprovados como depositados. Encerramento previsto 03/12; sem ordem de prorrogar ou alterar campanha. Verificação: declarações concluídas, telefone em análise (3–5 dias úteis), prazo geral atualizado para 01/01/2027. Ferramentas MAGI/Higgsfield avaliadas apenas por materiais, sem compra ou geração própria validada. Preserve a continuidade de prospecção registrada abaixo pelo Claude.
