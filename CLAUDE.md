@@ -21,6 +21,15 @@ Atualização de 02/12/2026:
   2. fontes Biblioteca do Meta (anunciantes com página fraca), Google Maps (só API Places, com aprovação) e Instagram (só leitura, sem DM automática);
   3. fechamento em um clique, a partir de pacotes pré-aprovados, com agenda, modelo de contrato e PayPal; o agente nunca fecha sozinho;
   4. agente do Google e do Meta Ads, que analisa e propõe; decidir após o fim do teste em 03/12.
+- **02/12, por volta das 21h40, decisão do usuário: troca de alvo.** Limpeza residencial nos EUA é nicho fraco (ticket baixo, e o portfólio é de clínicas), e "melhorar site existente" é uma dor fraca.
+  - Rotação nova **aguardando aprovação dele em Configurações**:
+    - Brasil, pelo WhatsApp: clínicas de estética, odontologia, harmonização, cirurgia plástica e psicologia; BH e Montes Claros primeiro;
+    - EUA, por e-mail: med spa, dentista estético e clínica odontológica em Raleigh, Charlotte, Austin e Tampa.
+  - Nota nova: pesa mais "anuncia com página fraca ou só WhatsApp", "sem site" e "site quebrado", mais o valor do nicho; problemas de aparência pesam pouco.
+  - Até a aprovação, a rodada só mede de novo a fila.
+  - Pedido feito à sessão da ferramenta; conferir o commit dela.
+  - Chip de prospecção: Claro pré-pago, cadastrado no WhatsApp Business em 02/12. O número fica só nas Configurações da ferramenta, fora do Git.
+  - Nenhum e-mail enviado em 02/12; Clean Chicks segue como rascunho opcional.
 
 # Continuidade do projeto
 
