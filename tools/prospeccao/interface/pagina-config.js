@@ -1,12 +1,52 @@
 import { html, cru, dataHora } from './html.js';
 import { pagina, selo, campoCsrf } from './layout.js';
-import { PAISES, regraDoCanal } from '../regras/paises.js';
+import { PAISES, regraDoCanal, situacaoPais, liberadosDoCanal } from '../regras/paises.js';
 import { LIMITE_MAXIMO } from '../regras/limite.js';
 import { Supressao } from '../regras/supressao.js';
 import { apiLigada, MODELO_API } from '../escrita/escritor-api.js';
 import { pastaDados } from '../nucleo/caminhos.js';
-import { configRodada, rotacaoParaTexto, CANAIS } from '../rodada/rodada.js';
+import { configRodada, rotacaoParaTexto, CANAIS, BLOCOS, propostaAguardando } from '../rodada/rodada.js';
 import { LIMITE_WHATSAPP_MAXIMO, LIMITE_WHATSAPP_PADRAO, formatarBR } from '../regras/whatsapp.js';
+
+/** Situação de envio de um bloco: canal, regra do país para esse canal e, no WhatsApp, o número de prospecção. */
+function situacaoBloco(config, privado, item) {
+  const s = situacaoPais(item.pais, liberadosDoCanal(config, item.canal), item.canal);
+  const canal = item.canal === 'whatsapp' ? 'WhatsApp' : 'e-mail';
+  const faltas = [];
+  if (!s.liberado) faltas.push(s.motivo);
+  if (item.canal === 'whatsapp' && !privado.numeroProspeccao) faltas.push('Falta o número de prospecção (chip separado) em "Remetente, endereço e WhatsApp".');
+  return html`<p>${selo('neutro', `Canal: ${canal}`)} ${faltas.length ? selo('bloqueado', 'Envio bloqueado') : selo('ok', 'Envio liberado')}</p>
+    ${faltas.length ? html`<ul class="ajuda">${faltas.map((f) => html`<li>${f}</li>`)}</ul><p class="ajuda">A busca e os rascunhos podem rodar; nada sai antes de você liberar.</p>` : html`<p class="ajuda">${s.motivo}</p>`}`;
+}
+
+function listaBloco(itens) {
+  const nichos = [...new Set(itens.map((x) => x.nicho))];
+  const cidades = [...new Set(itens.map((x) => `${x.cidade}${x.regiao ? `, ${x.regiao}` : ''}`))];
+  return html`<p><strong>Nichos:</strong> ${nichos.join(' · ')}</p><p><strong>Cidades, nesta ordem:</strong> ${cidades.join(' → ')}</p><p class="suave num">${itens.length} combinações</p>`;
+}
+
+/** Rotação proposta (aguardando aprovação) ou aprovada: blocos com canal, regra do país e liga/desliga. */
+function secaoProposta(ctx, config, rodada, privado) {
+  const p = rodada.proposta;
+  if (!p) return '';
+  const aguardando = propostaAguardando(rodada);
+  const fonte = aguardando ? p.itens : rodada.rotacao;
+  const blocos = Object.keys(BLOCOS).map((b) => ({ id: b, itens: fonte.filter((x) => x.bloco === b) })).filter((b) => b.itens.length);
+  return html`<div class="${aguardando ? 'alerta' : ''}" ${aguardando ? cru('role="status"') : ''}>
+  <h3 class="secao">${aguardando ? html`${selo('aprovacao', 'Aguardando aprovação')} Rotação proposta` : html`${selo('ok', 'Aprovada')} Rotação em uso`}</h3>
+  ${aguardando ? html`<p>Limpeza residencial nos EUA saiu da rotação. Enquanto você não aprovar esta proposta, as rodadas não fazem busca nova: só medem de novo a fila.</p>` : html`<p class="suave">Aprovada em ${dataHora(p.aprovadaEm, config.fuso)}.</p>`}
+  ${blocos.map((b) => {
+    const ativo = b.itens.some((x) => x.ativo !== false);
+    return html`<article class="cartao"><h4>${BLOCOS[b.id]} ${ativo ? selo('ok', 'ligado') : selo('neutro', 'desligado')}</h4>
+    ${situacaoBloco(config, privado, b.itens[0])}
+    ${listaBloco(b.itens)}
+    <form method="post" action="/configuracoes/rodada/bloco" class="inline">${campoCsrf(ctx.sessao)}<input type="hidden" name="bloco" value="${b.id}"><input type="hidden" name="ativo" value="${ativo ? '0' : '1'}"><button class="botao pequeno" type="submit">${ativo ? 'Desligar este bloco' : 'Ligar este bloco'}</button></form>
+    </article>`;
+  })}
+  ${aguardando ? html`<form method="post" action="/configuracoes/rodada/aprovar">${campoCsrf(ctx.sessao)}<button class="botao primario" type="submit">Aprovar rotação proposta</button>
+    <p class="ajuda">Aprovar só libera a busca. O envio continua preso às regras de cada país e canal, ao limite do dia e à sua aprovação de cada mensagem.</p></form>` : ''}
+  </div>`;
+}
 
 export function paginaConfiguracoes(ctx, { erro = null } = {}) {
   const { ws } = ctx;
@@ -45,11 +85,13 @@ ${erro ? html`<div class="alerta grave" role="alert">${erro}</div>` : ''}
 </form></section>
 
 <section class="cartao" id="rodada" aria-labelledby="t-rodada"><h2 id="t-rodada">Rodadas automáticas</h2>
-<p class="suave">O agente agendado pega o próximo item desta lista a cada rodada (dias úteis 9h, 13h e 17h), busca, analisa, mede de novo a fila e grava os briefs para o Claude Code. Nunca envia nem agenda nada. Pausar tudo também para as rodadas.</p>
+<p class="suave">O agente agendado pega o próximo item ativo da rotação a cada rodada (dias úteis 9h, 13h e 17h), busca, analisa, mede de novo a fila e grava os briefs para o Claude Code. Nunca envia nem agenda nada. Pausar tudo também para as rodadas.</p>
+${secaoProposta(ctx, config, rodada, privado)}
+${rodada.retirados.length ? html`<details><summary>Fora da rotação (${rodada.retirados.length})</summary><ul class="suave">${rodada.retirados.map((x) => html`<li>${x.nicho} · ${x.cidade}, ${x.regiao} · ${x.motivo || ''}</li>`)}</ul><p class="ajuda">Os leads e o histórico desses itens continuam no Funil.</p></details>` : ''}
 <form method="post" action="/configuracoes/rodada">${campoCsrf(ctx.sessao)}
-  <div class="campo"><label for="rotacao">Rotação (uma linha por item: nicho | cidade | estado | país | idioma | canal)</label>
-  <textarea id="rotacao" name="rotacao" rows="6">${rotacaoParaTexto(rodada.rotacao)}</textarea>
-  <p class="ajuda">Próximo: linha ${(rodada.proximo % rodada.rotacao.length) + 1}. Canais disponíveis: ${CANAIS.join(', ')}. País precisa estar na tabela de regras.</p></div>
+  <div class="campo"><label for="rotacao">Rotação ativa (uma linha por item: nicho | cidade | estado | país | idioma | canal)</label>
+  <textarea id="rotacao" name="rotacao" rows="6">${rotacaoParaTexto(rodada.ativos)}</textarea>
+  <p class="ajuda">${rodada.ativos.length ? `Próximo: linha ${(rodada.proximo % rodada.ativos.length) + 1}.` : 'Vazia: as rodadas só medem de novo a fila.'} Canais disponíveis: ${CANAIS.join(', ')}. País precisa estar na tabela de regras. Itens de bloco desligado não aparecem aqui e são mantidos.</p></div>
   <div class="linha-form"><div class="campo"><label for="rod-max">Máximo de sites por rodada</label><input id="rod-max" name="maximo" type="number" min="1" max="25" value="${rodada.maximo}"></div></div>
   <button class="botao primario" type="submit">Salvar rotação</button>
 </form></section>

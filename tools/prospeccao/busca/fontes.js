@@ -6,7 +6,22 @@
  */
 const AGENTE = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
 
-export const DIRETORIOS = /(^|\.)(yelp|angi|angieslist|thumbtack|homeadvisor|facebook|instagram|tiktok|youtube|linkedin|twitter|x|expertise|bbb|nextdoor|yellowpages|google|mapquest|houzz|porch|care|indeed|glassdoor|reddit|wikipedia|bing|duckduckgo|tripadvisor|groupon|manta|chamberofcommerce|birdeye|threebestrated|bark|homeguide|networx|apple|amazon|craigslist|patch|wral|newsobserver|zillow|realtor)\.[a-z.]+$/i;
+export const DIRETORIOS = /(^|\.)(yelp|angi|angieslist|thumbtack|homeadvisor|facebook|instagram|tiktok|youtube|linkedin|twitter|x|expertise|bbb|nextdoor|yellowpages|google|mapquest|houzz|porch|care|indeed|glassdoor|reddit|wikipedia|bing|duckduckgo|tripadvisor|groupon|manta|chamberofcommerce|birdeye|threebestrated|bark|homeguide|networx|apple|amazon|craigslist|patch|wral|newsobserver|zillow|realtor|doctoralia|boaconsulta|guiamais|telelistas|apontador|kekanto|reclameaqui|olx|mercadolivre|jusbrasil|ifood|solutudo|cylex|encontrasp|encontrabh)\.[a-z.]+$/i;
+
+/** Chave do lead: o domínio; para link na bio e WhatsApp, o domínio mais o primeiro trecho do caminho. */
+export function chaveDoEndereco(url) {
+  try {
+    const u = new URL(url);
+    const host = u.hostname.replace(/^www\./, '').toLowerCase();
+    if (/(^|\.)(linktr\.ee|beacons\.ai|bio\.link|linkbio\.co|campsite\.bio|taplink\.(?:cc|at)|lnk\.bio|wa\.me)$/.test(host)) {
+      const trecho = u.pathname.split('/').filter(Boolean)[0];
+      return trecho ? `${host}/${trecho.toLowerCase()}` : null;
+    }
+    return host;
+  } catch {
+    return null;
+  }
+}
 
 export function dominioDe(url) {
   try {

@@ -102,7 +102,8 @@ export const REGRESSAO = [
     html: menuDivi('<a href="/">Home</a><a href="/about">About</a><a href="/contact">Contact Us</a>'),
     inclui: ['cta-abaixo-da-dobra'],
     exclui: ['cta-so-no-menu', 'sem-cta'],
-    abordar: true,
+    // Nota 2 (02/12/2026): botão mais abaixo é detalhe; sozinho não qualifica.
+    abordar: false,
   },
   {
     caminho: '/charlotte-chicks-menu-quote',
@@ -132,6 +133,27 @@ export const REGRESSAO = [
       ${muito(6)}<a href="mailto:hello@green-fixture.test">hello@green-fixture.test</a></body></html>`,
     inclui: ['cta-abaixo-da-dobra'],
     exclui: ['sem-viewport', 'overflow-horizontal', 'sem-telefone-clicavel'],
+    // Nota 2 (02/12/2026): só detalhe; sozinho não qualifica mais.
+    abordar: false,
+  },
+  {
+    caminho: '/clinica-link-quebrado',
+    nota: 'Clínica com site bom no celular, mas o botão "Agendar avaliação" leva a uma página que não existe (404).',
+    html: `<!doctype html><html><head>${vp}<title>Clínica Fixture Estética</title><style>body{margin:0;padding:12px;font-family:sans-serif;font-size:16px}</style></head><body>
+      <h1>Clínica Fixture Estética</h1><a href="/agendar-quebrado">Agendar avaliação</a> <a href="tel:3132220000">(31) 3222-0000</a>${muito(10)}
+      <a href="mailto:contato@clinica-fixture.test">contato@clinica-fixture.test</a></body></html>`,
+    inclui: ['link-pedido-quebrado'],
+    exclui: ['sem-viewport', 'overflow-horizontal', 'cta-abaixo-da-dobra'],
+    abordar: true,
+  },
+  {
+    caminho: '/clinica-abandonada',
+    nota: 'Rodapé © antigo E página reduzida no celular: site abandonado (dor alta).',
+    html: `<!doctype html><html><head><title>Odonto Fixture</title></head><body style="width:960px;font-size:16px">
+      <h1>Odonto Fixture</h1>${muito(4)}<a href="/contato">Agende sua consulta</a>${muito(4)}
+      <a href="mailto:recepcao@odonto-fixture.test">recepcao@odonto-fixture.test</a><footer>© 2019 Odonto Fixture</footer></body></html>`,
+    inclui: ['sem-viewport', 'site-abandonado'],
+    exclui: ['copyright-antigo', 'link-pedido-quebrado'],
     abordar: true,
   },
   {

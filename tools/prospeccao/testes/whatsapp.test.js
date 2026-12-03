@@ -156,7 +156,7 @@ test('tela: envio do WhatsApp é só o link wa.me com aviso do chip; Funil mostr
 
 test('rodada com item de WhatsApp: busca só fontes públicas brasileiras e nunca envia', async () => {
   const ws = criarWsTeste({ relogio: () => AGORA });
-  ws.alterarConfig((c) => { c.rodada = { rotacao: [{ nicho: 'clínica odontológica', cidade: 'Montes Claros', regiao: 'MG', pais: 'BR', idioma: 'pt-BR', canal: 'whatsapp' }], proximo: 0, maximo: 5 }; });
+  ws.alterarConfig((c) => { c.rodada = { versao: 2, rotacao: [{ nicho: 'clínica odontológica', cidade: 'Montes Claros', regiao: 'MG', pais: 'BR', idioma: 'pt-BR', canal: 'whatsapp' }], proximo: 0, maximo: 5 }; });
   const pedidos = [];
   const r = await executarRodada(ws, { buscaFn: async (w, p) => { pedidos.push(p); return w.buscas.inserir({ ...p, encontrados: 0, leadIds: [], descartados: [], erros: [] }); }, reanalisarFn: async () => ({ mudou: false }) });
   assert.equal(r.estado, 'ok');

@@ -107,3 +107,13 @@ Pedido do usuário depois de ativar o chip de prospecção (Claro pré-pago, SIM
 | Limite separado | 5 por dia no começo, teto 20, independente do e-mail |
 | Recusa permanente | "não" ou spam põe o número na lista de recusa; ele nunca mais recebe nada |
 | Fora do repositório | o número do chip fica cifrado na pasta de dados; a verificação antes do commit bloqueia celular brasileiro no código |
+
+## 9. Rotação proposta, nota 2 e ângulo da perda, 02/12/2026
+
+Decisão do Gabriel, construída na noite de 02/12 (commit em `revisao-site`, sem push).
+
+- **Rotação.** Limpeza residencial nos EUA saiu da rotação ativa (leads e histórico ficam). Proposta aguardando aprovação em Configurações, com um clique: Brasil · Minas Gerais por WhatsApp (clínica de estética, dentista, harmonização facial, cirurgia plástica, psicologia; Belo Horizonte, Montes Claros, Uberlândia, Juiz de Fora, Contagem), Brasil · capitais (SP, RJ, Curitiba, Brasília, Goiânia; desligado) e EUA por e-mail (med spa, cosmetic dentist, dental clinic; Raleigh, Charlotte, Austin, Tampa). Cada bloco mostra o canal e a situação da regra do país; o Brasil segue bloqueado para envio até o número de prospecção e a liberação. Até a aprovação, a rodada só mede de novo a fila.
+- **Nota 2.** Dor forte primeiro; só dor muito alta ou alta qualifica. Pesos e motivos na tela do lead e em `tools/prospeccao/ARQUITETURA.md`.
+- **Sinais novos.** Sem site (link na bio, wa.me), certificado inválido, link de agendamento quebrado (404/410), site abandonado (© 4+ anos com outro problema), fora do ar. Anúncio: conferido à mão na Biblioteca de Anúncios do Meta ou na Transparência do Google, com o link de onde foi visto; nada é lido dessas páginas automaticamente até os termos serem conferidos. Google Maps sem site fica para a API Places, com aprovação; Instagram fica para a etapa de fontes (só leitura).
+- **Mensagens.** Ângulo da perda concreta, só com prova; clínicas com linguagem de agendar, sem promessa de resultado, antes e depois ou registro profissional. WhatsApp: um fato só, origem do número e linha de recusa.
+- **Formulário que dá erro** não é testado: testar exigiria enviar um formulário a terceiros.

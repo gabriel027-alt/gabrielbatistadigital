@@ -11,9 +11,9 @@ import { paginaLead } from './pagina-lead.js';
 import { paginaConfiguracoes } from './pagina-config.js';
 import { paginaFunil } from './pagina-funil.js';
 import { executarBusca, reanalisarLead } from '../busca/buscar.js';
-import { lerRotacaoTexto, configRodada } from '../rodada/rodada.js';
+import { lerRotacaoTexto, configRodada, migrarRotacao, aprovarProposta, alternarBloco } from '../rodada/rodada.js';
 import { validarNumeroProspeccao } from '../regras/whatsapp.js';
-import { pontuar } from '../busca/pontuacao.js';
+import { salvarAnuncio, recalcularNota } from '../busca/anuncio.js';
 import { aprovar } from '../regras/checklist.js';
 import { pausar, retomar, cancelarFila, marcarEnviado, registrarResultado, salvarRegras, conferirProva, confirmarNome } from '../regras/operacoes.js';
 import { Supressao } from '../regras/supressao.js';
@@ -65,6 +65,8 @@ const CABECALHOS = {
  * @param {{ws:any, porta?:number, buscaFn?:Function, sessaoHoras?:number}} opcoes
  */
 export function criarServidor({ ws, porta = 4317, buscaFn = executarBusca, sessaoHoras = 12 }) {
+  // Workspace antigo: limpeza residencial sai da rotação e a proposta nova fica aguardando aprovação.
+  migrarRotacao(ws);
   const pin = new Pin(ws.pasta, ws.relogio);
   const sessoes = new Map();
   const jobs = new Map();
@@ -223,10 +225,23 @@ export function criarServidor({ ws, porta = 4317, buscaFn = executarBusca, sessa
         if (!rotacao.length) throw new Error('A rotação precisa de pelo menos uma linha.');
         const maximo = Number(corpo.get('maximo'));
         if (!Number.isInteger(maximo) || maximo < 1 || maximo > 25) throw new Error('Máximo de sites por rodada: de 1 a 25.');
-        ws.alterarConfig((c) => { const atual = configRodada(c); c.rodada = { rotacao, maximo, proximo: atual.proximo % rotacao.length }; });
+        ws.alterarConfig((c) => {
+          const atual = configRodada(c);
+          // Itens de bloco desligado (ex.: capitais) não aparecem no texto e são mantidos; o bloco de cada linha igual também.
+          const chave = (x) => `${x.nicho}|${x.cidade}|${x.pais}|${x.canal}`.toLowerCase();
+          const blocoDe = new Map(atual.rotacao.map((x) => [chave(x), x.bloco || null]));
+          const ativos = rotacao.map((x) => ({ ...x, bloco: blocoDe.get(chave(x)) || null, ativo: true }));
+          c.rodada = { ...(c.rodada || {}), versao: atual.versao, rotacao: [...ativos, ...atual.rotacao.filter((x) => x.ativo === false)], maximo, proximo: atual.proximo % rotacao.length };
+        });
         ws.registro.anotar({ acao: 'rotacao-alterada', regra: 'configuracoes', ator: 'usuario', detalhe: { itens: rotacao.length, maximo } });
         return voltar('/configuracoes#rodada');
       } catch (e) { return enviar(res, 400, String(paginaConfiguracoes(ctx, { erro: e.message }))); }
+    }
+    if (rota === '/configuracoes/rodada/aprovar') {
+      try { aprovarProposta(ws, 'usuario'); return voltar('/configuracoes#rodada'); } catch (e) { return enviar(res, 400, String(paginaConfiguracoes(ctx, { erro: e.message }))); }
+    }
+    if (rota === '/configuracoes/rodada/bloco') {
+      try { alternarBloco(ws, corpo.get('bloco'), corpo.get('ativo') === '1', 'usuario'); return voltar('/configuracoes#rodada'); } catch (e) { return enviar(res, 400, String(paginaConfiguracoes(ctx, { erro: e.message }))); }
     }
     if (rota === '/configuracoes/privado') {
       // Número de prospecção: celular brasileiro com 9 dígitos, nunca o principal. Vazio = não muda.
@@ -252,7 +267,7 @@ export function criarServidor({ ws, porta = 4317, buscaFn = executarBusca, sessa
       conferirProva(ws, p.id, corpo.get('conferida') === '1');
       return voltar(`/lead/${p.leadId}#${p.id}`);
     }
-    if ((m = rota.match(/^\/lead\/([a-z0-9_]+)\/(rascunho|pedir-claude|importar-claude|api|descartar|resultado|anuncios|nome|reanalisar)$/))) {
+    if ((m = rota.match(/^\/lead\/([a-z0-9_]+)\/(rascunho|pedir-claude|importar-claude|api|descartar|resultado|anuncios|anuncio|nome|reanalisar)$/))) {
       const [, id, acao] = m;
       try {
         if (acao === 'reanalisar') await reanalisarLead(ws, id);
@@ -266,10 +281,13 @@ export function criarServidor({ ws, porta = 4317, buscaFn = executarBusca, sessa
         if (acao === 'anuncios') {
           const lead = ws.leads.obter(id);
           const valor = ['sim', 'nao', 'nao-conferido'].includes(corpo.get('anunciaGoogle')) ? corpo.get('anunciaGoogle') : 'nao-conferido';
-          const analise = lead.analiseId ? ws.analises.obter(lead.analiseId) : { achados: [], sinais: {} };
-          const { nota, motivos } = pontuar({ achados: analise.achados, sinais: analise.sinais, emails: lead.emails, dominio: lead.dominio, anunciaGoogle: valor });
-          ws.leads.atualizar(id, { sinais: { ...lead.sinais, anunciaGoogle: valor }, nota, motivos });
+          ws.leads.atualizar(id, { sinais: { ...lead.sinais, anunciaGoogle: valor } });
+          recalcularNota(ws, id);
           ws.registro.anotar({ acao: 'sinal-anuncios', regra: 'conferencia-manual', ator: 'usuario', alvo: id, detalhe: { valor } });
+        }
+        if (acao === 'anuncio') {
+          salvarAnuncio(ws, id, { plataforma: corpo.get('plataforma') || '', destino: corpo.get('destino'), fonte: (corpo.get('fonte') || '').trim() });
+          return voltar(`/lead/${id}#anuncio`);
         }
         return voltar(`/lead/${id}`);
       } catch (e) { return comErro(id, e); }

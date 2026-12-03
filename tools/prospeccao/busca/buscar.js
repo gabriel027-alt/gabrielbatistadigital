@@ -1,7 +1,7 @@
 import path from 'node:path';
-import { buscarDuckDuckGo, buscarExpertise, urlsExpertise, lerUrlsColadas, dominioDe, DIRETORIOS } from './fontes.js';
+import { buscarDuckDuckGo, buscarExpertise, urlsExpertise, lerUrlsColadas, chaveDoEndereco, DIRETORIOS } from './fontes.js';
 import { marcaFranquia } from './franquias.js';
-import { pontuar } from './pontuacao.js';
+import { pontuar, anuncioFraco } from './pontuacao.js';
 import { escolherNome, limparNome } from './nome.js';
 import { whatsappPublico } from '../analise/achados.js';
 import { formatarBR } from '../regras/whatsapp.js';
@@ -66,11 +66,15 @@ export async function reanalisarLead(ws, leadId, { navegador = null, analisar = 
     for (const p of antigas) ws.provas.atualizar(p.id, { remedidaEm: analise.data });
   }
   const emails = analise.medicoes.celular?.emails?.length ? analise.medicoes.celular.emails : lead.emails;
-  const { nota, motivos } = pontuar({ achados: analise.achados, sinais: analise.sinais, emails, dominio: lead.dominio, anunciaGoogle: lead.sinais?.anunciaGoogle });
-  const continua = analise.veredito.abordar;
+  const { nota, motivos } = pontuar({ achados: analise.achados, sinais: analise.sinais, emails, dominio: lead.dominio, anunciaGoogle: lead.sinais?.anunciaGoogle, nicho: lead.nicho, anuncio: lead.anuncio });
+  // Anúncio conferido à mão com destino fraco qualifica mesmo sem dor no site (se houver contato e não for rede).
+  const qualificaPorAnuncio = anuncioFraco(lead.anuncio) && !/franquia|sem e-mail|sem WhatsApp|não abriu|vazia/.test(analise.veredito.motivo);
+  // Mesmos achados de antes: a regra nova de nota não descarta o que já estava pronto (rascunho guardado segue opcional).
+  const continua = mudou ? analise.veredito.abordar || qualificaPorAnuncio : lead.estado !== 'descartado' || qualificaPorAnuncio;
+  const mudaEstado = mudou || (qualificaPorAnuncio && lead.estado === 'descartado');
   const mudancas = { analiseId: registroAnalise.id, whatsapp: whatsappPublico(analise.medicoes.celular || {}) || lead.whatsapp || null, nota, motivos, sinais: { ...analise.sinais, anunciaGoogle: lead.sinais?.anunciaGoogle || 'nao-conferido' } };
   // Lead já enviado ou respondido não muda de estado; os outros seguem o novo veredito.
-  if (['analisado', 'rascunho', 'descartado'].includes(lead.estado)) {
+  if (mudaEstado && ['analisado', 'rascunho', 'descartado'].includes(lead.estado)) {
     Object.assign(mudancas, continua ? { estado: lead.estado === 'descartado' ? 'analisado' : lead.estado, descarte: null } : { estado: 'descartado', descarte: { motivo: `medido de novo: ${analise.veredito.motivo}` } });
   }
   ws.leads.atualizar(leadId, mudancas);
@@ -122,7 +126,8 @@ export async function executarBusca(ws, pedido, { progresso = () => {}, buscar =
   const vistos = new Set();
   const fila = [];
   for (const c of candidatos) {
-    const dominio = dominioDe(c.url);
+    // Link na bio (Linktree etc.) e wa.me: cada perfil é um lead "sem site"; o domínio sozinho juntaria todos.
+    const dominio = chaveDoEndereco(c.url);
     if (!dominio || vistos.has(dominio)) continue;
     vistos.add(dominio);
     const registro = { titulo: c.titulo, dominio, fonte: c.fonte };
@@ -150,7 +155,7 @@ export async function executarBusca(ws, pedido, { progresso = () => {}, buscar =
       const registroAnalise = ws.analises.inserir({ leadId: lead.id, ...analise });
       const emails = analise.medicoes.celular?.emails || [];
       salvarProvas(ws, lead, analise);
-      const { nota, motivos } = pontuar({ achados: analise.achados, sinais: analise.sinais, emails, dominio: c.dominio });
+      const { nota, motivos } = pontuar({ achados: analise.achados, sinais: analise.sinais, emails, dominio: c.dominio, nicho: pedido.nicho });
       const estado = analise.veredito.abordar ? 'analisado' : 'descartado';
       const nome = escolherNome({ ...(analise.medicoes.celular?.nomes || {}), titulo: analise.medicoes.celular?.titulo || c.titulo, nomeDiretorio: c.fonte === 'expertise' ? c.titulo : null, dominio: c.dominio, cidade: pedido.cidade, regiao: pedido.regiao });
       ws.leads.atualizar(lead.id, {

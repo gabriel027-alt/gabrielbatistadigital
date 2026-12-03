@@ -61,6 +61,50 @@ test('análise (regras): sem e-mail, franquia, site fora do ar e página vazia f
   assert.equal(interpretar({ celular: problema }).veredito.abordar, true);
 });
 
+test('análise (regras, nota 2): sinais novos de dor forte', () => {
+  // Certificado inválido: dor alta, qualifica mesmo com o resto do site bom.
+  const ssl = interpretar({ celular: { ...base, ssl: { invalido: true, erro: 'net::ERR_CERT_DATE_INVALID' } } }, 2026);
+  assert.deepEqual(codigos(ssl), ['ssl-invalido']);
+  assert.equal(ssl.veredito.abordar, true);
+  // Link de agendamento quebrado (404).
+  const link = interpretar({ celular: { ...base, linksQuebrados: [{ href: 'https://x.test/agendar', texto: 'AGENDAR', status: 404 }] } }, 2026);
+  assert.deepEqual(codigos(link), ['link-pedido-quebrado']);
+  assert.match(link.achados[0].rotulo, /"Agendar".*404/);
+  assert.equal(link.veredito.abordar, true);
+  // Rodapé antigo sozinho é só detalhe; com outro sinal vira "site abandonado".
+  const velho = interpretar({ celular: { ...base, copyright: 2019 } }, 2026);
+  assert.deepEqual(codigos(velho), ['copyright-antigo']);
+  assert.equal(velho.veredito.abordar, false);
+  const abandonado = interpretar({ celular: { ...base, copyright: 2019, fonteBase: 9 } }, 2026);
+  assert.ok(codigos(abandonado).includes('site-abandonado') && !codigos(abandonado).includes('copyright-antigo'));
+  assert.equal(abandonado.veredito.abordar, true);
+  // © de 3 anos com outro sinal: ainda não é "abandonado" (precisa de 4+).
+  assert.ok(!codigos(interpretar({ celular: { ...base, copyright: 2023, fonteBase: 9 } }, 2026)).includes('site-abandonado'));
+  // Sem site: só link na bio; precisa de WhatsApp público na página para o canal WhatsApp.
+  const semSite = { plataforma: 'uma página do Linktree', id: 'linktree', url: 'https://linktr.ee/clinicax' };
+  const bio = { ...base, whatsapps: [{ bruto: '5531988887777', onde: 'link na página', tipo: 'link', texto: 'WhatsApp' }], emails: [] }; // segredos:permitir (número fictício)
+  const r = interpretar({ celular: bio, canal: 'whatsapp', semSite }, 2026);
+  assert.deepEqual(codigos(r), ['sem-site']);
+  assert.equal(r.veredito.abordar, true);
+  assert.match(interpretar({ celular: { ...bio, whatsapps: [] }, canal: 'whatsapp', semSite }, 2026).veredito.motivo, /sem WhatsApp público na página/);
+  // Botão mais abaixo virou detalhe: sozinho não qualifica.
+  const dobra = interpretar({ celular: { ...base, ctas: [{ texto: 'Free Quote', topo: 1680 }] } }, 2026);
+  assert.equal(dobra.veredito.abordar, false);
+  assert.match(dobra.veredito.motivo, /sem dor forte/);
+});
+
+test('busca: link na bio vira lead próprio (chave com o perfil); diretórios do Brasil ficam de fora', async () => {
+  const { chaveDoEndereco } = await import('../busca/fontes.js');
+  const { plataformaSemSite } = await import('../analise/analisar.js');
+  assert.equal(chaveDoEndereco('https://linktr.ee/ClinicaX?utm=1'), 'linktr.ee/clinicax');
+  assert.equal(chaveDoEndereco('https://wa.me/5531988887777'), 'wa.me/5531988887777'); // segredos:permitir (fictício)
+  assert.equal(chaveDoEndereco('https://www.clinica.test/agendar'), 'clinica.test');
+  assert.equal(plataformaSemSite('https://linktr.ee/clinicax').id, 'linktree');
+  assert.equal(plataformaSemSite('https://clinica.test/'), null);
+  const { DIRETORIOS } = await import('../busca/fontes.js');
+  assert.ok(DIRETORIOS.test('doctoralia.com.br') && DIRETORIOS.test('boaconsulta.com'));
+});
+
 test('análise (regras): anos no mercado a partir do texto', () => {
   const r = interpretar({ celular: { ...base, anos: [{ trecho: 'since 1984', ano: 1984 }] } }, 2026);
   assert.equal(r.sinais.anosNoMercado, 42);
@@ -73,9 +117,11 @@ let navegador;
 
 test('análise no navegador (PC e 375x812), com capturas como prova', async (t) => {
   servidor = http.createServer((req, res) => {
+    // Outras páginas do "site" existem (200); só caminho com "quebrado" responde 404.
     const corpo = SITES[req.url.split('?')[0]];
-    res.writeHead(corpo ? 200 : 404, { 'Content-Type': 'text/html; charset=utf-8' });
-    res.end(corpo || 'não encontrado');
+    const quebrado = !corpo && /quebrado/.test(req.url);
+    res.writeHead(quebrado ? 404 : 200, { 'Content-Type': 'text/html; charset=utf-8' });
+    res.end(corpo || (quebrado ? 'não encontrado' : '<!doctype html><title>Outra página</title><p>Outra página do site.</p>'));
   });
   await new Promise((r) => servidor.listen(0, '127.0.0.1', r));
   raiz = `http://127.0.0.1:${servidor.address().port}`;
@@ -109,7 +155,9 @@ test('análise no navegador (PC e 375x812), com capturas como prova', async (t) 
     assert.match((await analisarSite(`${raiz}/bom`, { navegador })).veredito.motivo, /site bom/);
     assert.match((await analisarSite(`${raiz}/sem-email`, { navegador })).veredito.motivo, /sem e-mail/);
     assert.match((await analisarSite(`${raiz}/franquia`, { navegador })).veredito.motivo, /franquia/);
-    assert.match((await analisarSite(`${raiz}/nao-existe`, { navegador })).veredito.motivo, /não abriu/);
+    const fora = await analisarSite(`${raiz}/nao-existe-quebrado`, { navegador });
+    assert.match(fora.veredito.motivo, /não abriu/);
+    assert.equal(fora.achados[0].codigo, 'site-fora-do-ar');
   });
 
   await t.test('busca completa com URLs coladas: leads, provas, nota e descartes com motivo', async () => {

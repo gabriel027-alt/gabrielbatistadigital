@@ -31,6 +31,8 @@ Atualização de 02/12/2026:
   - Chip de prospecção: Claro pré-pago, cadastrado no WhatsApp Business em 02/12. O número fica só nas Configurações da ferramenta, fora do Git.
   - Nenhum e-mail enviado em 02/12; Clean Chicks segue como rascunho opcional.
 
+Atualização da noite de 02/12/2026 (decisão do Gabriel, commit em `revisao-site`, sem push): limpeza residencial nos EUA saiu da rotação; rotação nova (Brasil/MG por WhatsApp para clínicas, capitais desligadas, EUA por e-mail para med spa e odontologia) **aguardando aprovação dele em Configurações**. Até aprovar, a rodada só mede de novo a fila. Nota 2: só dor muito alta ou alta qualifica (anúncio conferido à mão com destino fraco, sem site, SSL, link de agendamento quebrado, site abandonado, quebrado no celular, reputação forte com site fraco); detalhe cosmético nunca qualifica sozinho. Mensagens com ângulo da perda concreta. Rascunho do Clean Chicks intocado (envio opcional). Detalhes em `docs/ferramenta-prospeccao/ESPECIFICACAO.md`, seção 9.
+
 # Continuidade do projeto
 
 Leia `AGENTS.md` e depois **Ponto de retomada para Claude: serviços, site e campanha**, no início de `docs/DESIGN-SYSTEM.md`.

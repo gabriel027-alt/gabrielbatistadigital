@@ -7,14 +7,36 @@ import { pareceTitulo, escolherNome } from '../busca/nome.js';
 import { executarBusca } from '../busca/buscar.js';
 import { criarWsTeste } from './ajuda.js';
 
-test('nota: problema no site pesa mais, sinais somam, cada ponto tem motivo', () => {
+test('nota 2: dor forte primeiro, reputação com site fraco, nicho, cada ponto com motivo e nível', () => {
   const r = pontuar({
     achados: [{ codigo: 'sem-viewport', rotulo: 'Sem viewport' }, { codigo: 'cta-outra-pagina', rotulo: 'Pedido em outra página' }],
     sinais: { anosNoMercado: 42, contratando: 'Join our team', avaliacoes: { nota: 4.8, total: 120, visivel: true, trecho: '120 reviews' } },
-    emails: ['office@empresa.test'], dominio: 'empresa.test', anunciaGoogle: 'sim',
+    emails: ['office@empresa.test'], dominio: 'empresa.test', anunciaGoogle: 'sim', nicho: 'med spa',
   });
-  assert.equal(r.nota, 30 + 15 + 10 + 10 + 10 + 5 + 10 + 5);
-  assert.ok(r.motivos.every((m) => m.pontos > 0 && m.motivo));
+  // anúncio sem destino conferido 10 + sem-viewport 30 + reputação 20 + nicho 15 + anos 5 + contratando 5 + e-mail 2 + detalhe 3
+  assert.equal(r.nota, 10 + 30 + 20 + 15 + 5 + 5 + 2 + 3);
+  assert.equal(r.qualifica, true);
+  assert.equal(r.motivos[0].nivel, 'alto', 'dor forte vem primeiro');
+  assert.ok(r.motivos.every((m) => m.pontos !== 0 && m.motivo && m.nivel));
+});
+
+test('nota 2: detalhe cosmético nunca qualifica sozinho; anúncio com destino fraco é dor muito alta', () => {
+  const cosmeticos = ['cta-abaixo-da-dobra', 'cta-outra-pagina', 'sem-telefone-clicavel', 'sobreposicao'].map((codigo) => ({ codigo }));
+  const so = pontuar({ achados: cosmeticos, nicho: 'clínica de estética' });
+  assert.equal(so.qualifica, false);
+  assert.equal(so.motivos.filter((m) => m.nivel === 'cosmetico').reduce((s, m) => s + m.pontos, 0), 9, 'teto dos detalhes');
+  const anuncio = { plataforma: 'meta', destino: 'whatsapp-direto', fonte: 'https://www.facebook.com/ads/library/?id=1' };
+  const comAnuncio = pontuar({ achados: cosmeticos, nicho: 'clínica de estética', anuncio });
+  assert.equal(comAnuncio.qualifica, true);
+  assert.equal(comAnuncio.motivos[0].nivel, 'muito-alto');
+  assert.ok(comAnuncio.nota >= 45 + 15);
+  // Ticket baixo desce; anúncio com destino bom não qualifica.
+  assert.ok(pontuar({ achados: [{ codigo: 'sem-viewport' }], nicho: 'house cleaning' }).nota < pontuar({ achados: [{ codigo: 'sem-viewport' }], nicho: 'dentista' }).nota);
+  assert.equal(pontuar({ achados: cosmeticos, anuncio: { ...anuncio, destino: 'pagina-boa' } }).qualifica, false);
+  // Reputação forte qualifica só ao lado de site fraco (médio ou pior).
+  const rep = { avaliacoes: { nota: 4.9, total: 80, visivel: true, trecho: '80 avaliações' } };
+  assert.equal(pontuar({ achados: [{ codigo: 'texto-pequeno' }], sinais: rep }).qualifica, true);
+  assert.equal(pontuar({ achados: cosmeticos, sinais: rep }).qualifica, false);
 });
 
 test('avaliações só nos dados estruturados (invisíveis ao visitante) não dão ponto', () => {
@@ -38,7 +60,7 @@ test('nome da empresa: título de página não vira nome; fontes fortes primeiro
 test('nota: sem achado é zero; limitada a 100; achado repetido conta uma vez', () => {
   assert.equal(pontuar({}).nota, 0);
   const muitos = ['sem-viewport', 'overflow-horizontal', 'cta-abaixo-da-dobra', 'cta-outra-pagina', 'menu-cortado', 'sem-telefone-clicavel', 'sem-viewport'].map((codigo) => ({ codigo }));
-  const r = pontuar({ achados: muitos, sinais: { anosNoMercado: 30, contratando: 'x', avaliacoes: { nota: 5, total: 300 } }, anunciaGoogle: 'sim' });
+  const r = pontuar({ achados: [...muitos, { codigo: 'sem-site' }], sinais: { anosNoMercado: 30, contratando: 'x', avaliacoes: { nota: 5, total: 300 } }, anunciaGoogle: 'sim' });
   assert.equal(r.nota, 100);
   assert.equal(r.motivos.filter((m) => m.motivo === 'sem-viewport').length, 1);
 });

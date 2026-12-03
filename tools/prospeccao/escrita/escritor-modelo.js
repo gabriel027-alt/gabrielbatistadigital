@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import { SEVERIDADE, textoBotao } from '../analise/achados.js';
 import { pareceTitulo } from '../busca/nome.js';
 import { MARCADORES } from '../qualidade/texto.js';
+import { anuncioFraco, NICHOS_TICKET_ALTO, NICHOS_TICKET_MEDIO } from '../busca/pontuacao.js';
 import { preferencias, aplicarPreferencias } from '../qualidade/aprendizado.js';
 
 /** Variante A/B estável por lead (o mesmo lead sempre cai na mesma). */
@@ -54,15 +55,23 @@ export function escreverComModelo({ lead, provas, config, textos, variante = var
   // WhatsApp: mensagem curta, sem assunto nem endereço postal; identificação pelo nome e recusa no fim.
   const whats = lead.canal === 'whatsapp';
   if (whats && !t.whatsapp) throw new Error(`sem modelo de WhatsApp para ${lead.idioma}`);
-  const m = whats ? { ...t, ...t.whatsapp } : t;
-  const doLead = provas.filter((p) => p.leadId === lead.id);
+  // Clínicas (ticket alto e médio): linguagem de agendamento, sem promessa de resultado.
+  const clinica = NICHOS_TICKET_ALTO.test(lead.nicho || '') || NICHOS_TICKET_MEDIO.test(lead.nicho || '');
+  const m = { ...t, ...(clinica && t.clinica?.botao ? { botao: t.clinica.botao } : {}), ...(whats ? t.whatsapp : {}) };
+  m.achados = { ...t.achados, ...(clinica ? t.clinica?.achados : {}), ...(whats ? t.whatsapp?.achados : {}) };
+  const doLead = provas.filter((p) => p.leadId === lead.id && !p.obsoleta);
   const porCodigo = (c) => doLead.find((p) => p.codigo === c);
   const captura = porCodigo('captura-celular');
+  // Anúncio conferido à mão: o modelo depende do destino; destino bom não vira argumento.
+  const chave = (p) => (p.codigo === 'anuncio-ativo' ? `anuncio:${p.valor?.destino}` : p.codigo);
+  // Rodapé antigo ("site abandonado") só apoia outro fato; no WhatsApp, o © conta como emoji e fica de fora.
+  const sev = (p) => (p.codigo === 'anuncio-ativo' ? (anuncioFraco(p.valor) ? 4 : 0) : p.codigo === 'site-abandonado' ? 2 : SEVERIDADE[p.codigo] ?? 0);
   const achados = doLead
-    .filter((p) => t.achados[p.codigo] && SEVERIDADE[p.codigo] >= 1)
+    .filter((p) => m.achados[chave(p)] && sev(p) >= 1)
+    .filter((p) => !(whats && p.codigo === 'site-abandonado'))
     // "Número em texto, não dá para tocar" seria impreciso quando há link de SMS.
     .filter((p) => !(p.codigo === 'sem-telefone-clicavel' && p.valor?.sms))
-    .sort((a, b) => SEVERIDADE[b.codigo] - SEVERIDADE[a.codigo]);
+    .sort((a, b) => sev(b) - sev(a));
   if (!achados.length) throw new Error('lead sem achado com prova: não há o que dizer com honestidade');
   if (!captura) throw new Error('falta a captura no celular (prova da visita)');
 
@@ -73,6 +82,7 @@ export function escreverComModelo({ lead, provas, config, textos, variante = var
     primeiroNome: config.remetente.nome.split(' ')[0],
     apresentacao: config.remetente.apresentacao[lead.idioma],
     cidade: lead.cidade,
+    nicho: lead.nicho,
   };
   const frases = [];
   // Nome da empresa só entra na saudação quando é confiável; senão, saudação neutra.
@@ -80,6 +90,9 @@ export function escreverComModelo({ lead, provas, config, textos, variante = var
   const saudacao = lead.contatoNome ? m.saudacao.comNome : usaEquipe ? m.saudacao.semNome : (m.saudacao.neutra || m.saudacao.semNome);
   frases.push({ paragrafo: 0, tipo: 'saudacao', texto: preencher(saudacao, dados) });
   frases.push({ paragrafo: 1, tipo: 'apresentacao', texto: preencher(m.apresentacao, dados) });
+  // WhatsApp: diz de onde veio o número (regra do Brasil), com a prova do lugar exato.
+  const numero = porCodigo('whatsapp-publico');
+  if (whats && m.origem && numero?.valor?.ondeTexto) frases.push({ paragrafo: 1, tipo: 'fato', texto: preencher(m.origem, { ondeNumero: numero.valor.ondeTexto }), provaIds: [numero.id] });
 
   const anos = porCodigo('anos-no-mercado');
   const aval = porCodigo('avaliacoes');
@@ -87,21 +100,26 @@ export function escreverComModelo({ lead, provas, config, textos, variante = var
   else if (anos?.valor?.anos) frases.push({ paragrafo: 2, tipo: 'forca', texto: preencher(t.forca.anos, { ...dados, anos: anos.valor.anos }), provaIds: [anos.id] });
   else if (aval?.valor?.nota >= 4.5 && aval.valor.total >= 10) frases.push({ paragrafo: 2, tipo: 'forca', texto: preencher(t.forca.avaliacoes, { ...dados, ...aval.valor }), provaIds: [aval.id] });
 
-  frases.push({ paragrafo: 2, tipo: 'fato', texto: preencher(m.abertura[variante], dados), provaIds: [captura.id] });
-  // Achados fortes primeiro; detalhe (severidade 1) só entra quando não há nenhum forte.
-  const fortes = achados.filter((a) => SEVERIDADE[a.codigo] >= 2);
-  const escolhidos = (fortes.length ? fortes : achados).slice(0, 2);
-  // Menu cortado acompanha a largura, quando os dois existem.
+  // Dor forte primeiro (perda concreta); detalhe só entra quando não há nenhum forte. WhatsApp: um fato só.
+  const fortes = achados.filter((a) => sev(a) >= 2);
+  const escolhidos = (fortes.length ? fortes : achados).slice(0, whats ? 1 : 2);
+  // Menu cortado acompanha a largura, quando os dois existem (só no e-mail).
   const menu = achados.find((a) => a.codigo === 'menu-cortado');
-  if (menu && escolhidos.some((a) => a.codigo === 'overflow-horizontal') && !escolhidos.includes(menu)) escolhidos.push(menu);
+  if (!whats && menu && escolhidos.some((a) => a.codigo === 'overflow-horizontal') && !escolhidos.includes(menu)) escolhidos.push(menu);
+  // Sem site ou anúncio: "abri o site no celular" não se aplica quando nenhum fato escolhido é do site.
+  const doSite = escolhidos.some((a) => !['sem-site', 'anuncio-ativo'].includes(a.codigo));
+  if (doSite) frases.push({ paragrafo: 2, tipo: 'fato', texto: preencher(m.abertura[variante], dados), provaIds: [captura.id] });
   for (const a of escolhidos) {
-    const botao = descreverBotao(t, a.valor);
-    const texto = preencher(t.achados[a.codigo].fato, { ...dados, botao, Botao: botao.charAt(0).toUpperCase() + botao.slice(1), fonteNaTela: a.valor?.fonteNaTela });
-    frases.push({ paragrafo: 2, tipo: 'fato', texto, provaIds: [a.id] });
+    const botao = descreverBotao(m, a.valor);
+    const texto = preencher(m.achados[chave(a)].fato, {
+      ...dados, botao, Botao: botao.charAt(0).toUpperCase() + botao.slice(1), fonteNaTela: a.valor?.fonteNaTela,
+      copyright: a.valor?.copyright, biblioteca: m.bibliotecas?.[a.valor?.plataforma], plataforma: m.plataformas?.[a.valor?.id] || a.valor?.plataforma,
+    });
+    frases.push({ paragrafo: 2, tipo: 'fato', texto, provaIds: a.codigo === 'sem-site' ? [a.id, captura.id] : [a.id] });
   }
-  const comSugestao = escolhidos.find((a) => t.achados[a.codigo].sugestao);
+  const comSugestao = escolhidos.find((a) => m.achados[chave(a)].sugestao);
   if (comSugestao) {
-    const modelo = t.achados[comSugestao.codigo];
+    const modelo = m.achados[chave(comSugestao)];
     // A sugestão fala do mesmo elemento da frase: formulário não vira "botão".
     const texto = comSugestao.valor?.tipo === 'formulário' && modelo.sugestaoForm ? modelo.sugestaoForm : modelo.sugestao;
     frases.push({ paragrafo: 2, tipo: 'sugestao', texto });

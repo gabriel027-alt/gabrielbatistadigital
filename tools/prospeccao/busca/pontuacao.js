@@ -1,40 +1,157 @@
 /**
- * Nota de 0 a 100, sempre com o motivo de cada ponto (transparente na tela Buscar).
- * Problema no site pesa mais (é o que justifica o contato); sinais de negócio ativo vêm depois.
+ * Nota 2 (02/12/2026): dor forte primeiro. Nota de 0 a 100, sempre com o motivo e o peso de cada ponto.
+ *
+ * Níveis (o que qualifica um lead para abordagem):
+ *   muito alto: anuncia e o anúncio leva para um destino fraco; não tem site (só Instagram, link na bio, WhatsApp).
+ *   alto: site quebrado (fora do ar, certificado inválido, link de agendamento quebrado, abandonado,
+ *         montado para computador e reduzido no celular, rola para o lado); reputação forte ao lado de site fraco.
+ *   médio: sem botão de pedido, menu cortado, texto pequeno. Ajudam, não qualificam sozinhos.
+ *   cosmético: botão mais abaixo, telefone em texto etc. Podem apoiar uma mensagem, nunca qualificam sozinhos.
+ * Valor do nicho: ticket alto (clínicas, estética, odontologia, cirurgia plástica, med spa) sobe; ticket baixo desce.
+ * Redes e franquias, e sites bons, são descartados antes (achados.js).
  */
-export const PESOS_ACHADO = {
-  'sem-viewport': 30,
-  'overflow-horizontal': 25,
-  'cta-abaixo-da-dobra': 20,
-  'sem-cta': 15,
-  'cta-outra-pagina': 15,
-  'menu-cortado': 10,
-  'sem-telefone-clicavel': 10,
-  'texto-pequeno': 5,
-  'copyright-antigo': 3,
+export const NIVEL_ACHADO = {
+  'sem-site': 'muito-alto',
+  'site-fora-do-ar': 'alto',
+  'ssl-invalido': 'alto',
+  'link-pedido-quebrado': 'alto',
+  'site-abandonado': 'alto',
+  'sem-viewport': 'alto',
+  'overflow-horizontal': 'alto',
+  'sem-cta': 'medio',
+  'menu-cortado': 'medio',
+  'texto-pequeno': 'medio',
+  'cta-abaixo-da-dobra': 'cosmetico',
+  'cta-outra-pagina': 'cosmetico',
+  'cta-so-no-menu': 'cosmetico',
+  'sem-telefone-clicavel': 'cosmetico',
+  'overflow-leve': 'cosmetico',
+  sobreposicao: 'cosmetico',
+  'copyright-antigo': 'cosmetico',
 };
 
-/**
- * @param {{achados:Array<{codigo:string}>, sinais:object, emails?:string[], dominio?:string, anunciaGoogle?:'sim'|'nao'|'nao-conferido'}} entrada
- * @returns {{nota:number, motivos:Array<{pontos:number, motivo:string}>}}
- */
-export function pontuar({ achados = [], sinais = {}, emails = [], dominio = '', anunciaGoogle = 'nao-conferido' }) {
-  const motivos = [];
-  const add = (pontos, motivo) => motivos.push({ pontos, motivo });
-  const vistos = new Set();
-  for (const a of achados) {
-    if (vistos.has(a.codigo) || !PESOS_ACHADO[a.codigo]) continue;
-    vistos.add(a.codigo);
-    add(PESOS_ACHADO[a.codigo], a.rotulo || a.codigo);
-  }
-  if (sinais.anosNoMercado >= 10) add(10, `${sinais.anosNoMercado} anos no mercado: negócio estabelecido`);
-  else if (sinais.anosNoMercado >= 3) add(5, `${sinais.anosNoMercado} anos no mercado`);
-  if (sinais.contratando) add(10, `está contratando ("${sinais.contratando}")`);
-  // Só conta avaliação que o visitante vê na página (número só no JSON-LD não vale).
-  if (sinais.avaliacoes?.visivel && sinais.avaliacoes.total >= 20) add(10, `${sinais.avaliacoes.total} avaliações visíveis na página inicial ("${sinais.avaliacoes.trecho}")`);
-  if (sinais.avaliacoes?.visivel && sinais.avaliacoes.nota >= 4.5) add(5, `nota ${sinais.avaliacoes.nota} visível na página: elogio para citar`);
-  if (anunciaGoogle === 'sim') add(10, 'anuncia no Google: site fraco desperdiça o clique pago');
-  if (emails.some((e) => dominio && e.endsWith(`@${dominio}`))) add(5, 'e-mail no domínio da empresa');
-  const nota = Math.max(0, Math.min(100, motivos.reduce((s, m) => s + m.pontos, 0)));
-  return { nota, motivos };
+export const PESOS_ACHADO = {
+  'sem-site': 40,
+  'site-fora-do-ar': 30,
+  'ssl-invalido': 30,
+  'link-pedido-quebrado': 30,
+  'sem-viewport': 30,
+  'overflow-horizontal': 25,
+  'site-abandonado': 25,
+  'sem-cta': 12,
+  'menu-cortado': 8,
+  'texto-pequeno': 8,
+};
+/** Cada detalhe cosmético vale pouco e a soma tem teto: nunca chega perto de um problema real. */
+export const PESO_COSMETICO = 3;
+export const TETO_COSMETICO = 9;
+export const PESO_ANUNCIO_FRACO = 45;
+export const PESO_ANUNCIO_BOM = 5;
+export const PESO_REPUTACAO = 20;
+
+export const NIVEIS_QUALIFICAM = new Set(['muito-alto', 'alto']);
+
+/** Destinos de anúncio (conferidos à mão na Biblioteca de Anúncios do Meta ou na Central de Transparência do Google). */
+export const DESTINOS_ANUNCIO = {
+  'whatsapp-direto': { fraco: true, texto: 'leva direto para o WhatsApp, sem página' },
+  instagram: { fraco: true, texto: 'leva para o Instagram, sem página própria' },
+  'pagina-sem-agendar': { fraco: true, texto: 'leva para uma página sem botão de agendar' },
+  'pagina-quebrada': { fraco: true, texto: 'leva para uma página quebrada ou que não abre' },
+  'pagina-boa': { fraco: false, texto: 'leva para uma página com agendamento' },
+};
+export const PLATAFORMAS_ANUNCIO = { meta: 'Meta (Facebook/Instagram)', google: 'Google Ads' };
+
+/** Valor do nicho pelo ticket médio. Regra simples e visível; o nome do nicho decide. */
+export const NICHOS_TICKET_ALTO = /cl[íi]nica|est[ée]tica|odonto|dentist|dental|harmoniza|cirurgi|pl[áa]stic|med ?spa|cosmetic|dermat|implante|ortodont|aesthetic|plastic surg/i;
+export const NICHOS_TICKET_MEDIO = /psic[óo]log|terap|therap|counsel|fisioter|nutri/i;
+export const NICHOS_TICKET_BAIXO = /cleaning|limpeza|faxina|landscap|lawn|jardinag|pressure wash|handyman|pet groom|banho e tosa|car wash|lava.?jato|maid/i;
+
+export function valorDoNicho(nicho = '') {
+  if (NICHOS_TICKET_ALTO.test(nicho)) return { pontos: 15, motivo: `nicho de ticket alto (${nicho})` };
+  if (NICHOS_TICKET_MEDIO.test(nicho)) return { pontos: 8, motivo: `nicho de ticket médio (${nicho})` };
+  if (NICHOS_TICKET_BAIXO.test(nicho)) return { pontos: -15, motivo: `nicho de ticket baixo (${nicho})` };
+  return null;
 }
+
+/** Reputação forte: avaliações que o visitante vê na página, com a fonte. */
+export function reputacaoForte(sinais = {}) {
+  const a = sinais.avaliacoes;
+  return Boolean(a?.visivel && a.total >= 40 && a.nota >= 4.5);
+}
+
+export function anuncioFraco(anuncio) {
+  return Boolean(anuncio?.plataforma && DESTINOS_ANUNCIO[anuncio.destino]?.fraco);
+}
+
+/**
+ * Qualificação: o lead só entra para abordagem com uma dor forte (muito alta ou alta).
+ * Detalhe cosmético ou médio, sozinho, nunca qualifica.
+ * @returns {{qualifica:boolean, motivo:string, dores:string[]}}
+ */
+export function qualificar({ achados = [], sinais = {}, anuncio = null }) {
+  const dores = [];
+  if (anuncioFraco(anuncio)) dores.push('anuncio-destino-fraco');
+  for (const a of achados) if (NIVEIS_QUALIFICAM.has(NIVEL_ACHADO[a.codigo]) && !dores.includes(a.codigo)) dores.push(a.codigo);
+  const fraco = achados.some((a) => ['alto', 'medio', 'muito-alto'].includes(NIVEL_ACHADO[a.codigo]));
+  if (reputacaoForte(sinais) && fraco) dores.push('reputacao-forte-site-fraco');
+  if (dores.length) return { qualifica: true, motivo: dores.join(', '), dores };
+  const detalhes = achados.filter((a) => NIVEL_ACHADO[a.codigo]).map((a) => a.codigo);
+  return {
+    qualifica: false,
+    dores,
+    motivo: detalhes.length
+      ? `sem dor forte: só detalhes (${detalhes.join(', ')}). Um anúncio conferido à mão com destino fraco pode qualificar`
+      : 'site bom no celular: sem problema claro para uma abordagem honesta',
+  };
+}
+
+/**
+ * @param {{achados:Array<{codigo:string, rotulo?:string}>, sinais:object, emails?:string[], dominio?:string,
+ *   anunciaGoogle?:'sim'|'nao'|'nao-conferido', nicho?:string, anuncio?:{plataforma:string, destino:string, fonte?:string}|null}} entrada
+ * @returns {{nota:number, motivos:Array<{pontos:number, motivo:string, nivel:string}>, qualifica:boolean}}
+ */
+export function pontuar({ achados = [], sinais = {}, emails = [], dominio = '', anunciaGoogle = 'nao-conferido', nicho = '', anuncio = null }) {
+  const motivos = [];
+  const add = (pontos, motivo, nivel) => motivos.push({ pontos, motivo, nivel });
+
+  if (anuncio?.plataforma && DESTINOS_ANUNCIO[anuncio.destino]) {
+    const d = DESTINOS_ANUNCIO[anuncio.destino];
+    const onde = PLATAFORMAS_ANUNCIO[anuncio.plataforma] || anuncio.plataforma;
+    if (d.fraco) add(PESO_ANUNCIO_FRACO, `anuncia (${onde}) e o anúncio ${d.texto}: o clique pago se perde`, 'muito-alto');
+    else add(PESO_ANUNCIO_BOM, `anuncia (${onde}); o anúncio ${d.texto}`, 'sinal');
+  } else if (anunciaGoogle === 'sim') add(10, 'anuncia no Google (destino do anúncio não conferido)', 'sinal');
+
+  const vistos = new Set();
+  let cosmetico = 0;
+  for (const a of achados) {
+    if (vistos.has(a.codigo)) continue;
+    vistos.add(a.codigo);
+    const nivel = NIVEL_ACHADO[a.codigo];
+    if (!nivel) continue;
+    if (nivel === 'cosmetico') {
+      const p = Math.min(PESO_COSMETICO, TETO_COSMETICO - cosmetico);
+      cosmetico += p;
+      add(p, `${a.rotulo || a.codigo} (detalhe: não qualifica sozinho)`, nivel);
+    } else add(PESOS_ACHADO[a.codigo], a.rotulo || a.codigo, nivel);
+  }
+  const fraco = achados.some((a) => ['alto', 'medio', 'muito-alto'].includes(NIVEL_ACHADO[a.codigo]));
+  if (reputacaoForte(sinais) && fraco) {
+    add(PESO_REPUTACAO, `reputação forte com site fraco: nota ${sinais.avaliacoes.nota}, ${sinais.avaliacoes.total} avaliações visíveis ("${sinais.avaliacoes.trecho}")`, 'alto');
+  } else if (sinais.avaliacoes?.visivel && sinais.avaliacoes.total >= 20) {
+    add(5, `${sinais.avaliacoes.total} avaliações visíveis na página inicial ("${sinais.avaliacoes.trecho}")`, 'sinal');
+  }
+  const nichoValor = valorDoNicho(nicho);
+  if (nichoValor) add(nichoValor.pontos, nichoValor.motivo, 'nicho');
+  if (sinais.anosNoMercado >= 10) add(5, `${sinais.anosNoMercado} anos no mercado: negócio estabelecido`, 'sinal');
+  else if (sinais.anosNoMercado >= 3) add(2, `${sinais.anosNoMercado} anos no mercado`, 'sinal');
+  if (sinais.contratando) add(5, `está contratando ("${sinais.contratando}")`, 'sinal');
+  if (emails.some((e) => dominio && e.endsWith(`@${dominio}`))) add(2, 'e-mail no domínio da empresa', 'sinal');
+
+  const nota = Math.max(0, Math.min(100, motivos.reduce((s, m) => s + m.pontos, 0)));
+  // Ordem de leitura: dor forte primeiro.
+  const ordem = { 'muito-alto': 0, alto: 1, medio: 2, nicho: 3, sinal: 4, cosmetico: 5 };
+  motivos.sort((a, b) => ordem[a.nivel] - ordem[b.nivel] || b.pontos - a.pontos);
+  return { nota, motivos, qualifica: qualificar({ achados, sinais, anuncio }).qualifica };
+}
+
+export const ROTULO_NIVEL = { 'muito-alto': 'Dor muito alta', alto: 'Dor alta', medio: 'Médio', cosmetico: 'Detalhe', nicho: 'Nicho', sinal: 'Sinal' };

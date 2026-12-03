@@ -1,6 +1,6 @@
 {
-  "versao": 4,
-  "observacao": "Modelos por lacunas (escritor padrão e reserva). Cada frase de fato só entra quando existe a prova do código indicado. Sem preço, sem promessa de resultado. {botao} vira o texto do botão entre aspas (sem caixa alta) ou uma descrição genérica.",
+  "versao": 5,
+  "observacao": "Modelos por lacunas (escritor padrão e reserva). Cada frase de fato só entra quando existe a prova do código indicado. Sem preço, sem promessa de resultado. {botao} vira o texto do botão entre aspas (sem caixa alta) ou uma descrição genérica. Versão 5 (02/12/2026): ângulo da perda concreta (anúncio com destino fraco, sem site, certificado inválido, link de agendamento quebrado), linguagem de clínica (agendar, sem promessa de resultado, sem antes e depois) e origem do número no WhatsApp.",
   "en": {
     "assunto": {
       "A": "{site} on a phone",
@@ -58,6 +58,37 @@
       "sem-telefone-clicavel": {
         "fato": "On the phone, your number appears as plain text, so it can't be tapped to call.",
         "sugestao": "Making the number tappable and placing it at the top could turn a visit into a call."
+      },
+      "sem-site": {
+        "fato": "I searched for {nicho} in {cidade}, and the link that shows up for you is {plataforma}, not a website of your own.",
+        "sugestao": "A simple site with your treatments and a clear booking button could help people who search on Google find you."
+      },
+      "ssl-invalido": {
+        "fato": "The browser shows a \"not secure\" warning before the page loads (the security certificate isn't valid).",
+        "sugestao": "Fixing that takes the warning out of the way of people who arrive from Google."
+      },
+      "link-pedido-quebrado": {
+        "fato": "{Botao} leads to a page that doesn't exist (a 404 error).",
+        "sugestao": "With that link fixed, people who try to book reach the booking page."
+      },
+      "site-abandonado": {
+        "fato": "The footer still shows © {copyright}."
+      },
+      "anuncio:whatsapp-direto": {
+        "fato": "I saw in the {biblioteca} that you're running ads, and the ad sends people straight to WhatsApp, without a page that shows your treatments first.",
+        "sugestao": "A simple landing page with your treatments and a clear booking button could help the people who click the ad know what to ask for."
+      },
+      "anuncio:instagram": {
+        "fato": "I saw in the {biblioteca} that you're running ads, and the ad sends people to Instagram instead of a page with a booking button.",
+        "sugestao": "A simple landing page with your treatments and a clear booking button could give the people who click the ad a direct way to book."
+      },
+      "anuncio:pagina-sem-agendar": {
+        "fato": "I saw in the {biblioteca} that you're running ads, and the ad sends people to a page with no booking button.",
+        "sugestao": "A clear booking button at the top of that page could give the people who click the ad a direct way to book."
+      },
+      "anuncio:pagina-quebrada": {
+        "fato": "I saw in the {biblioteca} that you're running ads, and the ad sends people to a page that didn't load when I tried it.",
+        "sugestao": "With that page working, the clicks you pay for land somewhere people can book."
       }
     },
     "pergunta": {
@@ -65,7 +96,44 @@
       "B": "Should I send a short written outline of what I'd change?"
     },
     "despedida": "Best,",
-    "recusa": "If this isn't relevant, just reply \"no\" and I won't contact you again."
+    "recusa": "If this isn't relevant, just reply \"no\" and I won't contact you again.",
+    "bibliotecas": {
+      "meta": "Meta Ad Library",
+      "google": "Google Ads Transparency Center"
+    },
+    "plataformas": {
+      "linktree": "a Linktree page",
+      "linkbio": "a link-in-bio page",
+      "whatsapp": "a WhatsApp link",
+      "instagram": "your Instagram profile",
+      "facebook": "your Facebook page"
+    },
+    "clinica": {
+      "botao": {
+        "comTexto": "the \"{texto}\" button",
+        "semTexto": "the booking button",
+        "formulario": "the booking form"
+      },
+      "achados": {
+        "sem-viewport": {
+          "fato": "It loads as the desktop layout shrunk down to fit the screen.",
+          "sugestao": "A version that fits the phone screen, with the booking button and your number right at the top, could make it easier for someone to book."
+        },
+        "overflow-horizontal": {
+          "fato": "The page is wider than the screen, so it scrolls sideways.",
+          "sugestao": "A layout that fits the phone, with the booking button in view, could make the page easier to use."
+        },
+        "sem-cta": {
+          "fato": "I couldn't find a booking or contact button on the homepage.",
+          "sugestao": "A clear booking button near the top could help visitors reach you."
+        },
+        "cta-abaixo-da-dobra": {
+          "fato": "{Botao} only shows up after a good amount of scrolling.",
+          "sugestao": "Moving that button to the top could help visitors book right away.",
+          "sugestaoForm": "Moving that form up, or adding a button that jumps to it, could help visitors book right away."
+        }
+      }
+    }
   },
   "es": {
     "assunto": {
@@ -209,6 +277,37 @@
       "sem-telefone-clicavel": {
         "fato": "No celular, o telefone aparece como texto e não dá para tocar para ligar.",
         "sugestao": "Deixar o número tocável e colocá-lo no topo pode transformar uma visita em ligação."
+      },
+      "sem-site": {
+        "fato": "Pesquisei {nicho} em {cidade} e, para vocês, aparece {plataforma}, sem site próprio.",
+        "sugestao": "Um site simples, com os tratamentos e o botão do WhatsApp à vista, pode ajudar quem procura no Google a encontrar vocês."
+      },
+      "ssl-invalido": {
+        "fato": "O navegador mostra um aviso de conexão não segura antes de abrir a página (o certificado de segurança está inválido).",
+        "sugestao": "Corrigir isso tira esse aviso da frente de quem chega pelo Google."
+      },
+      "link-pedido-quebrado": {
+        "fato": "{Botao} leva para uma página que não existe (erro 404).",
+        "sugestao": "Com o link corrigido, quem tenta agendar chega ao agendamento."
+      },
+      "site-abandonado": {
+        "fato": "O rodapé ainda mostra © {copyright}."
+      },
+      "anuncio:whatsapp-direto": {
+        "fato": "Vi na {biblioteca} que vocês anunciam, e o anúncio leva direto para o WhatsApp, sem uma página que mostre os tratamentos antes da conversa.",
+        "sugestao": "Uma página simples, com os tratamentos e um botão de agendar, pode ajudar quem clica no anúncio a chegar à conversa sabendo o que procura."
+      },
+      "anuncio:instagram": {
+        "fato": "Vi na {biblioteca} que vocês anunciam, e o anúncio leva para o Instagram, não para uma página própria com botão de agendar.",
+        "sugestao": "Uma página simples, com os tratamentos e um botão de agendar, pode dar a quem clica no anúncio um caminho direto para marcar."
+      },
+      "anuncio:pagina-sem-agendar": {
+        "fato": "Vi na {biblioteca} que vocês anunciam, e o anúncio leva para uma página sem botão de agendar.",
+        "sugestao": "Um botão de agendar no topo dessa página pode dar a quem clica no anúncio um caminho direto para marcar."
+      },
+      "anuncio:pagina-quebrada": {
+        "fato": "Vi na {biblioteca} que vocês anunciam, e o anúncio leva para uma página que não abriu quando testei.",
+        "sugestao": "Com essa página funcionando, o clique pago chega a um lugar onde dá para agendar."
       }
     },
     "pergunta": {
@@ -234,7 +333,45 @@
         "B": "Quer que eu mande aqui um plano curto do que eu mudaria?"
       },
       "despedida": "Abraço,",
-      "recusa": "Se não fizer sentido, é só responder \"não\" que eu não entro mais em contato."
+      "recusa": "Se não fizer sentido, é só responder \"não\" que eu não entro mais em contato.",
+      "origem": "Encontrei este número na página de vocês ({ondeNumero})."
+    },
+    "bibliotecas": {
+      "meta": "Biblioteca de Anúncios do Meta",
+      "google": "Central de Transparência de Anúncios do Google"
+    },
+    "plataformas": {
+      "linktree": "uma página do Linktree",
+      "linkbio": "uma página de link na bio",
+      "whatsapp": "só um link do WhatsApp",
+      "instagram": "o perfil do Instagram",
+      "facebook": "a página do Facebook"
+    },
+    "clinica": {
+      "botao": {
+        "comTexto": "o botão \"{texto}\"",
+        "semTexto": "o botão de agendar",
+        "formulario": "o formulário de agendamento"
+      },
+      "achados": {
+        "sem-viewport": {
+          "fato": "Ele abre a versão de computador reduzida para caber na tela.",
+          "sugestao": "Uma versão feita para o celular, com o botão de agendar no topo, pode facilitar para quem chega pelo Instagram ou pelo Google."
+        },
+        "overflow-horizontal": {
+          "fato": "A página fica mais larga que a tela e rola para o lado.",
+          "sugestao": "Um layout que caiba no celular, com o botão de agendar à vista, pode deixar a página mais fácil de usar."
+        },
+        "sem-cta": {
+          "fato": "Não encontrei um botão de agendar ou de contato na página inicial.",
+          "sugestao": "Um botão de agendar no topo pode ajudar quem visita a falar com vocês."
+        },
+        "cta-abaixo-da-dobra": {
+          "fato": "{Botao} só aparece depois de bastante rolagem.",
+          "sugestao": "Colocar esse botão no topo pode ajudar quem visita a agendar na hora.",
+          "sugestaoForm": "Subir esse formulário, ou um botão que leve até ele, pode ajudar quem visita a agendar na hora."
+        }
+      }
     }
   },
   "pt-PT": {

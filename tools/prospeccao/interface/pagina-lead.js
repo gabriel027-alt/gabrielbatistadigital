@@ -8,7 +8,14 @@ import { linkTransparenciaAds } from '../busca/fontes.js';
 import { MARCADORES, montarCorpo, TIPOS_FRASE } from '../qualidade/texto.js';
 import { apiLigada } from '../escrita/escritor-api.js';
 import { linkWaMe, formatarBR, validarNumeroProspeccao } from '../regras/whatsapp.js';
+import { anuncioFraco, DESTINOS_ANUNCIO, PLATAFORMAS_ANUNCIO, ROTULO_NIVEL } from '../busca/pontuacao.js';
 import fs from 'node:fs';
+
+/** Busca pública na Biblioteca de Anúncios do Meta pelo nome da empresa (só abre a página; nada é lido sozinho). */
+function linkBibliotecaMeta(lead) {
+  const q = new URLSearchParams({ active_status: 'active', ad_type: 'all', country: lead.pais || 'ALL', q: lead.empresa || lead.dominio, search_type: 'keyword_unordered' });
+  return `https://www.facebook.com/ads/library/?${q}`;
+}
 import path from 'node:path';
 
 const ROTULO_TIPO = { saudacao: 'Saudação', apresentacao: 'Apresentação', fato: 'Fato (precisa de prova)', forca: 'Ponto forte (precisa de prova)', sugestao: 'Sugestão', oferta: 'Oferta', pergunta: 'Pergunta', despedida: 'Despedida', assinatura: 'Assinatura', recusa: 'Linha de recusa' };
@@ -41,10 +48,15 @@ function painelProva(lead, analise, provas, config, ctx) {
     <div><p><strong>${p.rotulo}</strong></p><p class="suave num">${resumoValor(p.valor)} · ${dataHora(p.data, config.fuso)}</p>
     ${p.tipo === 'sinal' ? '' : html`<form method="post" action="/prova/${p.id}/conferir" class="inline">${campoCsrf(ctx.sessao)}<input type="hidden" name="conferida" value="${p.conferida ? '0' : '1'}">
       ${p.conferida ? html`${selo('ok', 'Conferi na captura')} <button class="botao pequeno" type="submit">Desmarcar</button>` : html`<button class="botao pequeno" type="submit">Conferi na captura</button> ${selo('atencao', 'não conferido')}`}</form>`}</div></li>`)}</ul>` : html`<p class="suave">Nada medido.</p>`}
-  <h3 class="secao">Anúncios no Google</h3>
-  <p class="suave">Conferência manual no Centro de Transparência de Anúncios (sem API). <a href="${linkTransparenciaAds(lead.dominio, lead.pais)}" target="_blank" rel="noopener noreferrer">Abrir para ${lead.dominio}</a></p>
-  <form method="post" action="/lead/${lead.id}/anuncios" class="linha-form">${campoCsrf(ctx.sessao)}
-    <div class="campo"><label for="anuncia">Anuncia no Google?</label><select id="anuncia" name="anunciaGoogle">${[['nao-conferido', 'Não conferido'], ['sim', 'Sim'], ['nao', 'Não']].map(([v, r]) => html`<option value="${v}" ${lead.sinais?.anunciaGoogle === v ? cru('selected') : ''}>${r}</option>`)}</select></div>
+  <h3 class="secao" id="anuncio">Anúncio (conferido à mão)</h3>
+  <p class="suave">Quem anuncia e manda o clique para um destino fraco tem a dor mais forte. A ferramenta não consulta as bibliotecas sozinha: abra, veja o anúncio e para onde ele leva, e anote aqui com o link de onde viu.
+  <a href="${linkBibliotecaMeta(lead)}" target="_blank" rel="noopener noreferrer">Biblioteca de Anúncios do Meta</a> ·
+  <a href="${linkTransparenciaAds(lead.dominio, lead.pais)}" target="_blank" rel="noopener noreferrer">Transparência de Anúncios do Google</a></p>
+  ${lead.anuncio ? html`<p>${selo(anuncioFraco(lead.anuncio) ? 'ok' : 'neutro', anuncioFraco(lead.anuncio) ? 'Dor muito alta: anúncio com destino fraco' : 'Anuncia, destino bom')} ${PLATAFORMAS_ANUNCIO[lead.anuncio.plataforma]}: ${DESTINOS_ANUNCIO[lead.anuncio.destino]?.texto} · <a href="${lead.anuncio.fonte}" target="_blank" rel="noopener noreferrer">onde vi</a> · ${dataHora(lead.anuncio.conferidoEm, config.fuso)}</p>` : ''}
+  <form method="post" action="/lead/${lead.id}/anuncio" class="linha-form">${campoCsrf(ctx.sessao)}
+    <div class="campo"><label for="anuncio-plataforma">Onde anuncia</label><select id="anuncio-plataforma" name="plataforma"><option value="">Não anuncia / não conferido</option>${Object.entries(PLATAFORMAS_ANUNCIO).map(([v, r]) => html`<option value="${v}" ${lead.anuncio?.plataforma === v ? cru('selected') : ''}>${r}</option>`)}</select></div>
+    <div class="campo"><label for="anuncio-destino">Para onde o anúncio leva</label><select id="anuncio-destino" name="destino">${Object.entries(DESTINOS_ANUNCIO).map(([v, d]) => html`<option value="${v}" ${lead.anuncio?.destino === v ? cru('selected') : ''}>${d.texto[0].toUpperCase()}${d.texto.slice(1)}</option>`)}</select></div>
+    <div class="campo"><label for="anuncio-fonte">Link de onde você viu o anúncio</label><input id="anuncio-fonte" name="fonte" type="url" inputmode="url" value="${lead.anuncio?.fonte || ''}" placeholder="https://www.facebook.com/ads/library/?id=…"></div>
     <div class="campo" style="align-self:end"><button class="botao pequeno" type="submit">Salvar e recalcular nota</button></div>
   </form></section>`;
 }
@@ -194,7 +206,7 @@ export function paginaLead(ctx, leadId, { editar = false, instrucao = null, erro
   <div class="campo" style="align-self:end">${lead.empresaConferida ? selo('ok', 'Nome conferido') : ''} <button class="botao pequeno" type="submit">${lead.empresaConferida ? 'Salvar nome' : 'Confirmar nome'}</button></div>
 </form>
 ${erro ? html`<div class="alerta grave" role="alert">${erro}</div>` : ''}
-${lead.motivos?.length ? html`<details class="cartao"><summary><strong>Por que a nota ${lead.nota}</strong></summary><ul>${lead.motivos.map((m) => html`<li><span class="num">+${m.pontos}</span> ${m.motivo}</li>`)}</ul></details>` : ''}
+${lead.motivos?.length ? html`<details class="cartao"><summary><strong>Por que a nota ${lead.nota}</strong></summary><p class="suave">Dor forte primeiro. Só dor muito alta ou alta qualifica um lead; detalhes apoiam a mensagem, nunca qualificam sozinhos.</p><ul>${lead.motivos.map((m) => html`<li><span class="num">${m.pontos >= 0 ? '+' : ''}${m.pontos}</span> ${m.nivel ? html`<strong>${ROTULO_NIVEL[m.nivel] || m.nivel}:</strong> ` : ''}${m.motivo}</li>`)}</ul></details>` : ''}
 <div class="duas secao">
   <div>${secaoRascunho}${secaoEnvio}${secaoResultado}</div>
   <div>${painelProva(lead, analise, provas, config, ctx)}

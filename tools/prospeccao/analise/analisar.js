@@ -60,8 +60,8 @@ async function recortar(pagina, alvo, arquivo, larguraTela) {
   return true;
 }
 
-async function medirEm(navegador, url, tela, pastaCapturas, prefixo) {
-  const ctx = await navegador.newContext({ ...TELAS[tela], userAgent: AGENTE[tela], locale: 'en-US', serviceWorkers: 'block' });
+async function medirEm(navegador, url, tela, pastaCapturas, prefixo, ignorarSsl = false) {
+  const ctx = await navegador.newContext({ ...TELAS[tela], userAgent: AGENTE[tela], locale: 'en-US', serviceWorkers: 'block', ignoreHTTPSErrors: ignorarSsl });
   const pagina = await ctx.newPage();
   pagina.setDefaultTimeout(20000);
   // Teto por tela: página que trava não segura a busca inteira.
@@ -96,6 +96,7 @@ async function medirEm(navegador, url, tela, pastaCapturas, prefixo) {
       }
     }
     const extras = {};
+    if (tela === 'celular') medicoes.linksQuebrados = await conferirLinksDePedido(ctx, pagina.url(), medicoes.ctas);
     if (tela === 'celular') {
       // Botão de pedido escondido no menu de celular: abre o menu e procura.
       // Botões de menu comuns: ARIA, WordPress/Divi (.mobile_menu_bar), Bootstrap, Wix/Squarespace (burger).
@@ -139,6 +140,48 @@ async function medirEm(navegador, url, tela, pastaCapturas, prefixo) {
   }
 }
 
+/** Erro de certificado (o navegador mostraria a tela de aviso). */
+export const ERRO_SSL = /ERR_CERT|ERR_SSL|SSL_ERROR|certificate|CERT_/i;
+
+/** Endereços que não são site próprio: link na bio, WhatsApp, rede social. */
+export const PLATAFORMAS_SEM_SITE = [
+  { re: /(^|\.)linktr\.ee$/i, nome: 'uma página do Linktree', id: 'linktree' },
+  { re: /(^|\.)(beacons\.ai|bio\.link|linkbio\.co|campsite\.bio|taplink\.(?:cc|at)|lnk\.bio)$/i, nome: 'uma página de link na bio', id: 'linkbio' },
+  { re: /(^|\.)(wa\.me|api\.whatsapp\.com|whatsapp\.com)$/i, nome: 'um link do WhatsApp', id: 'whatsapp' },
+  { re: /(^|\.)instagram\.com$/i, nome: 'o perfil do Instagram', id: 'instagram' },
+  { re: /(^|\.)(facebook\.com|fb\.com)$/i, nome: 'a página do Facebook', id: 'facebook' },
+];
+export function plataformaSemSite(url) {
+  try {
+    const host = new URL(url).hostname;
+    return PLATAFORMAS_SEM_SITE.find((p) => p.re.test(host)) || null;
+  } catch { return null; }
+}
+
+/**
+ * Links de pedido/agendamento que levam a outra página: uma visita simples (GET, como um visitante) a cada um.
+ * Só 404 e 410 contam como quebrado; 401/403/429/5xx costumam ser proteção contra robôs e não viram achado.
+ */
+export async function conferirLinksDePedido(ctx, base, ctas = []) {
+  const vistos = new Set();
+  const quebrados = [];
+  for (const cta of ctas) {
+    if (!cta.href || /^(#|tel:|sms:|mailto:|javascript|whatsapp:)/i.test(cta.href)) continue;
+    let abs;
+    try { abs = new URL(cta.href, base); } catch { continue; }
+    if (!/^https?:$/.test(abs.protocol) || /(^|\.)(wa\.me|whatsapp\.com)$/i.test(abs.hostname)) continue;
+    abs.hash = '';
+    if (abs.href === base.replace(/#.*$/, '') || vistos.has(abs.href)) continue;
+    vistos.add(abs.href);
+    if (vistos.size > 3) break;
+    try {
+      const r = await ctx.request.get(abs.href, { timeout: 10000, failOnStatusCode: false, maxRedirects: 5 });
+      if ([404, 410].includes(r.status())) quebrados.push({ href: abs.href, texto: cta.texto, status: r.status() });
+    } catch { /* sem resposta não prova nada: segue */ }
+  }
+  return quebrados;
+}
+
 /**
  * Analisa um site no PC (1366x768) e no celular (375x812), com capturas como prova.
  * Cada achado leva o recorte da captura que o mostra (`achado.captura`), para conferência humana.
@@ -147,10 +190,19 @@ export async function analisarSite(url, { navegador, pastaCapturas, prefixo = 's
   const proprio = !navegador;
   const nav = navegador || (await abrirNavegador());
   try {
-    const celular = await medirEm(nav, url, 'celular', pastaCapturas, prefixo);
-    const pc = celular.medicoes.erro ? { medicoes: null, capturas: [] } : await medirEm(nav, url, 'pc', pastaCapturas, prefixo);
+    let celular = await medirEm(nav, url, 'celular', pastaCapturas, prefixo);
+    // Certificado inválido: o visitante vê um aviso. Mede assim mesmo (ignorando o aviso) e guarda o erro como prova.
+    let ssl = null;
+    if (celular.medicoes.erro && ERRO_SSL.test(celular.medicoes.erro)) {
+      ssl = { invalido: true, erro: celular.medicoes.erro.replace(/\s+at\s+https?:\S+.*$/, '').slice(0, 120) };
+      celular = await medirEm(nav, url, 'celular', pastaCapturas, prefixo, true);
+      if (!celular.medicoes.erro) celular.medicoes.ssl = ssl;
+    }
+    const pc = celular.medicoes.erro ? { medicoes: null, capturas: [] } : await medirEm(nav, url, 'pc', pastaCapturas, prefixo, Boolean(ssl));
     const data = new Date(relogio()).toISOString();
-    const interpretacao = interpretar({ celular: celular.medicoes, pc: pc.medicoes, extras: celular.extras, canal }, new Date(relogio()).getFullYear());
+    const ps = plataformaSemSite(url);
+    const semSite = ps ? { plataforma: ps.nome, id: ps.id, url } : null;
+    const interpretacao = interpretar({ celular: celular.medicoes, pc: pc.medicoes, extras: celular.extras, canal, semSite }, new Date(relogio()).getFullYear());
     const telaCel = celular.capturas.find((c) => c.tipo === 'primeira-tela')?.arquivo || null;
     for (const a of interpretacao.achados) {
       const alvo = a.codigo === 'cta-abaixo-da-dobra' && a.valor?.tipo === 'formulário' ? 'form' : ALVO_CAPTURA[a.codigo];

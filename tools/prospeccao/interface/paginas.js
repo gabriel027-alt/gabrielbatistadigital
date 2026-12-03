@@ -6,7 +6,7 @@ import { listaDeVerificacao } from '../regras/checklist.js';
 import { PAISES } from '../regras/paises.js';
 import { calcularMetricas, resumoSemanal } from '../metricas/metricas.js';
 import { IDIOMAS } from '../qualidade/estilo.js';
-import { resumosDe } from '../rodada/rodada.js';
+import { resumosDe, configRodada, propostaAguardando } from '../rodada/rodada.js';
 import { Colecao } from '../nucleo/armazenamento.js';
 import { dataLocal } from '../regras/agenda.js';
 
@@ -32,7 +32,7 @@ export function cartaoLead(lead) {
     ? `Descartado: ${lead.descarte?.motivo}`
     : lead.estado === 'enviado' && lead.enviadoEm
       ? `Enviado em ${dataHora(lead.enviadoEm)}${lead.fonte?.startsWith('rodada manual') ? ' (antes da ferramenta)' : ''}. Sem resposta até agora.`
-      : (lead.motivos || []).slice(0, 3).map((m) => `+${m.pontos} ${m.motivo}`).join(' · ');
+      : (lead.motivos || []).slice(0, 3).map((m) => `${m.pontos >= 0 ? '+' : ''}${m.pontos} ${m.motivo}`).join(' · ');
   return html`<article class="cartao lead">
     <div class="nota" aria-label="${lead.nota === null || lead.nota === undefined ? 'Sem nota' : `Nota ${lead.nota} de 100`}">${lead.nota ?? '✓'}</div>
     <h3><a href="/lead/${lead.id}">${lead.empresa}</a></h3>
@@ -65,13 +65,16 @@ function secaoRodadas(ws, agora, config) {
   const hoje = dataLocal(agora, config.fuso);
   const resumos = resumosDe(ws).filter((r) => dataLocal(Date.parse(r.data), config.fuso) === hoje);
   const estados = new Colecao(ws.pasta, 'rodadas', 'rod').filtrar((r) => r.chave.startsWith(hoje) && r.estado !== 'ok');
+  const aviso = propostaAguardando(configRodada(config))
+    ? html`<div class="alerta" role="status">${selo('aprovacao', 'Precisa de você')} <strong>Rotação nova aguardando sua aprovação.</strong> Até lá, as rodadas não fazem busca nova: só medem de novo a fila. <a href="/configuracoes#rodada">Ver e aprovar em Configurações</a></div>`
+    : '';
   if (!resumos.length && !estados.length) {
-    return html`<section class="secao" aria-labelledby="t-rod"><h2 id="t-rod">Rodadas automáticas</h2><p class="vazio">Nenhuma rodada hoje. O agente agendado roda em dias úteis; para rodar agora: <code>npm.cmd run prospeccao:rodada</code>. Rodada nunca envia nada.</p></section>`;
+    return html`<section class="secao" aria-labelledby="t-rod"><h2 id="t-rod">Rodadas automáticas</h2>${aviso}<p class="vazio">Nenhuma rodada hoje. O agente agendado roda em dias úteis; para rodar agora: <code>npm.cmd run prospeccao:rodada</code>. Rodada nunca envia nada.</p></section>`;
   }
-  return html`<section class="secao" aria-labelledby="t-rod"><h2 id="t-rod">Rodadas automáticas de hoje</h2>
+  return html`<section class="secao" aria-labelledby="t-rod"><h2 id="t-rod">Rodadas automáticas de hoje</h2>${aviso}
   <p class="suave">Busca, medição de novo e briefs para o Claude Code. Nada é enviado nem agendado pelas rodadas.</p>
   ${estados.map((e) => html`<div class="alerta ${e.estado === 'falhou' ? 'grave' : ''}" role="status">${e.estado === 'falhou' ? selo('erro', 'Falhou') : e.estado === 'pausada' ? selo('so-voce', 'Pausada') : selo('neutro', e.estado)} ${e.chave}: ${e.erro || e.motivo || ''}</div>`)}
-  ${resumos.reverse().map((r) => html`<article class="cartao"><h3>${dataHora(r.data, config.fuso)} · ${r.item.nicho} em ${r.item.cidade}${r.item.regiao ? `, ${r.item.regiao}` : ''}</h3>
+  ${resumos.reverse().map((r) => html`<article class="cartao"><h3>${dataHora(r.data, config.fuso)} · ${r.item ? `${r.item.nicho} em ${r.item.cidade}${r.item.regiao ? `, ${r.item.regiao}` : ''}` : `Sem busca nova: ${r.semBusca}`}</h3>
     <p><span class="num">${r.novos.length}</span> lead(s) novo(s) · <span class="num">${r.descartados.length}</span> descartado(s) · <span class="num">${r.remedidos}</span> medido(s) de novo · <span class="num">${r.mudaram.length}</span> mudou(aram) · <span class="num">${r.briefs.length}</span> brief(s) · <span class="num">${r.aguardandoAprovacao.length}</span> esperando aprovação</p>
     ${r.novos.length ? html`<p>Novos: ${r.novos.map((n, i) => html`${i ? ', ' : ''}<a href="/lead/${n.leadId}">${n.empresa}</a> (${n.nota})`)}</p>` : ''}
     ${r.mudaram.length ? html`<p>Mudaram: ${r.mudaram.map((m, i) => html`${i ? '; ' : ''}<a href="/lead/${m.leadId}">${m.empresa}</a> (${m.antes || '—'} → ${m.depois || '—'})`)}</p>` : ''}

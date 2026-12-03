@@ -77,13 +77,31 @@ Só problema que aparece na página renderizada (Chrome, 375x812, identificaçã
 
 | Achado | Severidade | Quando |
 | --- | --- | --- |
+| `sem-site` | 3 (muito alta) | o endereço achado é Linktree/link na bio, wa.me, Instagram ou Facebook (`plataformaSemSite`) |
+| `site-fora-do-ar` | 3 | o site não abriu; sem página não há contato, então o lead é descartado |
+| `ssl-invalido` | 3 | erro de certificado; mede de novo ignorando o aviso e guarda o erro |
+| `link-pedido-quebrado` | 3 | link de pedido/agendamento responde 404 ou 410 a um GET simples (403/429/5xx não contam) |
+| `site-abandonado` | 3 | rodapé © de 4+ anos **e** outro achado de severidade 2+ |
 | `sem-viewport` | 3 | viewport ausente ou de largura fixa **e** a página aparece reduzida |
 | `overflow-horizontal` | 3 | `device-width`, mas a página é mais larga que o aparelho |
-| `cta-abaixo-da-dobra`, `sem-cta`, `menu-cortado`, `texto-pequeno` | 2 | nenhum botão, formulário, calculadora ou widget de pedido na primeira tela; "não existe" só depois de medir duas vezes e cruzar com o PC |
-| `cta-so-no-menu`, `cta-outra-pagina`, `sem-telefone-clicavel`, `sobreposicao` | 1 | detalhe; nunca motivo de contato sozinho |
+| `sem-cta`, `menu-cortado`, `texto-pequeno` | 2 (médio) | ajudam, não qualificam sozinhos; "não existe" só depois de medir duas vezes e cruzar com o PC |
+| `cta-abaixo-da-dobra`, `cta-so-no-menu`, `cta-outra-pagina`, `sem-telefone-clicavel`, `sobreposicao`, `overflow-leve` | 1 (detalhe) | apoiam a mensagem; nunca qualificam sozinhos |
 | `copyright-antigo`, `medicao-incerta` | 0 | registro; não entra no texto |
 
-Lead é recomendado só com achado de severidade 2 ou mais, e-mail público e sem sinal de franquia. Regressão com réplicas dos sites checados à mão em `testes/fixtures/regressao.js`.
+### Nota 2 (02/12/2026): dor forte primeiro
+
+`busca/pontuacao.js`: `qualificar()` decide o veredito e `pontuar()` dá a nota com motivo, peso e nível de cada ponto.
+
+- Muito alta: anúncio conferido à mão (`busca/anuncio.js`, prova `anuncio-ativo` com o link da Biblioteca do Meta ou da Transparência do Google) com destino fraco (+45); `sem-site` (+40).
+- Alta: fora do ar, SSL, link quebrado, sem viewport (+30), rola para o lado, abandonado (+25); reputação forte (40+ avaliações visíveis, nota 4,5+) ao lado de site fraco (+20).
+- Médio: sem botão (+12), menu cortado e texto pequeno (+8). Detalhe: +3 cada, teto 9.
+- Nicho: ticket alto (clínica, estética, odonto, harmonização, cirurgia plástica, med spa) +15; médio (psicologia, terapia) +8; baixo (limpeza, jardinagem etc.) −15.
+
+Lead é recomendado só com dor muito alta ou alta, contato público do canal e sem sinal de franquia. Medir de novo sem mudança nos achados não descarta pela regra nova (rascunho guardado continua opcional). Regressão com réplicas dos sites checados à mão em `testes/fixtures/regressao.js`.
+
+### Rotação proposta
+
+`rodada/rodada.js`: `migrarRotacao` (uma vez, versão 2) tira limpeza residencial da rotação ativa (vai para `rodada.retirados`; leads e histórico ficam) e grava `rodada.proposta` com estado `aguardando`. Enquanto aguardar, a rodada não busca nem grava brief: só mede de novo a fila e o resumo diz "rotação nova aguardando sua aprovação". `aprovarProposta` (botão em Configurações) e `alternarBloco` (capitais, desligadas por padrão).
 
 ## Garantias e onde são impostas
 

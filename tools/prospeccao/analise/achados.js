@@ -5,14 +5,21 @@
  * Severidade: 3 = problema claro no celular; 2 = atrapalha o pedido de orçamento; 1 = detalhe; 0 = fraco demais sozinho.
  */
 import { normalizarBR, NUMERO_PRINCIPAL } from '../regras/whatsapp.js';
+import { qualificar } from '../busca/pontuacao.js';
 
 export const SEVERIDADE = {
+  'sem-site': 3,
+  'site-fora-do-ar': 3,
+  'ssl-invalido': 3,
+  'link-pedido-quebrado': 3,
+  'site-abandonado': 3,
   'sem-viewport': 3,
   'overflow-horizontal': 3,
-  'cta-abaixo-da-dobra': 2,
   'sem-cta': 2,
   'menu-cortado': 2,
   'texto-pequeno': 2,
+  // Nota 2: botão mais abaixo virou detalhe (apoia a mensagem, não qualifica sozinho).
+  'cta-abaixo-da-dobra': 1,
   'cta-so-no-menu': 1,
   'overflow-leve': 1,
   'cta-outra-pagina': 1,
@@ -26,6 +33,7 @@ export const SEVERIDADE = {
 export const ALVO_CAPTURA = {
   'cta-abaixo-da-dobra': 'cta',
   'cta-outra-pagina': 'cta',
+  'link-pedido-quebrado': 'cta',
   'sem-telefone-clicavel': 'tel',
   'menu-cortado': 'nav',
   sobreposicao: 'sobreposicao',
@@ -45,8 +53,19 @@ export function interpretar(m, anoAtual = new Date().getFullYear()) {
   const achados = [];
   const add = (codigo, rotulo, valor) => achados.push({ codigo, severidade: SEVERIDADE[codigo], rotulo, valor });
 
-  if (!c || c.erro) return { achados, sinais: {}, veredito: { abordar: false, motivo: `site não abriu${c?.erro ? ` (${c.erro})` : ''}` } };
+  if (!c || c.erro) {
+    // Fora do ar é dor alta, mas sem a página não há contato público para uma abordagem honesta.
+    if (c?.erro) add('site-fora-do-ar', `O site não abriu (${c.erro})`, { erro: c.erro });
+    return { achados, sinais: {}, veredito: { abordar: false, motivo: `site não abriu${c?.erro ? ` (${c.erro})` : ''}: sem página, sem contato público` } };
+  }
+  // Sem site: a empresa só tem link na bio, WhatsApp ou rede social. Os testes de layout não se aplicam.
+  if (m.semSite) {
+    add('sem-site', `Sem site próprio: o endereço encontrado é ${m.semSite.plataforma} (${m.semSite.url})`, { ...m.semSite });
+    const sinais = sinaisDe(c, anoAtual);
+    return { achados, sinais, veredito: vereditoDe(m, c, achados, sinais) };
+  }
   if (c.caracteres < 200) return { achados, sinais: {}, veredito: { abordar: false, motivo: 'página praticamente vazia' } };
+  if (c.ssl?.invalido) add('ssl-invalido', `Certificado de segurança inválido: o navegador mostra um aviso antes de abrir o site (${c.ssl.erro})`, { erro: c.ssl.erro });
 
   const tipo = c.tipoViewport || (!c.viewportMeta ? 'ausente' : /device-width/i.test(c.viewportMeta) ? 'device-width' : 'largura-fixa');
   const dispW = c.larguraDispositivo || 375;
@@ -106,17 +125,27 @@ export function interpretar(m, anoAtual = new Date().getFullYear()) {
     const tipoSob = /cookie/i.test(sob.texto) ? 'aviso de cookies' : sob.chat ? 'janela de chat' : 'janela sobreposta';
     add('sobreposicao', `${tipoSob[0].toUpperCase()}${tipoSob.slice(1)} cobre ${sob.fracao}% da primeira tela${sob.texto ? `: "${sob.texto.slice(0, 50)}"` : ''}`, { fracao: sob.fracao, tipo: tipoSob });
   }
-  if (c.copyright && c.copyright <= anoAtual - 3) add('copyright-antigo', `Rodapé com © ${c.copyright}`, { copyright: c.copyright });
+  // Link de pedido/agendamento que responde "página não encontrada" (conferido com uma visita simples, sem enviar nada).
+  const quebrado = (c.linksQuebrados || [])[0];
+  if (quebrado) add('link-pedido-quebrado', `O link "${textoBotao(quebrado.texto) || quebrado.href}" leva a uma página que não existe (HTTP ${quebrado.status})`, { href: quebrado.href, ctaTexto: textoBotao(quebrado.texto), status: quebrado.status });
+  if (c.copyright && c.copyright <= anoAtual - 3) {
+    // Abandonado = rodapé de 4+ anos E outro sinal de problema. Rodapé velho sozinho não diz nada.
+    const outros = achados.filter((a) => SEVERIDADE[a.codigo] >= 2).map((a) => a.codigo);
+    if (c.copyright <= anoAtual - 4 && outros.length) add('site-abandonado', `Rodapé com © ${c.copyright} e outros sinais de site sem manutenção (${outros.join(', ')})`, { copyright: c.copyright, outros });
+    else add('copyright-antigo', `Rodapé com © ${c.copyright}`, { copyright: c.copyright });
+  }
 
   const sinais = sinaisDe(c, anoAtual);
-  const fortes = achados.filter((a) => a.severidade >= 2);
-  let veredito;
-  if (sinais.franquia) veredito = { abordar: false, motivo: `parece franquia ("${sinais.franquia}")` };
-  else if (m.canal === 'whatsapp' && !whatsappPublico(c)) veredito = { abordar: false, motivo: 'sem WhatsApp público no site' };
-  else if (m.canal !== 'whatsapp' && !c.emails?.length) veredito = { abordar: false, motivo: 'sem e-mail público no site' };
-  else if (!fortes.length) veredito = { abordar: false, motivo: 'site bom no celular: sem problema claro para uma abordagem honesta' };
-  else veredito = { abordar: true, motivo: fortes.map((a) => a.codigo).join(', ') };
-  return { achados: achados.sort((a, b) => b.severidade - a.severidade), sinais, veredito };
+  return { achados: achados.sort((a, b) => b.severidade - a.severidade), sinais, veredito: vereditoDe(m, c, achados, sinais) };
+}
+
+/** Rede/franquia e falta de contato descartam; depois, só dor forte qualifica (pontuacao.js). */
+function vereditoDe(m, c, achados, sinais) {
+  if (sinais.franquia) return { abordar: false, motivo: `parece franquia ("${sinais.franquia}")` };
+  if (m.canal === 'whatsapp' && !whatsappPublico(c)) return { abordar: false, motivo: m.semSite ? 'sem WhatsApp público na página' : 'sem WhatsApp público no site' };
+  if (m.canal !== 'whatsapp' && !c.emails?.length) return { abordar: false, motivo: 'sem e-mail público no site' };
+  const q = qualificar({ achados, sinais });
+  return { abordar: q.qualifica, motivo: q.motivo };
 }
 
 /** Primeiro WhatsApp público válido do site (número brasileiro normalizado + onde foi achado). */

@@ -10,9 +10,11 @@ import { pastaTemporaria } from './ajuda.js';
 /** Sites checados à mão (Charlotte e Raleigh): a análise tem de chegar ao mesmo resultado. */
 test('regressão: Charlotte (falsos achados corrigidos) e Raleigh (e-mails de ouro)', async (t) => {
   const servidor = http.createServer((req, res) => {
+    // Outras páginas do "site" existem (200); só caminho com "quebrado" responde 404.
     const f = REGRESSAO.find((x) => x.caminho === req.url.split('?')[0]);
-    res.writeHead(f ? 200 : 404, { 'Content-Type': 'text/html; charset=utf-8' });
-    res.end(f ? f.html : '<!doctype html><title>404</title>');
+    const quebrado = !f && /quebrado/.test(req.url);
+    res.writeHead(quebrado ? 404 : 200, { 'Content-Type': 'text/html; charset=utf-8' });
+    res.end(f ? f.html : quebrado ? '<!doctype html><title>404</title>' : '<!doctype html><title>Outra página</title><p>Outra página do site.</p>');
   });
   await new Promise((r) => servidor.listen(0, '127.0.0.1', r));
   const raiz = `http://127.0.0.1:${servidor.address().port}`;

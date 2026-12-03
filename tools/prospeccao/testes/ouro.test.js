@@ -96,14 +96,22 @@ test('escritor: sugestão casa com formulário; detalhe leve não entra quando h
   const provas = [
     ...ex.provas.filter((p) => p.codigo === 'captura-celular'),
     { id: 'p-form', leadId: lead.id, codigo: 'cta-abaixo-da-dobra', tipo: 'medicao', rotulo: 'Formulário em 3541 px', valor: { ctaTexto: null, ctaTopo: 3541, alturaTela: 812, tipo: 'formulário' } },
-    { id: 'p-outra', leadId: lead.id, codigo: 'cta-outra-pagina', tipo: 'medicao', rotulo: 'Pedido em outra página', valor: {} },
   ];
   for (const idioma of ['en', 'es', 'pt-BR', 'pt-PT']) {
     const r = escreverComModelo({ lead: { ...lead, idioma }, provas, config, textos, variante: 'A' });
     const todo = r.frases.map((f) => f.texto).join(' ');
     assert.ok(!/that button|ese botón|esse botão/.test(todo), `${idioma}: sugestão fala de botão para um formulário`);
-    assert.ok(!r.frases.some((f) => f.provaIds?.includes('p-outra')), `${idioma}: detalhe leve entrou`);
     assert.equal(avaliarRascunho({ rascunho: r, provas, leadId: lead.id }).ok, true, idioma);
+  }
+  // Com um achado forte, o detalhe (botão mais abaixo, pedido em outra página) não entra.
+  const comForte = [...provas,
+    { id: 'p-outra', leadId: lead.id, codigo: 'cta-outra-pagina', tipo: 'medicao', rotulo: 'Pedido em outra página', valor: {} },
+    { id: 'p-forte', leadId: lead.id, codigo: 'overflow-horizontal', tipo: 'medicao', rotulo: 'Página com 768 px numa tela de 375 px', valor: { larguraPagina: 768, larguraTela: 375 } }];
+  for (const idioma of ['en', 'pt-BR']) {
+    const r = escreverComModelo({ lead: { ...lead, idioma }, provas: comForte, config, textos, variante: 'A' });
+    assert.ok(r.frases.some((f) => f.provaIds?.includes('p-forte')), `${idioma}: faltou o forte`);
+    assert.ok(!r.frases.some((f) => f.provaIds?.includes('p-outra') || f.provaIds?.includes('p-form')), `${idioma}: detalhe leve entrou`);
+    assert.equal(avaliarRascunho({ rascunho: r, provas: comForte, leadId: lead.id }).ok, true, idioma);
   }
 });
 

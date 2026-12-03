@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync, spawn } from 'node:child_process';
-import { executarRodada, lerRotacaoTexto, configRodada, resumosDe } from '../rodada/rodada.js';
+import { executarRodada, lerRotacaoTexto, configRodada, resumosDe, textoResumo, migrarRotacao, aprovarProposta, alternarBloco, ROTACAO_ANTIGA, VERSAO_ROTACAO } from '../rodada/rodada.js';
 import { pausar } from '../regras/operacoes.js';
 import { aprovar } from '../regras/checklist.js';
 import { Colecao } from '../nucleo/armazenamento.js';
@@ -22,8 +22,64 @@ function buscaFalsa(chamadas) {
 }
 const semMudanca = async () => ({ mudou: false, continua: true, antes: 'sem-viewport', depois: 'sem-viewport' });
 
-test('rodada: busca o próximo item, grava brief e resumo, avança a rotação, não envia nada', async () => {
+/** Workspace de teste com uma rotação já aprovada (os testes antigos usam a de limpeza como exemplo). */
+function wsComRotacao(op) {
+  const ws = criarWsTeste(op);
+  ws.alterarConfig((c) => { c.rodada = { versao: VERSAO_ROTACAO, rotacao: ROTACAO_ANTIGA, proximo: 0, maximo: 10 }; });
+  return ws;
+}
+
+test('rotação nova: aguardando aprovação, a rodada não busca, só mede de novo a fila, e não grava brief', async () => {
   const ws = criarWsTeste();
+  const { lead } = criarRascunhoPronto(ws, 2);
+  const chamadas = [];
+  const medidos = [];
+  const r = await executarRodada(ws, { buscaFn: buscaFalsa(chamadas), reanalisarFn: async (w, id) => { medidos.push(id); return { mudou: false, continua: true }; } });
+  assert.equal(r.estado, 'ok');
+  assert.deepEqual(chamadas, [], 'nenhuma busca nova');
+  assert.deepEqual(medidos, [lead.id], 'mede de novo a fila');
+  assert.equal(r.resumo.semBusca, 'rotação nova aguardando sua aprovação');
+  assert.equal(r.resumo.briefs.length, 0);
+  assert.match(textoResumo(r.resumo), /Sem busca nova \(rotação nova aguardando sua aprovação\)/);
+  const cr = configRodada(ws.config());
+  assert.equal(cr.proposta.estado, 'aguardando');
+  assert.ok(!cr.rotacao.some((x) => /house cleaning/.test(x.nicho)), 'limpeza saiu da rotação ativa');
+  assert.equal(cr.retirados.length, 4, 'itens retirados ficam registrados');
+  assert.equal(cr.proximo, 0, 'sem busca, a rotação não anda');
+});
+
+test('rotação nova: proposta tem Brasil (WhatsApp, MG; capitais desligadas) e EUA (e-mail); aprovar libera a busca', async () => {
+  const ws = criarWsTeste();
+  migrarRotacao(ws);
+  const p = configRodada(ws.config()).proposta;
+  const br = p.itens.filter((x) => x.pais === 'BR');
+  const us = p.itens.filter((x) => x.pais === 'US');
+  assert.ok(br.every((x) => x.canal === 'whatsapp' && x.idioma === 'pt-BR'));
+  assert.ok(us.every((x) => x.canal === 'email' && x.idioma === 'en'));
+  assert.deepEqual([...new Set(us.map((x) => x.nicho))], ['med spa', 'cosmetic dentist', 'dental clinic']);
+  assert.deepEqual([...new Set(us.map((x) => x.cidade))], ['Raleigh', 'Charlotte', 'Austin', 'Tampa']);
+  assert.deepEqual([...new Set(br.filter((x) => x.ativo).map((x) => x.cidade))], ['Belo Horizonte', 'Montes Claros', 'Uberlândia', 'Juiz de Fora', 'Contagem']);
+  assert.ok(br.filter((x) => x.bloco === 'brasil-capitais').every((x) => x.ativo === false), 'capitais desligadas');
+  assert.equal(p.itens[0].cidade, 'Belo Horizonte');
+  aprovarProposta(ws, 'usuario');
+  assert.throws(() => aprovarProposta(ws, 'usuario'), /aguardando/, 'aprovar duas vezes não faz nada');
+  const cr = configRodada(ws.config());
+  assert.equal(cr.proposta.estado, 'aprovada');
+  assert.equal(cr.ativos.length, 25 + 12);
+  assert.ok(ws.registro.ler().some((l) => l.acao === 'rotacao-aprovada'));
+  const chamadas = [];
+  const r = await executarRodada(ws, { buscaFn: buscaFalsa(chamadas), reanalisarFn: semMudanca });
+  assert.deepEqual(chamadas, ['Belo Horizonte']);
+  assert.equal(r.resumo.item.canal, 'whatsapp');
+  // Ligar o bloco das capitais acrescenta os itens dele aos ativos.
+  alternarBloco(ws, 'brasil-capitais', true);
+  assert.equal(configRodada(ws.config()).ativos.length, 25 + 12 + 25);
+  // Migração roda uma vez só.
+  assert.equal(migrarRotacao(ws), false);
+});
+
+test('rodada: busca o próximo item, grava brief e resumo, avança a rotação, não envia nada', async () => {
+  const ws = wsComRotacao();
   const chamadas = [];
   const r = await executarRodada(ws, { buscaFn: buscaFalsa(chamadas), reanalisarFn: semMudanca });
   assert.equal(r.estado, 'ok');
@@ -41,7 +97,7 @@ test('rodada: busca o próximo item, grava brief e resumo, avança a rotação, 
 });
 
 test('rodada: idempotente no mesmo turno; --forcar roda de novo; outro turno pega o item seguinte', async () => {
-  const ws = criarWsTeste();
+  const ws = wsComRotacao();
   const chamadas = [];
   await executarRodada(ws, { buscaFn: buscaFalsa(chamadas), reanalisarFn: semMudanca });
   const segunda = await executarRodada(ws, { buscaFn: buscaFalsa(chamadas), reanalisarFn: semMudanca });
@@ -57,7 +113,7 @@ test('rodada: idempotente no mesmo turno; --forcar roda de novo; outro turno peg
 });
 
 test('rodada: respeita "Pausar tudo" (não busca nem mede nada)', async () => {
-  const ws = criarWsTeste();
+  const ws = wsComRotacao();
   pausar(ws, 'teste');
   const chamadas = [];
   const r = await executarRodada(ws, { buscaFn: buscaFalsa(chamadas), reanalisarFn: async () => { throw new Error('não deveria medir'); } });
@@ -67,7 +123,7 @@ test('rodada: respeita "Pausar tudo" (não busca nem mede nada)', async () => {
 });
 
 test('rodada: outra rodada viva em andamento → esta não faz nada', async () => {
-  const ws = criarWsTeste();
+  const ws = wsComRotacao();
   fs.writeFileSync(path.join(ws.pasta, 'rodada.trava'), JSON.stringify({ pid: process.pid, desde: new Date().toISOString() }));
   const chamadas = [];
   const r = await executarRodada(ws, { buscaFn: buscaFalsa(chamadas), reanalisarFn: semMudanca });
@@ -79,7 +135,7 @@ test('rodada: outra rodada viva em andamento → esta não faz nada', async () =
 });
 
 test('rodada: mede de novo a fila; aprovado cujo problema sumiu sai da fila (nada é agendado)', async () => {
-  const ws = criarWsTeste();
+  const ws = wsComRotacao();
   configurarAssinatura(ws);
   desligarEnsaio(ws);
   const { lead, rascunhoId } = criarRascunhoPronto(ws, 2);
@@ -94,7 +150,7 @@ test('rodada: mede de novo a fila; aprovado cujo problema sumiu sai da fila (nad
 });
 
 test('rodada: falha marca "falhou", solta a trava e propaga o erro', async () => {
-  const ws = criarWsTeste();
+  const ws = wsComRotacao();
   await assert.rejects(executarRodada(ws, { buscaFn: async () => { throw new Error('rede caiu'); }, reanalisarFn: semMudanca }), /rede caiu/);
   const rods = new Colecao(ws.pasta, 'rodadas', 'rod').todos();
   assert.equal(rods.at(-1).estado, 'falhou');
@@ -124,7 +180,9 @@ test('rotação: texto validado (canal ainda não disponível e país desconheci
   assert.equal(lerRotacaoTexto('clínica odontológica | Montes Claros | MG | BR | pt-BR | whatsapp')[0].canal, 'whatsapp');
   assert.throws(() => lerRotacaoTexto('dentista | Montes Claros | MG | BR | pt-BR | pombo'), /canal ainda não disponível/);
   assert.throws(() => lerRotacaoTexto('x | y | z | ZZ | en | email'), /país desconhecido/);
-  assert.equal(configRodada({}).rotacao.length, 4);
+  // Workspace novo: nenhuma rotação ativa até aprovar a proposta.
+  assert.equal(configRodada({}).ativos.length, 0);
+  assert.equal(configRodada({}).proposta.estado, 'aguardando');
 });
 
 test('CLI: rodada com erro sai com código ≠ 0 e deixa o motivo no log', () => {
@@ -132,7 +190,7 @@ test('CLI: rodada com erro sai com código ≠ 0 e deixa o motivo no log', () =>
   const pasta = path.join(dados, 'workspaces', 'gabriel');
   fs.mkdirSync(pasta, { recursive: true });
   const base = JSON.parse(fs.readFileSync(path.join(RAIZ_FERRAMENTA, 'modelos', 'workspace-gabriel', 'workspace.json'), 'utf8'));
-  base.rodada = { rotacao: [{ nicho: 'x', cidade: 'y', regiao: '', pais: 'US', idioma: 'en', canal: 'pombo' }], proximo: 0, maximo: 3 };
+  base.rodada = { versao: 2, rotacao: [{ nicho: 'x', cidade: 'y', regiao: '', pais: 'US', idioma: 'en', canal: 'pombo' }], proximo: 0, maximo: 3 };
   fs.writeFileSync(path.join(pasta, 'workspace.json'), JSON.stringify(base));
   const r = spawnSync(process.execPath, [path.join(RAIZ_FERRAMENTA, 'cli.js'), 'rodada'], { env: { ...process.env, PROSPECCAO_DADOS: dados }, encoding: 'utf8', timeout: 60000 });
   assert.notEqual(r.status, 0);
