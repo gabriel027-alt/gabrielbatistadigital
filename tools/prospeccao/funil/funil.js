@@ -6,6 +6,7 @@ import { listaDeVerificacao } from '../regras/checklist.js';
  * com as mesmas conferências. Aqui nada muda estado: só lê.
  */
 export const ETAPAS = [
+  { id: 'conferir', rotulo: 'Conferir à mão' },
   { id: 'analisado', rotulo: 'Analisado' },
   { id: 'aprovado', rotulo: 'Aprovado' },
   { id: 'enviado', rotulo: 'Enviado' },
@@ -39,6 +40,8 @@ const ROTULO_FALTA = {
 /** Etapa do lead (ou null quando ele não entra no funil, como os descartados). */
 export function etapaDe(lead, agora) {
   switch (lead.estado) {
+    case 'conferir':
+      return 'conferir';
     case 'analisado':
     case 'rascunho':
       return 'analisado';
@@ -72,6 +75,7 @@ function desde(lead, etapa, ws) {
  * @returns {{texto:string, precisaDeMim:boolean, acao:null|{tipo:'aprovar', rascunhoId:string}, ancora?:string}}
  */
 export function proximaAcao(ws, lead, etapa, agora) {
+  if (etapa === 'conferir') return { texto: 'abrir o perfil no Instagram e anotar bio e link', precisaDeMim: true, acao: null, ancora: 'instagram' };
   if (etapa === 'analisado') {
     const r = lead.rascunhoId ? ws.rascunhos.obter(lead.rascunhoId) : null;
     if (!r || r.estado !== 'pronto') return { texto: 'escrever o rascunho', precisaDeMim: true, acao: null };

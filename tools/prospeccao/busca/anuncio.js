@@ -7,7 +7,7 @@ import { pontuar, anuncioFraco, DESTINOS_ANUNCIO, PLATAFORMAS_ANUNCIO } from './
  */
 export const FONTES_ANUNCIO = /^https:\/\/(?:www\.)?(?:facebook\.com\/ads\/library|adstransparency\.google\.com)\b/i;
 
-export function salvarAnuncio(ws, leadId, { plataforma, destino, fonte }, ator = 'usuario') {
+export function salvarAnuncio(ws, leadId, { plataforma, destino, fonte, extras = {} }, ator = 'usuario') {
   const lead = ws.leads.obter(leadId);
   if (!lead) throw new Error('lead não encontrado');
   const antigas = ws.provas.filtrar((p) => p.leadId === leadId && p.codigo === 'anuncio-ativo' && !p.obsoleta);
@@ -22,10 +22,11 @@ export function salvarAnuncio(ws, leadId, { plataforma, destino, fonte }, ator =
   if (!DESTINOS_ANUNCIO[destino]) throw new Error('Escolha para onde o anúncio leva.');
   if (!FONTES_ANUNCIO.test(fonte || '')) throw new Error('Cole o link da Biblioteca de Anúncios do Meta (facebook.com/ads/library) ou da Central de Transparência do Google (adstransparency.google.com) onde você viu o anúncio.');
   const conferidoEm = new Date(ws.relogio()).toISOString();
-  const anuncio = { plataforma, destino, fonte, conferidoEm };
+  const anuncio = { plataforma, destino, fonte, conferidoEm, ...extras };
+  const detalhes = [extras.pagina && `página "${extras.pagina}"`, extras.anuncioId && `anúncio ${extras.anuncioId}`, extras.ativoDesde && `ativo desde ${extras.ativoDesde.split('-').reverse().join('/')}`, extras.destinoUrl && `destino ${extras.destinoUrl}`].filter(Boolean).join(', ');
   const prova = ws.provas.inserir({
     leadId, codigo: 'anuncio-ativo', tipo: 'anuncio', url: fonte, data: conferidoEm,
-    rotulo: `Anúncio ativo em ${PLATAFORMAS_ANUNCIO[plataforma]}, conferido à mão: ${DESTINOS_ANUNCIO[destino].texto}`,
+    rotulo: `Anúncio ativo em ${PLATAFORMAS_ANUNCIO[plataforma]}, conferido à mão: ${DESTINOS_ANUNCIO[destino].texto}${detalhes ? ` (${detalhes})` : ''}`,
     valor: anuncio, conferida: true,
   });
   ws.leads.atualizar(leadId, { anuncio, sinais: { ...lead.sinais, anunciaGoogle: plataforma === 'google' ? 'sim' : lead.sinais?.anunciaGoogle } });
@@ -43,7 +44,7 @@ export function salvarAnuncio(ws, leadId, { plataforma, destino, fonte }, ator =
 export function recalcularNota(ws, leadId) {
   const lead = ws.leads.obter(leadId);
   const analise = lead.analiseId ? ws.analises.obter(lead.analiseId) : null;
-  const r = pontuar({ achados: analise?.achados || [], sinais: analise?.sinais || {}, emails: lead.emails, dominio: lead.dominio, anunciaGoogle: lead.sinais?.anunciaGoogle, nicho: lead.nicho, anuncio: lead.anuncio });
+  const r = pontuar({ achados: analise?.achados || [], sinais: { ...(analise?.sinais || {}), instagram: lead.instagram }, emails: lead.emails, dominio: lead.dominio, anunciaGoogle: lead.sinais?.anunciaGoogle, nicho: lead.nicho, anuncio: lead.anuncio });
   ws.leads.atualizar(leadId, { nota: r.nota, motivos: r.motivos });
   return r;
 }

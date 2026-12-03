@@ -131,14 +131,18 @@ const decodificar = (s) => s.replace(/&apos;/g, "'").replace(/&amp;/g, '&').repl
 /** Lê a página de resultados do DuckDuckGo HTML. */
 export function lerDuckDuckGo(html) {
   const saida = [];
-  for (const m of html.matchAll(/<a[^>]+class="[^"]*result__a[^"]*"[^>]+href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)) {
+  const achados = [...html.matchAll(/<a[^>]+class="[^"]*result__a[^"]*"[^>]+href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)];
+  achados.forEach((m, i) => {
     let href = decodificar(m[1]);
     const uddg = /[?&]uddg=([^&]+)/.exec(href);
     if (uddg) href = decodeURIComponent(uddg[1]);
     if (href.startsWith('//')) href = `https:${href}`;
-    if (/duckduckgo\.com\/y\.js/.test(href)) continue; // anúncio
-    saida.push({ titulo: decodificar(m[2]), url: href, fonte: 'duckduckgo' });
-  }
+    if (/duckduckgo\.com\/y\.js/.test(href)) return; // anúncio
+    // Trecho do resultado (texto que o buscador mostra), até o próximo resultado.
+    const resto = html.slice(m.index + m[0].length, achados[i + 1]?.index ?? html.length);
+    const trecho = /class="[^"]*result__snippet[^"]*"[^>]*>([\s\S]*?)<\/(?:a|div|td)>/.exec(resto);
+    saida.push({ titulo: decodificar(m[2]), url: href, fonte: 'duckduckgo', ...(trecho ? { trecho: decodificar(trecho[1]).replace(/\s+/g, ' ') } : {}) });
+  });
   return saida;
 }
 

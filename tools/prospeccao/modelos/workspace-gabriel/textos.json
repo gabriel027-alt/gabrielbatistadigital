@@ -1,5 +1,5 @@
 {
-  "versao": 5,
+  "versao": 6,
   "observacao": "Modelos por lacunas (escritor padrão e reserva). Cada frase de fato só entra quando existe a prova do código indicado. Sem preço, sem promessa de resultado. {botao} vira o texto do botão entre aspas (sem caixa alta) ou uma descrição genérica. Versão 5 (02/12/2026): ângulo da perda concreta (anúncio com destino fraco, sem site, certificado inválido, link de agendamento quebrado), linguagem de clínica (agendar, sem promessa de resultado, sem antes e depois) e origem do número no WhatsApp.",
   "en": {
     "assunto": {
@@ -89,6 +89,22 @@
       "anuncio:pagina-quebrada": {
         "fato": "I saw in the {biblioteca} that you're running ads, and the ad sends people to a page that didn't load when I tried it.",
         "sugestao": "With that page working, the clicks you pay for land somewhere people can book."
+      },
+      "anuncio:pagina-ruim-celular": {
+        "fato": "I saw in the {biblioteca} that you're running ads, and the ad sends people to a page that doesn't fit a phone screen.",
+        "sugestao": "With that page fitting the phone, the people who click the ad can read it and book without effort."
+      },
+      "anuncio:agendamento-quebrado": {
+        "fato": "I saw in the {biblioteca} that you're running ads, and the ad sends people to a page where the booking link returns an error.",
+        "sugestao": "With that link fixed, the people who click the ad reach the booking page."
+      },
+      "anuncio:facebook": {
+        "fato": "I saw in the {biblioteca} that you're running ads, and the ad sends people to your Facebook page instead of a website of your own.",
+        "sugestao": "A simple landing page with your treatments and a clear booking button could give the people who click the ad a direct way to book."
+      },
+      "anuncio:link-na-bio": {
+        "fato": "I saw in the {biblioteca} that you're running ads, and the ad sends people to a link-in-bio page instead of a website of your own.",
+        "sugestao": "A simple landing page with your treatments and a clear booking button could give the people who click the ad a direct way to book."
       }
     },
     "pergunta": {
@@ -308,6 +324,22 @@
       "anuncio:pagina-quebrada": {
         "fato": "Vi na {biblioteca} que vocês anunciam, e o anúncio leva para uma página que não abriu quando testei.",
         "sugestao": "Com essa página funcionando, o clique pago chega a um lugar onde dá para agendar."
+      },
+      "anuncio:pagina-ruim-celular": {
+        "fato": "Vi na {biblioteca} que vocês anunciam, e o anúncio leva para uma página que não se ajusta à tela do celular.",
+        "sugestao": "Com essa página ajustada ao celular, quem clica no anúncio consegue ler e agendar sem esforço."
+      },
+      "anuncio:agendamento-quebrado": {
+        "fato": "Vi na {biblioteca} que vocês anunciam, e o anúncio leva para uma página em que o link de agendar dá erro.",
+        "sugestao": "Com esse link corrigido, quem clica no anúncio chega ao agendamento."
+      },
+      "anuncio:facebook": {
+        "fato": "Vi na {biblioteca} que vocês anunciam, e o anúncio leva para a página do Facebook, sem um site próprio.",
+        "sugestao": "Uma página simples, com os tratamentos e um botão de agendar, pode dar a quem clica no anúncio um caminho direto para marcar."
+      },
+      "anuncio:link-na-bio": {
+        "fato": "Vi na {biblioteca} que vocês anunciam, e o anúncio leva para uma página de links, sem um site próprio.",
+        "sugestao": "Uma página simples, com os tratamentos e um botão de agendar, pode dar a quem clica no anúncio um caminho direto para marcar."
       }
     },
     "pergunta": {
@@ -334,7 +366,9 @@
       },
       "despedida": "Abraço,",
       "recusa": "Se não fizer sentido, é só responder \"não\" que eu não entro mais em contato.",
-      "origem": "Encontrei este número na página de vocês ({ondeNumero})."
+      "origem": "Encontrei este número na página de vocês ({ondeNumero}).",
+      "origemAnuncio": "Encontrei este número no anúncio de vocês ({ondeNumero}).",
+      "origemInstagram": "Encontrei este número no perfil de vocês no Instagram ({ondeNumero})."
     },
     "bibliotecas": {
       "meta": "Biblioteca de Anúncios do Meta",

@@ -1,13 +1,17 @@
 import path from 'node:path';
 import { buscarDuckDuckGo, buscarExpertise, urlsExpertise, lerUrlsColadas, chaveDoEndereco, dominioDe, DIRETORIOS, consultasDe, pareceLista, buscarDiretorio } from './fontes.js';
-
-const esperar = (ms) => new Promise((ok) => setTimeout(ok, ms));
 import { marcaFranquia } from './franquias.js';
 import { pontuar, anuncioFraco } from './pontuacao.js';
 import { escolherNome, limparNome } from './nome.js';
 import { whatsappPublico } from '../analise/achados.js';
-import { formatarBR } from '../regras/whatsapp.js';
-import { analisarSite, abrirNavegador } from '../analise/analisar.js';
+import { formatarBR, normalizarBR } from '../regras/whatsapp.js';
+import { analisarSite, abrirNavegador, analiseSemVisita, plataformaSemSite, META_SEM_VISITA } from '../analise/analisar.js';
+import { salvarAnuncio, recalcularNota } from './anuncio.js';
+import { lerColagemAnuncios, candidatosDeAnuncios, destinoPeloLink, destinoPelaAnalise } from './anunciantes.js';
+import { buscarPerfisInstagram, usuarioInstagram, chaveInstagram, lerNumeroAbreviado } from './instagram.js';
+import { MAPS_PENDENTE } from './maps.js';
+
+const esperar = (ms) => new Promise((ok) => setTimeout(ok, ms));
 import { Supressao } from '../regras/supressao.js';
 import { idiomaPadrao } from '../regras/paises.js';
 
@@ -39,11 +43,152 @@ export function salvarProvas(ws, lead, analise) {
   // WhatsApp público: o número e o lugar exato onde aparece (exigência da regra do Brasil).
   const w = whatsappPublico(analise.medicoes.celular || {});
   if (w) {
-    const onde = `${w.origem === 'link' ? 'link do WhatsApp' : 'número escrito ao lado de "WhatsApp"'} no ${w.onde}`;
+    // Número vindo do anúncio ou da bio do Instagram traz o próprio texto de origem.
+    const onde = w.ondeTexto || `${w.origem === 'link' ? 'link do WhatsApp' : 'número escrito ao lado de "WhatsApp"'} no ${w.onde}`;
     add({ codigo: 'whatsapp-publico', tipo: 'contato', rotulo: `WhatsApp público ${formatarBR(w.numero)}: ${onde}${w.pagina ? ` (${w.pagina})` : ''}`, valor: { ...w, ondeTexto: onde }, captura: analise.recortes?.whatsapp || telaCel, conferida: false });
   }
   if (s.contratando) add({ codigo: 'contratando', tipo: 'sinal', rotulo: `Texto do site: "${s.contratando}"`, valor: { trecho: s.contratando } });
   return provas;
+}
+
+export const plataformaMeta = (url) => META_SEM_VISITA.includes(plataformaSemSite(url || '')?.id);
+
+/** Número do WhatsApp num link wa.me / api.whatsapp.com (normalizado), ou null. */
+export function numeroDoLink(url = '') {
+  const m = /wa\.me\/(\d{10,13})|[?&]phone=(\d{10,13})/.exec(url);
+  if (!m) return null;
+  const r = normalizarBR(m[1] || m[2]);
+  return r.ok ? r.numero : null;
+}
+
+/**
+ * Lead que já existe para o mesmo negócio: mesmo domínio, mesmo WhatsApp ou mesmo perfil do Instagram.
+ * Lead unido a outro (unidoA) não conta.
+ */
+export function acharExistente(ws, { dominio = null, url = '', usuario = null, numero = null }, excetoId = null) {
+  const num = numero || numeroDoLink(url);
+  const user = usuario || usuarioInstagram(url);
+  return ws.leads.todos().find((l) => l.id !== excetoId && !l.unidoA && (
+    (dominio && l.dominio === dominio)
+    || (num && (l.whatsapp?.numero === num || l.dominio === `wa.me/${num}`))
+    || (user && (l.instagram?.usuario === user || l.dominio === chaveInstagram(user)))
+  )) || null;
+}
+
+/** Anúncio colado vira anúncio do lead (prova "anuncio-ativo" com o id, a página e o "ativo desde"). */
+export function anexarAnuncio(ws, leadId, item, analise = null) {
+  const destino = destinoPeloLink(item) || (analise ? destinoPelaAnalise(analise) : 'pagina-boa');
+  return salvarAnuncio(ws, leadId, {
+    plataforma: item.plataforma, destino, fonte: item.link,
+    extras: { anuncioId: item.anuncioId || null, paginaId: item.paginaId || null, pagina: item.pagina || null, ativoDesde: item.ativoDesde || null, destinoUrl: item.destinoUrl || null, origem: 'colado' },
+  });
+}
+
+/**
+ * Grava uma análise no lead: provas, nota (com anúncio e Instagram), nome e estado.
+ * Mesmo WhatsApp de outro lead: este é unido ao outro (não vira contato duplicado).
+ * @returns {{veredito:object, unidoA:string|null}}
+ */
+export function gravarAnalise(ws, leadId, analise, { titulo = '', nomeDiretorio = null } = {}) {
+  const lead = ws.leads.obter(leadId);
+  const registroAnalise = ws.analises.inserir({ leadId, ...analise });
+  const emails = analise.medicoes.celular?.emails || [];
+  salvarProvas(ws, lead, analise);
+  const sinais = { ...analise.sinais, anunciaGoogle: lead.sinais?.anunciaGoogle || 'nao-conferido' };
+  const { nota, motivos } = pontuar({ achados: analise.achados, sinais: { ...sinais, instagram: lead.instagram }, emails, dominio: lead.dominio, nicho: lead.nicho, anuncio: lead.anuncio });
+  const nome = escolherNome({ ...(analise.medicoes.celular?.nomes || {}), titulo: analise.medicoes.celular?.titulo || titulo, nomeDiretorio, dominio: lead.dominio, cidade: lead.cidade, regiao: lead.regiao });
+  const whatsapp = whatsappPublico(analise.medicoes.celular || {});
+  const outro = whatsapp ? acharExistente(ws, { numero: whatsapp.numero }, leadId) : null;
+  const abordar = analise.veredito.abordar;
+  ws.leads.atualizar(leadId, {
+    empresa: nome.nome, empresaFonte: nome.fonte, empresaConfianca: nome.confianca, empresaConferida: false,
+    emails, whatsapp, analiseId: registroAnalise.id, nota, motivos, sinais,
+    ...(outro
+      ? { estado: 'descartado', unidoA: outro.id, descarte: { motivo: `mesmo WhatsApp do lead ${outro.empresa} (${outro.dominio}): unido a ele` } }
+      : { estado: abordar ? 'analisado' : 'descartado', descarte: abordar ? null : { motivo: analise.veredito.motivo } }),
+  });
+  if (outro) ws.registro.anotar({ acao: 'lead-unido', regra: 'sem-duplicar-contato', ator: 'sistema', alvo: leadId, detalhe: { com: outro.id, por: 'whatsapp' } });
+  return { veredito: analise.veredito, unidoA: outro?.id || null };
+}
+
+/** Perfil do Instagram achado no buscador: lead "conferir" (ninguém abre o perfil por automação). */
+export function criarLeadInstagram(ws, c, pedido) {
+  const { nota, motivos } = pontuar({ achados: [], sinais: { instagram: c.instagram }, nicho: pedido.nicho });
+  const nome = escolherNome({ titulo: c.titulo, dominio: c.dominio, cidade: pedido.cidade, regiao: pedido.regiao });
+  const lead = ws.leads.inserir({
+    empresa: nome.nome, empresaFonte: 'título do resultado do buscador', empresaConfianca: nome.confianca, empresaConferida: false,
+    site: c.url, dominio: c.dominio, cidade: pedido.cidade, regiao: (pedido.regiao || '').toUpperCase(), pais: pedido.pais, idioma: pedido.idioma, nicho: pedido.nicho,
+    fonte: c.fonte, emails: [], canal: pedido.canal, estado: 'conferir', instagram: c.instagram, nota, motivos, sinais: { anunciaGoogle: 'nao-conferido' },
+  });
+  const t = c.instagram;
+  ws.provas.inserir({
+    leadId: lead.id, codigo: 'instagram-busca', tipo: 'texto-busca', url: c.url, data: t.consultadoEm,
+    rotulo: `Resultado do buscador para "site:instagram.com ${pedido.nicho} ${pedido.cidade}": ${t.trechoBusca ? `"${t.trechoBusca}"` : '(sem trecho)'}`,
+    valor: t, conferida: false,
+  });
+  return lead;
+}
+
+const TEL_NA_BIO = /(?:whats|wpp|zap)[^\d+]{0,20}((?:\+?55\s*)?\(?\d{2}\)?\s*9?\s?\d{4}[-.\s]?\d{4})/i;
+
+/**
+ * Conferência à mão do perfil do Instagram (o Gabriel abre o perfil no navegador dele e anota).
+ * Cada dado vira prova conferida. Link na bio com site próprio: mede o site (ou une ao lead que já tem esse site).
+ * Sem site (nenhum link, wa.me, Linktree…): "sem site próprio", com o WhatsApp da bio quando houver.
+ */
+export async function conferirInstagram(ws, leadId, dados, { navegador = null, analisar = analisarSite } = {}) {
+  const lead = ws.leads.obter(leadId);
+  if (!lead?.instagram) throw new Error('Este lead não veio do Instagram.');
+  const bioTexto = (dados.bioTexto || '').trim();
+  if (!bioTexto) throw new Error('Cole o texto da bio: é a prova da conferência.');
+  let linkBio = (dados.linkBio || '').trim() || null;
+  if (linkBio && !/^https?:\/\//i.test(linkBio)) linkBio = `https://${linkBio}`;
+  if (linkBio && !dominioDe(linkBio)) throw new Error('Link da bio inválido.');
+  const ultimaPublicacao = (dados.ultimaPublicacao || '').trim() || null;
+  if (ultimaPublicacao && !/^\d{4}-\d{2}-\d{2}$/.test(ultimaPublicacao)) throw new Error('Data da última publicação inválida.');
+  const seguidores = dados.seguidores === undefined || dados.seguidores === '' ? null : lerNumeroAbreviado(String(dados.seguidores));
+  const agora = ws.relogio();
+  const ig = {
+    ...lead.instagram,
+    seguidores: seguidores ?? lead.instagram.seguidores,
+    fonteNumeros: seguidores != null ? 'conferido à mão no perfil' : lead.instagram.fonteNumeros,
+    linkBio, ultimaPublicacao, parado: Boolean(ultimaPublicacao && agora - Date.parse(ultimaPublicacao) > 180 * 86400000),
+    bioTexto: bioTexto.slice(0, 500), bioTemAgendar: dados.bioTemAgendar === 'sim' ? 'sim' : dados.bioTemAgendar === 'nao' ? 'nao' : null,
+    conferidoEm: new Date(agora).toISOString(),
+  };
+  for (const p of ws.provas.filtrar((x) => x.leadId === leadId && x.codigo === 'instagram-perfil' && !x.obsoleta)) ws.provas.atualizar(p.id, { obsoleta: true });
+  ws.provas.inserir({
+    leadId, codigo: 'instagram-perfil', tipo: 'conferencia', url: lead.site, data: ig.conferidoEm, conferida: true, valor: ig,
+    rotulo: `Perfil @${ig.usuario} conferido à mão: bio "${ig.bioTexto}"; link na bio: ${linkBio || 'nenhum'}${ultimaPublicacao ? `; última publicação em ${ultimaPublicacao}` : ''}${ig.seguidores != null ? `; ${ig.seguidores} seguidores` : ''}`,
+  });
+  ws.leads.atualizar(leadId, { instagram: ig });
+  ws.registro.anotar({ acao: 'instagram-conferido', regra: 'conferencia-manual', ator: 'usuario', alvo: leadId, detalhe: { usuario: ig.usuario, linkBio } });
+
+  const op = { navegador, pastaCapturas: path.join(ws.pastaCapturas, leadId), prefixo: `ig-${ig.usuario.replace(/[^a-z0-9]/g, '-')}`, relogio: ws.relogio, canal: lead.canal || 'whatsapp' };
+  let analise;
+  if (linkBio && !plataformaSemSite(linkBio)) {
+    // Site próprio na bio: une ao lead que já tem esse site, ou mede o site.
+    const dominio = chaveDoEndereco(linkBio);
+    const outro = acharExistente(ws, { dominio }, leadId);
+    if (outro) {
+      ws.leads.atualizar(outro.id, { instagram: ig });
+      recalcularNota(ws, outro.id);
+      ws.leads.atualizar(leadId, { estado: 'descartado', unidoA: outro.id, descarte: { motivo: `mesmo negócio do lead ${outro.empresa} (${outro.dominio}): perfil unido a ele` } });
+      ws.registro.anotar({ acao: 'lead-unido', regra: 'sem-duplicar-contato', ator: 'sistema', alvo: leadId, detalhe: { com: outro.id, por: 'site da bio' } });
+      return { unidoA: outro.id };
+    }
+    ws.leads.atualizar(leadId, { site: linkBio, dominio });
+    analise = await analisar(linkBio, op);
+  } else if (linkBio && !plataformaMeta(linkBio)) {
+    analise = await analisar(linkBio, op); // Linktree e afins: página pública fora do Meta, mede normalmente.
+  } else {
+    const doLink = linkBio ? (/(\d{10,13})/.exec(linkBio) || [])[1] : null;
+    const doTexto = !doLink ? (TEL_NA_BIO.exec(bioTexto) || [])[1] : null;
+    const bruto = doLink || doTexto;
+    const whatsapp = bruto ? { bruto, onde: 'bio do Instagram', ondeTexto: doLink ? 'link do WhatsApp na bio' : 'número na bio', fonteNumero: 'instagram', href: linkBio || lead.site } : null;
+    analise = analiseSemVisita(lead.site, { relogio: ws.relogio, canal: op.canal, whatsapp });
+  }
+  return gravarAnalise(ws, leadId, analise, { titulo: lead.empresa });
 }
 
 /**
@@ -68,13 +213,18 @@ export async function reanalisarLead(ws, leadId, { navegador = null, analisar = 
     for (const p of antigas) ws.provas.atualizar(p.id, { remedidaEm: analise.data });
   }
   const emails = analise.medicoes.celular?.emails?.length ? analise.medicoes.celular.emails : lead.emails;
-  const { nota, motivos } = pontuar({ achados: analise.achados, sinais: analise.sinais, emails, dominio: lead.dominio, anunciaGoogle: lead.sinais?.anunciaGoogle, nicho: lead.nicho, anuncio: lead.anuncio });
+  // Anúncio colado com destino medido: a medição nova decide o destino de novo.
+  if (lead.anuncio?.origem === 'colado' && !destinoPeloLink({ destinoUrl: lead.anuncio.destinoUrl, formulario: false })) {
+    const destino = destinoPelaAnalise(analise);
+    if (destino !== lead.anuncio.destino) lead.anuncio = { ...lead.anuncio, destino };
+  }
+  const { nota, motivos } = pontuar({ achados: analise.achados, sinais: { ...analise.sinais, instagram: lead.instagram }, emails, dominio: lead.dominio, anunciaGoogle: lead.sinais?.anunciaGoogle, nicho: lead.nicho, anuncio: lead.anuncio });
   // Anúncio conferido à mão com destino fraco qualifica mesmo sem dor no site (se houver contato e não for rede).
   const qualificaPorAnuncio = anuncioFraco(lead.anuncio) && !/franquia|sem e-mail|sem WhatsApp|não abriu|vazia/.test(analise.veredito.motivo);
   // Mesmos achados de antes: a regra nova de nota não descarta o que já estava pronto (rascunho guardado segue opcional).
   const continua = mudou ? analise.veredito.abordar || qualificaPorAnuncio : lead.estado !== 'descartado' || qualificaPorAnuncio;
   const mudaEstado = mudou || (qualificaPorAnuncio && lead.estado === 'descartado');
-  const mudancas = { analiseId: registroAnalise.id, whatsapp: whatsappPublico(analise.medicoes.celular || {}) || lead.whatsapp || null, nota, motivos, sinais: { ...analise.sinais, anunciaGoogle: lead.sinais?.anunciaGoogle || 'nao-conferido' } };
+  const mudancas = { anuncio: lead.anuncio || null, analiseId: registroAnalise.id, whatsapp: whatsappPublico(analise.medicoes.celular || {}) || lead.whatsapp || null, nota, motivos, sinais: { ...analise.sinais, anunciaGoogle: lead.sinais?.anunciaGoogle || 'nao-conferido' } };
   // Lead já enviado ou respondido não muda de estado; os outros seguem o novo veredito.
   if (mudaEstado && ['analisado', 'rascunho', 'descartado'].includes(lead.estado)) {
     Object.assign(mudancas, continua ? { estado: lead.estado === 'descartado' ? 'analisado' : lead.estado, descarte: null } : { estado: 'descartado', descarte: { motivo: `medido de novo: ${analise.veredito.motivo}` } });
@@ -104,8 +254,8 @@ export function motivosDeDescarte(descartados = []) {
  * Por que a busca deu (ou não) leads: nunca um zero sem explicação.
  * motivo: erro-fonte | bloqueio | nenhum-resultado | todos-filtrados | todos-descartados | ok
  */
-export function diagnosticar({ candidatos, analisados, aproveitados, erros = [], fontesInfo = {}, descartados = [] }) {
-  const bloqueada = (fontesInfo.consultas || []).some((c) => c.bloqueio);
+export function diagnosticar({ candidatos, analisados, aproveitados, paraConferir = 0, erros = [], fontesInfo = {}, descartados = [] }) {
+  const bloqueada = (fontesInfo.consultas || []).some((c) => c.bloqueio) || Boolean(fontesInfo.instagram?.bloqueio);
   const motivos = motivosDeDescarte(descartados);
   const lista = motivos.slice(0, 4).map((m) => `${m.motivo} (${m.quantos})`).join('; ');
   if (!candidatos) {
@@ -115,7 +265,9 @@ export function diagnosticar({ candidatos, analisados, aproveitados, erros = [],
   }
   if (!analisados) return { motivo: 'todos-filtrados', texto: `Achou ${candidatos}, mas nenhum foi para análise: ${lista}.` };
   if (!aproveitados) return { motivo: 'todos-descartados', texto: `Achou ${candidatos} e analisou ${analisados}, mas todos foram descartados: ${lista}.` };
-  return { motivo: 'ok', texto: `Achou ${candidatos}, analisou ${analisados}, ${aproveitados} na fila.` };
+  const fila = aproveitados - paraConferir;
+  if (!fila && paraConferir) return { motivo: 'conferir', texto: `Achou ${candidatos}, analisou ${analisados - paraConferir}; nenhum site qualificou, e ${paraConferir} perfil(is) do Instagram esperam sua conferência à mão.${lista ? ` Descartes: ${lista}.` : ''}` };
+  return { motivo: 'ok', texto: `Achou ${candidatos}, analisou ${analisados}, ${fila} na fila${paraConferir ? ` e ${paraConferir} perfil(is) do Instagram para conferir à mão` : ''}.` };
 }
 
 export async function executarBusca(ws, pedido, { progresso = () => {}, buscar = fetch, navegador = null, analisar = analisarSite, pausa = 4000 } = {}) {
@@ -173,50 +325,110 @@ export async function executarBusca(ws, pedido, { progresso = () => {}, buscar =
   }
   candidatos.push(...lerUrlsColadas(pedido.urls));
 
+  // Instagram: perfis vindos do resultado do buscador (o instagram.com nunca é aberto).
+  if (fontes.includes('instagram')) {
+    for (let tentativa = 1; tentativa <= 2; tentativa += 1) {
+      if (fontesInfo.consultas.length || tentativa > 1) await esperar(tentativa > 1 ? pausa * 5 : pausa);
+      try {
+        const perfis = await buscarPerfisInstagram(pedido, buscar, ws.relogio);
+        candidatos.push(...perfis);
+        fontesInfo.instagram = { perfis: perfis.length, tentativa };
+        break;
+      } catch (e) {
+        if (e.bloqueio && tentativa === 1) continue;
+        fontesInfo.instagram = { perfis: 0, erro: e.message, bloqueio: Boolean(e.bloqueio) };
+        erros.push(`Instagram (busca): ${e.message}`);
+        break;
+      }
+    }
+  }
+  // Anúncios colados (Biblioteca do Meta / Central do Google): vêm primeiro, são o sinal mais forte.
+  if (fontes.includes('anuncios') || (pedido.anuncios || '').trim()) {
+    const { itens, erros: errosColagem } = lerColagemAnuncios(pedido.anuncios);
+    erros.push(...errosColagem.map((e) => `Anúncios colados: ${e}`));
+    candidatos.unshift(...candidatosDeAnuncios(itens));
+    fontesInfo.anuncios = { colados: itens.length, invalidos: errosColagem.length, anexados: 0 };
+  }
+  if (fontes.includes('maps')) { erros.push(MAPS_PENDENTE); fontesInfo.maps = { pendente: true }; }
+
   const supr = new Supressao(ws.pasta, ws.relogio);
-  const conhecidos = new Set(ws.leads.todos().map((l) => l.dominio));
   const vistos = new Set();
   const fila = [];
+  const anunciosDeConhecidos = [];
   for (const c of candidatos) {
-    // Link na bio (Linktree etc.) e wa.me: cada perfil é um lead "sem site"; o domínio sozinho juntaria todos.
-    const dominio = chaveDoEndereco(c.url);
+    // Link na bio (Linktree etc.), wa.me e perfil do Instagram: cada um é um lead "sem site"; o domínio sozinho juntaria todos.
+    const dominio = c.chave || chaveDoEndereco(c.url);
+    const registro = { titulo: c.titulo, dominio: dominio || `anúncio ${c.anuncio?.anuncioId || c.anuncio?.paginaId || ''}`.trim(), fonte: c.fonte };
+    if (c.anuncio?.formulario) { descartados.push({ ...registro, motivo: 'o anúncio abre um formulário do Meta: sem página nem número para medir (cole o site ou o WhatsApp da página, se houver)' }); continue; }
     if (!dominio || vistos.has(dominio)) continue;
     vistos.add(dominio);
-    const registro = { titulo: c.titulo, dominio, fonte: c.fonte };
-    if (DIRETORIOS.test(dominio)) { descartados.push({ ...registro, motivo: 'diretório ou rede social, não é o site da empresa' }); continue; }
+    if (!c.anuncio && !c.instagram && DIRETORIOS.test(dominio)) { descartados.push({ ...registro, motivo: 'diretório ou rede social, não é o site da empresa' }); continue; }
     const marca = marcaFranquia({ titulo: c.titulo, dominio });
     if (marca) { descartados.push({ ...registro, motivo: `franquia (${marca})` }); continue; }
-    if (conhecidos.has(dominio)) { descartados.push({ ...registro, motivo: 'já analisado antes' }); continue; }
+    // Mesmo negócio achado por outro caminho (site, Instagram, anúncio, mesmo WhatsApp): une, não duplica.
+    const existente = acharExistente(ws, { dominio, url: c.url, usuario: c.instagram?.usuario });
+    if (existente) {
+      if (c.anuncio) anunciosDeConhecidos.push({ c, registro, existente });
+      else if (c.instagram && !existente.instagram) {
+        ws.leads.atualizar(existente.id, { instagram: c.instagram });
+        descartados.push({ ...registro, motivo: `já conhecido: perfil do Instagram unido ao lead ${existente.empresa}`, leadExistente: existente.id });
+      } else descartados.push({ ...registro, motivo: 'já analisado antes' });
+      continue;
+    }
     if (supr.conferir(`x@${dominio}`).suprimido) { descartados.push({ ...registro, motivo: 'na lista de recusa' }); continue; }
     fila.push({ ...c, dominio });
   }
-  const lote = fila.slice(0, pedido.maximo || 12);
-  for (const c of fila.slice(lote.length)) descartados.push({ titulo: c.titulo, dominio: c.dominio, fonte: c.fonte, motivo: 'acima do máximo desta busca' });
+  // Anúncios colados entram todos (o Gabriel escolheu cada um); sites e perfis do Instagram: o máximo vale para cada fonte.
+  const maximo = pedido.maximo || 12;
+  const doBuscador = fila.filter((c) => !c.anuncio && !c.instagram);
+  const doInstagram = fila.filter((c) => c.instagram);
+  const lote = [...fila.filter((c) => c.anuncio), ...doBuscador.slice(0, maximo), ...doInstagram.slice(0, maximo)];
+  for (const c of [...doBuscador.slice(maximo), ...doInstagram.slice(maximo)]) descartados.push({ titulo: c.titulo, dominio: c.dominio, fonte: c.fonte, motivo: 'acima do máximo desta busca' });
 
   const leadIds = [];
-  const nav = lote.length ? navegador || (await abrirNavegador()) : null;
+  const perfis = lote.filter((c) => c.instagram);
+  const sites = lote.filter((c) => !c.instagram);
+  // Perfis do Instagram: viram leads "conferir à mão" (sem abrir o perfil).
+  for (const c of perfis) leadIds.push(criarLeadInstagram(ws, c, { ...pedido, idioma, canal }).id);
+
+  const precisaAbrir = [...sites, ...anunciosDeConhecidos.map((x) => x.c)].some((c) => !plataformaMeta(c.url));
+  const nav = precisaAbrir ? navegador || (await abrirNavegador()) : navegador;
   try {
-    for (const [i, c] of lote.entries()) {
-      progresso({ etapa: 'analise', texto: `Analisando ${c.dominio}`, atual: i + 1, total: lote.length });
+    // Anúncio de um negócio que já está na ferramenta: mede a página de destino do anúncio (não o site inteiro de novo)
+    // e une o anúncio ao lead. Vários anúncios do mesmo lead: fica o de destino mais fraco.
+    const desta = new Map();
+    for (const { c, registro, existente } of anunciosDeConhecidos) {
+      let destinoAnalise = null;
+      if (!destinoPeloLink(c.anuncio)) {
+        destinoAnalise = await analisar(c.url, { navegador: nav, pastaCapturas: path.join(ws.pastaCapturas, existente.id), prefixo: `anuncio-${c.anuncio.anuncioId || 'pagina'}`, relogio: ws.relogio, canal });
+        const tela = destinoAnalise.capturas?.find((x) => x.tela === 'celular' && x.tipo === 'primeira-tela');
+        ws.provas.inserir({ leadId: existente.id, codigo: 'anuncio-destino', tipo: tela ? 'captura' : 'sinal', url: c.url, data: destinoAnalise.data, rotulo: `Página de destino do anúncio no celular: ${c.url}`, valor: { achados: destinoAnalise.achados.map((a) => a.codigo) }, captura: tela?.arquivo || null });
+      }
+      const novo = { ...c.anuncio, destino: destinoPeloLink(c.anuncio) || destinoPelaAnalise(destinoAnalise) };
+      const antes = desta.get(existente.id);
+      if (antes && (anuncioFraco(antes) || !anuncioFraco(novo))) {
+        descartados.push({ ...registro, motivo: `outro anúncio do lead ${existente.empresa}: mantido o de destino mais fraco`, leadExistente: existente.id });
+        continue;
+      }
+      desta.set(existente.id, { plataforma: novo.plataforma, destino: novo.destino });
+      salvarAnuncio(ws, existente.id, { plataforma: novo.plataforma, destino: novo.destino, fonte: novo.link, extras: { anuncioId: novo.anuncioId || null, paginaId: novo.paginaId || null, pagina: novo.pagina || null, ativoDesde: novo.ativoDesde || null, destinoUrl: novo.destinoUrl || null, origem: 'colado' } });
+      fontesInfo.anuncios.anexados += 1;
+      descartados.push({ ...registro, motivo: `já conhecido: anúncio unido ao lead ${existente.empresa}`, leadExistente: existente.id });
+    }
+    for (const [i, c] of sites.entries()) {
+      progresso({ etapa: 'analise', texto: `Analisando ${c.dominio}`, atual: i + 1, total: sites.length });
       const lead = ws.leads.inserir({
         empresa: nomeEmpresa(c.titulo, c.dominio), site: c.url, dominio: c.dominio,
         cidade: pedido.cidade, regiao: (pedido.regiao || '').toUpperCase(), pais: pedido.pais, idioma, nicho: pedido.nicho,
         fonte: c.fonte, emails: [], canal, estado: 'analisando', sinais: { anunciaGoogle: 'nao-conferido' },
       });
-      const analise = await analisar(c.url, { navegador: nav, pastaCapturas: path.join(ws.pastaCapturas, lead.id), prefixo: c.dominio.replace(/[^a-z0-9]/g, '-'), relogio: ws.relogio, canal });
-      const registroAnalise = ws.analises.inserir({ leadId: lead.id, ...analise });
-      const emails = analise.medicoes.celular?.emails || [];
-      salvarProvas(ws, lead, analise);
-      const { nota, motivos } = pontuar({ achados: analise.achados, sinais: analise.sinais, emails, dominio: c.dominio, nicho: pedido.nicho });
-      const estado = analise.veredito.abordar ? 'analisado' : 'descartado';
-      const nome = escolherNome({ ...(analise.medicoes.celular?.nomes || {}), titulo: analise.medicoes.celular?.titulo || c.titulo, nomeDiretorio: c.fonte === 'expertise' ? c.titulo : null, dominio: c.dominio, cidade: pedido.cidade, regiao: pedido.regiao });
-      ws.leads.atualizar(lead.id, {
-        empresa: nome.nome, empresaFonte: nome.fonte, empresaConfianca: nome.confianca, empresaConferida: false,
-        emails, whatsapp: whatsappPublico(analise.medicoes.celular || {}), analiseId: registroAnalise.id, nota, motivos, estado,
-        sinais: { ...analise.sinais, anunciaGoogle: 'nao-conferido' },
-        descarte: analise.veredito.abordar ? null : { motivo: analise.veredito.motivo },
-      });
-      if (!analise.veredito.abordar) descartados.push({ titulo: c.titulo, dominio: c.dominio, fonte: c.fonte, motivo: analise.veredito.motivo, leadId: lead.id });
+      // Número do wa.me do anúncio: a prova diz que veio do anúncio.
+      const zap = c.anuncio && /wa\.me|whatsapp\.com/.test(c.url) ? { bruto: (/(\d{10,13})/.exec(c.url) || [])[1], onde: 'anúncio', ondeTexto: c.anuncio.plataforma === 'google' ? 'Central de Transparência de Anúncios do Google' : 'Biblioteca de Anúncios do Meta', fonteNumero: 'anuncio', href: c.url } : null;
+      const analise = await analisar(c.url, { navegador: nav, pastaCapturas: path.join(ws.pastaCapturas, lead.id), prefixo: c.dominio.replace(/[^a-z0-9]/g, '-'), relogio: ws.relogio, canal, whatsapp: zap });
+      const final = gravarAnalise(ws, lead.id, analise, { titulo: c.titulo, nomeDiretorio: c.fonte === 'expertise' ? c.titulo : null });
+      if (c.anuncio) anexarAnuncio(ws, final.unidoA || lead.id, c.anuncio, analise);
+      const depois = ws.leads.obter(lead.id);
+      if (depois.estado === 'descartado') descartados.push({ titulo: c.titulo, dominio: c.dominio, fonte: c.fonte, motivo: depois.descarte?.motivo || final.veredito.motivo, leadId: lead.id });
       leadIds.push(lead.id);
     }
   } finally {
@@ -224,7 +436,7 @@ export async function executarBusca(ws, pedido, { progresso = () => {}, buscar =
   }
 
   const aproveitados = leadIds.length - descartados.filter((d) => d.leadId).length;
-  const diagnostico = diagnosticar({ candidatos: candidatos.length, analisados: lote.length, aproveitados, erros, fontesInfo, descartados });
+  const diagnostico = diagnosticar({ candidatos: candidatos.length, analisados: lote.length, aproveitados, paraConferir: perfis.length, erros, fontesInfo, descartados });
   const busca = ws.buscas.inserir({ ...pedido, idioma, fontes, encontrados: candidatos.length, leadIds, descartados, erros, fontesInfo, diagnostico });
   ws.registro.anotar({ acao: 'busca', regra: 'fontes-publicas', ator: 'usuario', alvo: busca.id, detalhe: { nicho: pedido.nicho, cidade: pedido.cidade, analisados: leadIds.length, descartados: descartados.length, erros } });
   progresso({ etapa: 'fim', texto: 'Busca concluída', buscaId: busca.id });

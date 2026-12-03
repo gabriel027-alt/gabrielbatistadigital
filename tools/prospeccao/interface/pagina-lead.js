@@ -33,6 +33,23 @@ function substituicoes(privado, mascarar) {
   };
 }
 
+/** Perfil do Instagram: o que o buscador mostrou e o formulário da conferência à mão. */
+function secaoInstagram(lead, config, ctx) {
+  const ig = lead.instagram;
+  return html`<h3 class="secao" id="instagram">Instagram (@${ig.usuario})</h3>
+  <p class="suave">A ferramenta não abre o Instagram (os termos do Meta proíbem coleta automática). Abra o perfil no seu navegador, sem seguir nem curtir, e anote aqui o que vê. Cada dado vira prova conferida por você.
+  <a href="https://www.instagram.com/${ig.usuario}/" target="_blank" rel="noopener noreferrer">Abrir @${ig.usuario}</a></p>
+  <p class="suave">Do buscador: ${ig.trechoBusca ? `"${ig.trechoBusca}"` : 'sem trecho'}${ig.seguidores != null ? ` · ${ig.seguidores} seguidores (${ig.fonteNumeros})` : ''}${ig.conferidoEm ? ` · conferido em ${dataHora(ig.conferidoEm, config.fuso)}` : ''}</p>
+  <form method="post" action="/lead/${lead.id}/instagram" class="linha-form">${campoCsrf(ctx.sessao)}
+    <div class="campo"><label for="ig-link">Link na bio (vazio se não tiver)</label><input id="ig-link" name="linkBio" type="url" inputmode="url" value="${ig.linkBio || ''}" placeholder="https://… ou wa.me/…"></div>
+    <div class="campo"><label for="ig-ultima">Última publicação</label><input id="ig-ultima" name="ultimaPublicacao" type="date" value="${ig.ultimaPublicacao || ''}"></div>
+    <div class="campo"><label for="ig-seg">Seguidores</label><input id="ig-seg" name="seguidores" inputmode="numeric" value="${ig.seguidores ?? ''}"></div>
+    <div class="campo"><label for="ig-cta">A bio chama para agendar?</label><select id="ig-cta" name="bioTemAgendar"><option value="">Não conferido</option><option value="sim" ${ig.bioTemAgendar === 'sim' ? cru('selected') : ''}>Sim</option><option value="nao" ${ig.bioTemAgendar === 'nao' ? cru('selected') : ''}>Não</option></select></div>
+    <div class="campo largo"><label for="ig-bio">Texto da bio (cole)</label><textarea id="ig-bio" name="bioTexto" rows="3" required>${ig.bioTexto || ''}</textarea></div>
+    <div class="campo" style="align-self:end"><button class="botao pequeno primario" type="submit">Salvar conferência e medir</button></div>
+  </form>`;
+}
+
 function painelProva(lead, analise, provas, config, ctx) {
   const capturas = provas.filter((p) => p.tipo === 'captura');
   const medicoes = provas.filter((p) => p.tipo !== 'captura');
@@ -48,11 +65,13 @@ function painelProva(lead, analise, provas, config, ctx) {
     <div><p><strong>${p.rotulo}</strong></p><p class="suave num">${resumoValor(p.valor)} · ${dataHora(p.data, config.fuso)}</p>
     ${p.tipo === 'sinal' ? '' : html`<form method="post" action="/prova/${p.id}/conferir" class="inline">${campoCsrf(ctx.sessao)}<input type="hidden" name="conferida" value="${p.conferida ? '0' : '1'}">
       ${p.conferida ? html`${selo('ok', 'Conferi na captura')} <button class="botao pequeno" type="submit">Desmarcar</button>` : html`<button class="botao pequeno" type="submit">Conferi na captura</button> ${selo('atencao', 'não conferido')}`}</form>`}</div></li>`)}</ul>` : html`<p class="suave">Nada medido.</p>`}
+  ${lead.instagram ? secaoInstagram(lead, config, ctx) : ''}
   <h3 class="secao" id="anuncio">Anúncio (conferido à mão)</h3>
   <p class="suave">Quem anuncia e manda o clique para um destino fraco tem a dor mais forte. A ferramenta não consulta as bibliotecas sozinha: abra, veja o anúncio e para onde ele leva, e anote aqui com o link de onde viu.
   <a href="${linkBibliotecaMeta(lead)}" target="_blank" rel="noopener noreferrer">Biblioteca de Anúncios do Meta</a> ·
   <a href="${linkTransparenciaAds(lead.dominio, lead.pais)}" target="_blank" rel="noopener noreferrer">Transparência de Anúncios do Google</a></p>
-  ${lead.anuncio ? html`<p>${selo(anuncioFraco(lead.anuncio) ? 'ok' : 'neutro', anuncioFraco(lead.anuncio) ? 'Dor muito alta: anúncio com destino fraco' : 'Anuncia, destino bom')} ${PLATAFORMAS_ANUNCIO[lead.anuncio.plataforma]}: ${DESTINOS_ANUNCIO[lead.anuncio.destino]?.texto} · <a href="${lead.anuncio.fonte}" target="_blank" rel="noopener noreferrer">onde vi</a> · ${dataHora(lead.anuncio.conferidoEm, config.fuso)}</p>` : ''}
+  ${lead.anuncio ? html`<p>${selo(anuncioFraco(lead.anuncio) ? 'ok' : 'neutro', anuncioFraco(lead.anuncio) ? 'Dor muito alta: anúncio com destino fraco' : 'Anuncia, destino bom')} ${PLATAFORMAS_ANUNCIO[lead.anuncio.plataforma]}: ${DESTINOS_ANUNCIO[lead.anuncio.destino]?.texto} · <a href="${lead.anuncio.fonte}" target="_blank" rel="noopener noreferrer">onde vi</a> · ${dataHora(lead.anuncio.conferidoEm, config.fuso)}</p>
+  ${lead.anuncio.origem === 'colado' ? html`<p class="suave">Colado por você: ${[lead.anuncio.pagina && `página "${lead.anuncio.pagina}"`, lead.anuncio.anuncioId && `anúncio ${lead.anuncio.anuncioId}`, lead.anuncio.ativoDesde && `ativo desde ${lead.anuncio.ativoDesde.split('-').reverse().join('/')}`, lead.anuncio.destinoUrl && `destino ${lead.anuncio.destinoUrl}`].filter(Boolean).join(' · ')}. A captura do anúncio fica na Biblioteca (link "onde vi"); a do destino está acima.</p>` : ''}` : ''}
   <form method="post" action="/lead/${lead.id}/anuncio" class="linha-form">${campoCsrf(ctx.sessao)}
     <div class="campo"><label for="anuncio-plataforma">Onde anuncia</label><select id="anuncio-plataforma" name="plataforma"><option value="">Não anuncia / não conferido</option>${Object.entries(PLATAFORMAS_ANUNCIO).map(([v, r]) => html`<option value="${v}" ${lead.anuncio?.plataforma === v ? cru('selected') : ''}>${r}</option>`)}</select></div>
     <div class="campo"><label for="anuncio-destino">Para onde o anúncio leva</label><select id="anuncio-destino" name="destino">${Object.entries(DESTINOS_ANUNCIO).map(([v, d]) => html`<option value="${v}" ${lead.anuncio?.destino === v ? cru('selected') : ''}>${d.texto[0].toUpperCase()}${d.texto.slice(1)}</option>`)}</select></div>

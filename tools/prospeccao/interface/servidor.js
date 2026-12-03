@@ -10,7 +10,7 @@ import { paginaEntrar, paginaHoje, paginaBuscar, paginaNumeros, paginaRegistro, 
 import { paginaLead } from './pagina-lead.js';
 import { paginaConfiguracoes } from './pagina-config.js';
 import { paginaFunil } from './pagina-funil.js';
-import { executarBusca, reanalisarLead } from '../busca/buscar.js';
+import { executarBusca, reanalisarLead, conferirInstagram } from '../busca/buscar.js';
 import { lerRotacaoTexto, configRodada, migrarRotacao, aprovarProposta, alternarBloco } from '../rodada/rodada.js';
 import { validarNumeroProspeccao } from '../regras/whatsapp.js';
 import { salvarAnuncio, recalcularNota } from '../busca/anuncio.js';
@@ -202,7 +202,7 @@ export function criarServidor({ ws, porta = 4317, buscaFn = executarBusca, sessa
       const pedido = {
         nicho: (corpo.get('nicho') || '').trim(), cidade: (corpo.get('cidade') || '').trim(), regiao: (corpo.get('regiao') || '').trim(),
         pais: corpo.get('pais') || 'US', idioma: corpo.get('idioma') || 'en', fontes: corpo.getAll('fontes'), canal: corpo.get('canal') === 'whatsapp' ? 'whatsapp' : 'email',
-        urls: corpo.get('urls') || '', expertiseUrl: (corpo.get('expertiseUrl') || '').trim() || undefined,
+        urls: corpo.get('urls') || '', anuncios: corpo.get('anuncios') || '', expertiseUrl: (corpo.get('expertiseUrl') || '').trim() || undefined,
         maximo: Math.min(25, Math.max(1, Number(corpo.get('maximo')) || 10)),
       };
       if (!pedido.nicho || !pedido.cidade) return voltar('/buscar');
@@ -267,9 +267,13 @@ export function criarServidor({ ws, porta = 4317, buscaFn = executarBusca, sessa
       conferirProva(ws, p.id, corpo.get('conferida') === '1');
       return voltar(`/lead/${p.leadId}#${p.id}`);
     }
-    if ((m = rota.match(/^\/lead\/([a-z0-9_]+)\/(rascunho|pedir-claude|importar-claude|api|descartar|resultado|anuncios|anuncio|nome|reanalisar)$/))) {
+    if ((m = rota.match(/^\/lead\/([a-z0-9_]+)\/(rascunho|pedir-claude|importar-claude|api|descartar|resultado|anuncios|anuncio|nome|reanalisar|instagram)$/))) {
       const [, id, acao] = m;
       try {
+        if (acao === 'instagram') {
+          const r = await conferirInstagram(ws, id, { linkBio: corpo.get('linkBio'), ultimaPublicacao: corpo.get('ultimaPublicacao'), seguidores: corpo.get('seguidores'), bioTemAgendar: corpo.get('bioTemAgendar'), bioTexto: corpo.get('bioTexto') });
+          return voltar(`/lead/${r.unidoA || id}`);
+        }
         if (acao === 'reanalisar') await reanalisarLead(ws, id);
         if (acao === 'nome') confirmarNome(ws, id, corpo.get('empresa'));
         if (acao === 'rascunho') criarRascunhoModelo(ws, id);

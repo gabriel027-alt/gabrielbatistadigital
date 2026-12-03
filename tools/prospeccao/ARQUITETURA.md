@@ -103,6 +103,23 @@ Lead é recomendado só com dor muito alta ou alta, contato público do canal e 
 
 `rodada/rodada.js`: `migrarRotacao` (uma vez, versão 2) tira limpeza residencial da rotação ativa (vai para `rodada.retirados`; leads e histórico ficam) e grava `rodada.proposta` com estado `aguardando`. Enquanto aguardar, a rodada não busca nem grava brief: só mede de novo a fila e o resumo diz "rotação nova aguardando sua aprovação". `aprovarProposta` (botão em Configurações) e `alternarBloco` (capitais, desligadas por padrão).
 
+## Fontes (03/12/2026)
+
+Todas entram por `executarBusca` (`busca/buscar.js`) como `fontes` e seguem o mesmo caminho: nota 2, provas, conferência humana, rascunho com ângulo da perda. Termos conferidos em 03/12/2026: o `robots.txt` do facebook.com proíbe todos os robôs e remete aos Termos de Coleta Automatizada do Meta (permissão escrita); a API `ads_archive` só cobre anúncios políticos e os da União Europeia. Por isso **nenhuma página do Meta (Biblioteca, Instagram, Facebook, wa.me) é aberta por automação**: `analisarSite` devolve `analiseSemVisita` para esses endereços (sem navegador, "sem site próprio", número do próprio link).
+
+| Fonte | Código | Como entra | O que vira |
+| --- | --- | --- | --- |
+| Busca (`duckduckgo`) | `busca/fontes.js` | DuckDuckGo HTML com `kl` do país, 2 consultas no Brasil, pausa e nova tentativa no bloqueio; diretórios (lista → perfil → site da clínica) | site medido no PC e no celular |
+| Anúncios colados | `busca/anunciantes.js` | Gabriel abre a busca pronta da Biblioteca (`linkBibliotecaMeta`, por linha da rotação) e cola `link do anúncio \| destino \| página \| ativo desde` em Buscar | destino medido; `destinoPelaAnalise` diz só o que a medição prova (não abre, agendar com erro, não se ajusta ao celular, sem botão); wa.me/Instagram/Facebook/link na bio pelo próprio link; prova `anuncio-ativo` com id, página e data |
+| Instagram | `busca/instagram.js` | `site:instagram.com nicho cidade` no buscador; título e trecho (seguidores, publicações, bio) | lead `conferir` (coluna "Conferir à mão" no Funil); Gabriel abre o perfil no navegador dele e anota bio, link da bio, última publicação, seguidores e chamada para agendar (`conferirInstagram`, prova `instagram-perfil` conferida) |
+| Google Maps | `busca/maps.js` | não construído | precisa da aprovação do Gabriel (API Places, chave e faturamento); a rotação recusa `maps` com esse motivo |
+
+- **Sem duplicar** (`acharExistente`): mesmo domínio, mesmo WhatsApp ou mesmo perfil = mesmo negócio. Anúncio de lead conhecido mede só a página de destino e é unido ao lead (vários anúncios: fica o de destino mais fraco). Perfil cujo link da bio é um site conhecido é unido a ele. Análise que acha o WhatsApp de outro lead une os dois (`unidoA`).
+- **Nota**: anúncio com destino fraco (+45, muito alta) vem antes de tudo; seguidores (+10 com dor forte, +3 sem), perfil parado (+3) e bio sem agendar (+3) são só sinais, nunca qualificam sozinhos. Formulário do Meta não é destino fraco.
+- **Texto**: o número diz de onde veio (`origemAnuncio`, `origemInstagram` em `textos.json` v6). Sem visita, a prova da visita é o próprio link do "sem site".
+- **Rotação por linha**: sétima coluna opcional, `busca+instagram` ou `expertise`; sem ela, o padrão (EUA: busca + Expertise; resto: busca). O resumo da rodada traz os perfis para conferir e a busca pronta da Biblioteca da linha.
+- Testes: `testes/fontes-novas.test.js` (parsers com fixtures, nenhuma visita ao Meta, pausa e nova tentativa, sem duplicar, ordem da nota, rotação).
+
 ## Garantias e onde são impostas
 
 | Garantia | Código | Teste |

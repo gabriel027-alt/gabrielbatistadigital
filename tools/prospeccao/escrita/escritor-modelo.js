@@ -61,7 +61,9 @@ export function escreverComModelo({ lead, provas, config, textos, variante = var
   m.achados = { ...t.achados, ...(clinica ? t.clinica?.achados : {}), ...(whats ? t.whatsapp?.achados : {}) };
   const doLead = provas.filter((p) => p.leadId === lead.id && !p.obsoleta);
   const porCodigo = (c) => doLead.find((p) => p.codigo === c);
-  const captura = porCodigo('captura-celular');
+  // Link do Meta (wa.me, Instagram, Facebook) nunca é aberto: a prova da visita é o próprio link do "sem site".
+  const semVisita = doLead.find((p) => p.codigo === 'sem-site' && ['whatsapp', 'instagram', 'facebook'].includes(p.valor?.id));
+  const captura = porCodigo('captura-celular') || semVisita;
   // Anúncio conferido à mão: o modelo depende do destino; destino bom não vira argumento.
   const chave = (p) => (p.codigo === 'anuncio-ativo' ? `anuncio:${p.valor?.destino}` : p.codigo);
   // Rodapé antigo ("site abandonado") só apoia outro fato; no WhatsApp, o © conta como emoji e fica de fora.
@@ -92,7 +94,9 @@ export function escreverComModelo({ lead, provas, config, textos, variante = var
   frases.push({ paragrafo: 1, tipo: 'apresentacao', texto: preencher(m.apresentacao, dados) });
   // WhatsApp: diz de onde veio o número (regra do Brasil), com a prova do lugar exato.
   const numero = porCodigo('whatsapp-publico');
-  if (whats && m.origem && numero?.valor?.ondeTexto) frases.push({ paragrafo: 1, tipo: 'fato', texto: preencher(m.origem, { ondeNumero: numero.valor.ondeTexto }), provaIds: [numero.id] });
+  // Número do anúncio ou da bio do Instagram: a frase diz isso, não "na página de vocês".
+  const origem = { anuncio: m.origemAnuncio, instagram: m.origemInstagram }[numero?.valor?.fonteNumero] || m.origem;
+  if (whats && origem && numero?.valor?.ondeTexto) frases.push({ paragrafo: 1, tipo: 'fato', texto: preencher(origem, { ondeNumero: numero.valor.ondeTexto }), provaIds: [numero.id] });
 
   const anos = porCodigo('anos-no-mercado');
   const aval = porCodigo('avaliacoes');
@@ -115,7 +119,7 @@ export function escreverComModelo({ lead, provas, config, textos, variante = var
       ...dados, botao, Botao: botao.charAt(0).toUpperCase() + botao.slice(1), fonteNaTela: a.valor?.fonteNaTela,
       copyright: a.valor?.copyright, biblioteca: m.bibliotecas?.[a.valor?.plataforma], plataforma: m.plataformas?.[a.valor?.id] || a.valor?.plataforma,
     });
-    frases.push({ paragrafo: 2, tipo: 'fato', texto, provaIds: a.codigo === 'sem-site' ? [a.id, captura.id] : [a.id] });
+    frases.push({ paragrafo: 2, tipo: 'fato', texto, provaIds: a.codigo === 'sem-site' ? [...new Set([a.id, captura.id])] : [a.id] });
   }
   const comSugestao = escolhidos.find((a) => m.achados[chave(a)].sugestao);
   if (comSugestao) {

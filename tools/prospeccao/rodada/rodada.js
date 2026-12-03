@@ -8,6 +8,7 @@ import { avaliarRiscos, cancelarFila } from '../regras/operacoes.js';
 import { partesLocais, dataLocal } from '../regras/agenda.js';
 import { IDIOMAS } from '../qualidade/estilo.js';
 import { PAISES } from '../regras/paises.js';
+import { linkBibliotecaMeta } from '../busca/anunciantes.js';
 
 /**
  * Rodada automática (para o agente agendado: dias úteis 9h, 13h e 17h de Brasília).
@@ -146,19 +147,45 @@ export function validarItem(item, i = 0) {
   if (!PAISES[item.pais]) throw erro(`país desconhecido: ${item.pais}`);
   if (!IDIOMAS.includes(item.idioma)) throw erro(`idioma inválido: ${item.idioma} (use ${IDIOMAS.join(', ')})`);
   if (!CANAIS.includes(item.canal)) throw erro(`canal ainda não disponível: ${item.canal}`);
-  return { nicho: item.nicho.trim(), cidade: item.cidade.trim(), regiao: (item.regiao || '').trim().toUpperCase(), pais: item.pais, idioma: item.idioma, canal: item.canal };
+  const fontes = item.fontes?.length ? lerFontes(item.fontes, erro) : null;
+  return { nicho: item.nicho.trim(), cidade: item.cidade.trim(), regiao: (item.regiao || '').trim().toUpperCase(), pais: item.pais, idioma: item.idioma, canal: item.canal, ...(fontes ? { fontes } : {}) };
+}
+
+/** Fontes por linha da rotação: busca (DuckDuckGo + diretórios), expertise, instagram. */
+const FONTES_ROTACAO = { busca: 'duckduckgo', duckduckgo: 'duckduckgo', expertise: 'expertise', instagram: 'instagram' };
+const FONTES_RECUSADAS = {
+  maps: 'Google Maps precisa da aprovação do Gabriel (API Places oficial, com chave e faturamento)',
+  anuncios: 'anúncios entram colando os links na tela Buscar (os termos do Meta proíbem ler a Biblioteca sozinho)',
+};
+function lerFontes(lista, erro = (m) => new Error(m)) {
+  const saida = [];
+  for (const bruto of lista) {
+    const f = String(bruto).trim().toLowerCase();
+    if (!f) continue;
+    const valor = FONTES_ROTACAO[f] || (Object.values(FONTES_ROTACAO).includes(f) ? f : null);
+    if (FONTES_RECUSADAS[f]) throw erro(`fonte "${f}": ${FONTES_RECUSADAS[f]}`);
+    if (!valor) throw erro(`fonte desconhecida: ${f} (use ${Object.keys(FONTES_ROTACAO).filter((x) => x !== 'duckduckgo').join(', ')})`);
+    if (!saida.includes(valor)) saida.push(valor);
+  }
+  return saida;
+}
+
+/** Fontes de uma linha: as da linha, ou o padrão (EUA: busca + Expertise; resto: busca). */
+export function fontesDaLinha(item) {
+  return item.fontes?.length ? item.fontes : item.pais === 'US' ? ['duckduckgo', 'expertise'] : ['duckduckgo'];
 }
 
 /** Texto da rotação (uma linha por item: nicho | cidade | estado | país | idioma | canal). */
 export function lerRotacaoTexto(texto) {
   return texto.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).map((linha, i) => {
-    const [nicho, cidade, regiao, pais, idioma, canal] = linha.split('|').map((s) => (s || '').trim());
-    return validarItem({ nicho, cidade, regiao, pais: (pais || 'US').toUpperCase(), idioma: idioma || 'en', canal: canal || 'email' }, i);
+    const [nicho, cidade, regiao, pais, idioma, canal, fontes] = linha.split('|').map((s) => (s || '').trim());
+    return validarItem({ nicho, cidade, regiao, pais: (pais || 'US').toUpperCase(), idioma: idioma || 'en', canal: canal || 'email', fontes: fontes ? fontes.split(/[+,\s]+/) : null }, i);
   });
 }
 
+const NOME_FONTE = { duckduckgo: 'busca', expertise: 'expertise', instagram: 'instagram' };
 export function rotacaoParaTexto(rotacao) {
-  return rotacao.map((r) => [r.nicho, r.cidade, r.regiao, r.pais, r.idioma, r.canal].join(' | ')).join('\n');
+  return rotacao.map((r) => [r.nicho, r.cidade, r.regiao, r.pais, r.idioma, r.canal, ...(r.fontes?.length ? [r.fontes.map((f) => NOME_FONTE[f] || f).join('+')] : [])].join(' | ')).join('\n');
 }
 
 export function turnoDe(ms, fuso) {
@@ -242,7 +269,7 @@ export async function executarRodada(ws, op = {}) {
       // 1. Busca e análise do próximo item da rotação.
       // WhatsApp: mesma busca e análise; o lead precisa de WhatsApp público no site. Nunca envia.
       if (item) {
-        const busca = await (op.buscaFn || executarBusca)(ws, { ...item, fontes: item.pais === 'US' ? ['duckduckgo', 'expertise'] : ['duckduckgo'], maximo }, { navegador: nav, progresso: (p) => p.etapa === 'analise' && log(`  ${p.texto} (${p.atual}/${p.total})`) });
+        const busca = await (op.buscaFn || executarBusca)(ws, { ...item, fontes: fontesDaLinha(item), maximo }, { navegador: nav, progresso: (p) => p.etapa === 'analise' && log(`  ${p.texto} (${p.atual}/${p.total})`) });
         resumo.erros.push(...(busca.erros || []));
         for (const id of busca.leadIds || []) {
           const l = ws.leads.obter(id);
@@ -253,6 +280,9 @@ export async function executarRodada(ws, op = {}) {
         resumo.descartados = descartes.filter((d) => d.motivo !== 'já analisado antes').map((d) => ({ dominio: d.dominio, motivo: d.motivo }));
         resumo.encontrados = busca.encontrados || 0;
         resumo.diagnostico = busca.diagnostico || null;
+        resumo.paraConferir = (busca.leadIds || []).map((id) => ws.leads.obter(id)).filter((l) => l?.estado === 'conferir').map((l) => ({ leadId: l.id, empresa: l.empresa, usuario: l.instagram?.usuario }));
+        // Anúncios: a rodada não lê a Biblioteca do Meta; deixa a busca pronta para o Gabriel abrir e colar.
+        if (item.pais === 'BR') resumo.bibliotecaMeta = linkBibliotecaMeta(item);
       }
 
       // 2. Mede de novo quem já estava na fila (antes desta rodada).
@@ -321,6 +351,8 @@ export function textoResumo(r) {
   // Busca sem lead novo: diz o porquê (erro na fonte, bloqueio, nenhum resultado, tudo filtrado ou descartado).
   if (r.item && r.diagnostico && r.diagnostico.motivo !== 'ok') linhas.push(`  por quê: ${r.diagnostico.texto}`);
   for (const n of r.novos) linhas.push(`  novo: ${n.empresa} (${n.dominio}), nota ${n.nota}`);
+  if (r.paraConferir?.length) linhas.push(`  Instagram para conferir à mão: ${r.paraConferir.map((p) => `@${p.usuario}`).join(', ')}`);
+  if (r.bibliotecaMeta) linhas.push(`  anúncios desta linha (abrir e colar em Buscar): ${r.bibliotecaMeta}`);
   for (const m of r.mudaram) linhas.push(`  mudou: ${m.empresa}: ${m.antes || '—'} → ${m.depois || '—'}${m.continua ? '' : ' (descartado)'}`);
   for (const f of r.filaCancelada) linhas.push(`  tirado da fila: ${f.empresa} (o problema sumiu)`);
   const motivos = {};

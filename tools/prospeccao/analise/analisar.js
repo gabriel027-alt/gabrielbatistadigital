@@ -186,7 +186,28 @@ export async function conferirLinksDePedido(ctx, base, ctas = []) {
  * Analisa um site no PC (1366x768) e no celular (375x812), com capturas como prova.
  * Cada achado leva o recorte da captura que o mostra (`achado.captura`), para conferência humana.
  */
-export async function analisarSite(url, { navegador, pastaCapturas, prefixo = 'site', relogio = Date.now, canal = 'email' } = {}) {
+/**
+ * Endereços do Meta (WhatsApp, Instagram, Facebook) nunca são abertos por automação: o robots.txt do
+ * facebook.com proíbe todos os robôs e os Termos de Coleta Automatizada do Meta exigem autorização (conferido em 03/12/2026).
+ * A análise sai do próprio link: "sem site próprio", e o número do wa.me (quando houver), com o lugar de onde veio.
+ */
+export const META_SEM_VISITA = ['whatsapp', 'instagram', 'facebook'];
+
+export function analiseSemVisita(url, { relogio = Date.now, canal = 'email', whatsapp = null } = {}) {
+  const ps = plataformaSemSite(url);
+  const whatsapps = [];
+  const doLink = /wa\.me\/(\d{10,13})|[?&]phone=(\d{10,13})/.exec(url);
+  if (whatsapp) whatsapps.push({ tipo: 'link', ...whatsapp });
+  else if (doLink) whatsapps.push({ bruto: doLink[1] || doLink[2], tipo: 'link', onde: 'link wa.me', href: url });
+  const celular = { url, titulo: '', emails: [], whatsapps, caracteres: 0, semVisita: true };
+  const semSite = { plataforma: ps.nome, id: ps.id, url };
+  const interpretacao = interpretar({ celular, pc: null, extras: {}, canal, semSite }, new Date(relogio()).getFullYear());
+  return { data: new Date(relogio()).toISOString(), url, canal, semVisita: true, medicoes: { celular, pc: null }, extras: {}, recortes: {}, capturas: [], ...interpretacao };
+}
+
+export async function analisarSite(url, { navegador, pastaCapturas, prefixo = 'site', relogio = Date.now, canal = 'email', whatsapp = null } = {}) {
+  const meta = plataformaSemSite(url);
+  if (meta && META_SEM_VISITA.includes(meta.id)) return analiseSemVisita(url, { relogio, canal, whatsapp });
   const proprio = !navegador;
   const nav = navegador || (await abrirNavegador());
   try {

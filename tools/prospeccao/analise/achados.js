@@ -156,7 +156,7 @@ function vereditoDe(m, c, achados, sinais) {
 export function whatsappPublico(c) {
   for (const w of c.whatsapps || []) {
     const r = normalizarBR(w.bruto);
-    if (r.ok && r.numero !== NUMERO_PRINCIPAL) return { numero: r.numero, tipoNumero: r.tipo, onde: w.onde, origem: w.tipo, texto: w.texto, href: w.href || null, pagina: w.pagina || null };
+    if (r.ok && r.numero !== NUMERO_PRINCIPAL) return { numero: r.numero, tipoNumero: r.tipo, onde: w.onde, origem: w.tipo, texto: w.texto, href: w.href || null, pagina: w.pagina || null, ondeTexto: w.ondeTexto || null, fonteNumero: w.fonteNumero || null };
   }
   return null;
 }

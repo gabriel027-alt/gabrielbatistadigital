@@ -1,0 +1,97 @@
+/**
+ * Instagram, só leitura e SEM abrir o instagram.com.
+ *
+ * O Instagram é do Meta: o robots.txt do Meta proíbe robôs e os Termos de Coleta Automatizada exigem
+ * permissão escrita (conferido em 03/12/2026). Então:
+ * - os perfis vêm do resultado do buscador (`site:instagram.com nicho cidade`): título, endereço e o trecho
+ *   que o buscador mostra (seguidores, publicações e parte da bio, quando aparecem);
+ * - nada de login, DM, seguir ou curtir; a ferramenta nunca visita o perfil;
+ * - o resto (link da bio, última publicação, chamada para agendar) o Gabriel confere à mão no perfil e
+ *   anota na tela do lead: cada dado vira prova conferida, com o endereço do perfil.
+ */
+import { buscarDuckDuckGo } from './fontes.js';
+
+const RESERVADOS = new Set(['p', 'reel', 'reels', 'explore', 'accounts', 'stories', 'tv', 'direct', 'about', 'developer', 'legal', 'web', 'popular', 'tags', 'locations', 'challenge']);
+
+/** Usuário do perfil a partir do endereço (posts, reels e páginas do Instagram ficam de fora). */
+export function usuarioInstagram(url) {
+  try {
+    const u = new URL(url);
+    if (!/(^|\.)instagram\.com$/i.test(u.hostname)) return null;
+    const partes = u.pathname.split('/').filter(Boolean);
+    if (partes.length !== 1) return null;
+    const usuario = partes[0].toLowerCase();
+    if (RESERVADOS.has(usuario) || !/^[a-z0-9._]{2,30}$/.test(usuario)) return null;
+    return usuario;
+  } catch { return null; }
+}
+
+export const chaveInstagram = (usuario) => `instagram.com/${usuario}`;
+
+/** "1.234 seguidores", "12,5 mil seguidores", "3.4K Followers", "1M seguidores". */
+export function lerNumeroAbreviado(texto) {
+  const m = /^([\d.,]+)\s*(mil|k|m|mi|milhões)?$/i.exec(texto.trim());
+  if (!m) return null;
+  let [, n, mult] = m;
+  mult = (mult || '').toLowerCase();
+  if (mult) n = n.replace(',', '.');
+  else n = n.replace(/[.,](?=\d{3}\b)/g, '');
+  const v = Number(n);
+  if (!Number.isFinite(v)) return null;
+  return Math.round(v * (mult === 'mil' || mult === 'k' ? 1000 : ['m', 'mi', 'milhões'].includes(mult) ? 1e6 : 1));
+}
+
+/** Lê seguidores, publicações e bio do trecho do buscador (o que não aparecer fica nulo). */
+export function lerTrechoInstagram(trecho = '') {
+  const num = '([\\d.,]+\\s*(?:mil|k|m|mi)?)';
+  const seg = new RegExp(`${num}\\s*(?:seguidores|followers)`, 'i').exec(trecho);
+  const pub = new RegExp(`${num}\\s*(?:publicações|posts)`, 'i').exec(trecho);
+  // Bio: o que vem depois das contagens ("... publicações - Veja as fotos ... de Nome (@usuario)" fica de fora).
+  // Forma em inglês: "... Posts - Nome (@usuario) on Instagram: "bio"".
+  const aspas = /on Instagram:\s*["“]\s*([\s\S]*?)(?:["”]|$)/i.exec(trecho);
+  let bio = aspas ? aspas[1] : trecho.replace(/^.*?(publicações|posts)\s*[-–—:·]?\s*/i, '').replace(/(Veja as fotos|See Instagram photos|Ver fotos).*$/i, '');
+  bio = bio.replace(/\s+/g, ' ').trim();
+  if (!aspas && bio === trecho.trim() && (seg || pub)) bio = '';
+  return {
+    seguidores: seg ? lerNumeroAbreviado(seg[1]) : null,
+    publicacoes: pub ? lerNumeroAbreviado(pub[1]) : null,
+    bioTrecho: bio.slice(0, 300) || null,
+  };
+}
+
+/** Nome do perfil a partir do título do resultado ("Clínica X (@clinicax) • Instagram photos and videos"). */
+export function nomeDoTitulo(titulo = '', usuario = '') {
+  const nome = titulo.replace(/\s*[(@].*$/, '').replace(/\s*[•|·-]\s*Instagram.*$/i, '').trim();
+  return nome || usuario;
+}
+
+export function consultasInstagram({ nicho, cidade }) {
+  return [`site:instagram.com ${nicho} ${cidade}`];
+}
+
+/** Perfis comerciais do resultado do buscador, com a fonte de cada número. */
+export function perfisDoResultado(resultados, consultadoEm) {
+  const vistos = new Set();
+  const saida = [];
+  for (const r of resultados) {
+    const usuario = usuarioInstagram(r.url);
+    if (!usuario || vistos.has(usuario)) continue;
+    vistos.add(usuario);
+    const t = lerTrechoInstagram(r.trecho || '');
+    saida.push({
+      titulo: nomeDoTitulo(r.titulo, usuario),
+      url: `https://www.instagram.com/${usuario}/`,
+      chave: chaveInstagram(usuario),
+      fonte: 'instagram (resultado do buscador)',
+      instagram: { usuario, ...t, trechoBusca: r.trecho || null, fonteNumeros: 'trecho do resultado do DuckDuckGo', consultadoEm },
+    });
+  }
+  return saida;
+}
+
+/** Busca perfis no buscador. Uma consulta por item, com o mesmo controle de bloqueio da busca normal. */
+export async function buscarPerfisInstagram(pedido, buscar = fetch, relogio = Date.now) {
+  const saida = [];
+  for (const q of consultasInstagram(pedido)) saida.push(...(await buscarDuckDuckGo(q, buscar, { pais: pedido.pais })));
+  return perfisDoResultado(saida, new Date(relogio()).toISOString());
+}

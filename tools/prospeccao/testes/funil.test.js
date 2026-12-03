@@ -10,6 +10,7 @@ test('funil: cada estado do lead cai na etapa certa', () => {
   const agora = AGORA;
   const enviado = (dias) => new Date(agora - dias * DIA).toISOString();
   assert.equal(etapaDe({ estado: 'analisado' }, agora), 'analisado');
+  assert.equal(etapaDe({ estado: 'conferir' }, agora), 'conferir');
   assert.equal(etapaDe({ estado: 'rascunho' }, agora), 'analisado');
   assert.equal(etapaDe({ estado: 'aprovado' }, agora), 'aprovado');
   assert.equal(etapaDe({ estado: 'enviado', enviadoEm: enviado(2) }, agora), 'enviado');
@@ -98,7 +99,7 @@ test('funil: indicador de rolagem só aparece quando o quadro transborda', async
   assert.equal(s.oculto, false);
   assert.deepEqual([s.esquerda, s.direita], [false, true]);
   const [, visiveis, total] = s.status.match(/^(\d+) de (\d+) colunas visíveis/) || [];
-  assert.equal(Number(total), 9);
+  assert.equal(Number(total), 10); // "Conferir à mão" (Instagram) + 9
   assert.ok(Number(visiveis) >= 5, `cabem ${visiveis} colunas a 1440 px`);
   await pc.p.getByRole('button', { name: 'Ver mais colunas à direita' }).click();
   await pc.p.waitForFunction(() => document.querySelector('.quadro').scrollLeft > 0);

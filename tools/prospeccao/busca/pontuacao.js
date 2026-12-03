@@ -57,6 +57,11 @@ export const DESTINOS_ANUNCIO = {
   instagram: { fraco: true, texto: 'leva para o Instagram, sem página própria' },
   'pagina-sem-agendar': { fraco: true, texto: 'leva para uma página sem botão de agendar' },
   'pagina-quebrada': { fraco: true, texto: 'leva para uma página quebrada ou que não abre' },
+  'pagina-ruim-celular': { fraco: true, texto: 'leva para uma página que não se ajusta ao celular' },
+  'agendamento-quebrado': { fraco: true, texto: 'leva para uma página cujo link de agendar dá erro' },
+  facebook: { fraco: true, texto: 'leva para a página do Facebook, sem site próprio' },
+  'link-na-bio': { fraco: true, texto: 'leva para uma página de link na bio, sem site próprio' },
+  formulario: { fraco: false, texto: 'abre um formulário do próprio Meta (sem página)' },
   'pagina-boa': { fraco: false, texto: 'leva para uma página com agendamento' },
 };
 export const PLATAFORMAS_ANUNCIO = { meta: 'Meta (Facebook/Instagram)', google: 'Google Ads' };
@@ -140,6 +145,11 @@ export function pontuar({ achados = [], sinais = {}, emails = [], dominio = '', 
   } else if (sinais.avaliacoes?.visivel && sinais.avaliacoes.total >= 20) {
     add(5, `${sinais.avaliacoes.total} avaliações visíveis na página inicial ("${sinais.avaliacoes.trecho}")`, 'sinal');
   }
+  // Instagram: seguidores como reputação (com a fonte do número), perfil parado e bio sem agendar. Só sinais.
+  const ig = sinais.instagram;
+  if (ig?.seguidores >= 1000) add(fraco ? 10 : 3, `${ig.seguidores.toLocaleString('pt-BR')} seguidores no Instagram (${ig.fonteNumeros || 'fonte não anotada'})`, 'sinal');
+  if (ig?.parado) add(3, `perfil do Instagram sem publicação desde ${ig.ultimaPublicacao.split('-').reverse().join('/')}`, 'sinal');
+  if (ig?.bioTemAgendar === 'nao') add(3, 'bio do Instagram sem chamada para agendar', 'sinal');
   const nichoValor = valorDoNicho(nicho);
   if (nichoValor) add(nichoValor.pontos, nichoValor.motivo, 'nicho');
   if (sinais.anosNoMercado >= 10) add(5, `${sinais.anosNoMercado} anos no mercado: negócio estabelecido`, 'sinal');

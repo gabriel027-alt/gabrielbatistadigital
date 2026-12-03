@@ -9,6 +9,18 @@ import { IDIOMAS } from '../qualidade/estilo.js';
 import { resumosDe, configRodada, propostaAguardando } from '../rodada/rodada.js';
 import { Colecao } from '../nucleo/armazenamento.js';
 import { dataLocal } from '../regras/agenda.js';
+import { linkBibliotecaMeta } from '../busca/anunciantes.js';
+
+/** Combinações nicho + cidade da rotação ativa (do Brasil primeiro), para as buscas prontas da Biblioteca. */
+function linhasRotacao(config) {
+  const vistos = new Set();
+  return configRodada(config).ativos.filter((x) => x.pais === 'BR').filter((x) => {
+    const k = `${x.nicho}|${x.cidade}`;
+    if (vistos.has(k)) return false;
+    vistos.add(k);
+    return true;
+  }).slice(0, 8);
+}
 
 const ESTADO_LEAD = {
   analisando: ['neutro', 'Analisando'],
@@ -79,6 +91,8 @@ function secaoRodadas(ws, agora, config) {
     ${r.item && r.diagnostico && r.diagnostico.motivo !== 'ok' ? html`<p><strong>Por que nenhum lead novo:</strong> ${r.diagnostico.texto}</p>` : ''}
     <p>${r.item ? html`<span class="num">${r.encontrados || 0}</span> encontrado(s) · ` : ''}<span class="num">${r.novos.length}</span> lead(s) novo(s) ·<span class="num">${r.descartados.length}</span> descartado(s) · <span class="num">${r.remedidos}</span> medido(s) de novo · <span class="num">${r.mudaram.length}</span> mudou(aram) · <span class="num">${r.briefs.length}</span> brief(s) · <span class="num">${r.aguardandoAprovacao.length}</span> esperando aprovação</p>
     ${r.novos.length ? html`<p>Novos: ${r.novos.map((n, i) => html`${i ? ', ' : ''}<a href="/lead/${n.leadId}">${n.empresa}</a> (${n.nota})`)}</p>` : ''}
+    ${r.paraConferir?.length ? html`<p>Instagram para conferir à mão: ${r.paraConferir.map((p, i) => html`${i ? ', ' : ''}<a href="/lead/${p.leadId}#instagram">@${p.usuario}</a>`)}</p>` : ''}
+    ${r.bibliotecaMeta ? html`<p class="suave">Anúncios desta linha: <a href="${r.bibliotecaMeta}" target="_blank" rel="noopener noreferrer">abrir a Biblioteca do Meta</a> e colar os que valerem em <a href="/buscar#anuncios">Buscar</a>.</p>` : ''}
     ${r.mudaram.length ? html`<p>Mudaram: ${r.mudaram.map((m, i) => html`${i ? '; ' : ''}<a href="/lead/${m.leadId}">${m.empresa}</a> (${m.antes || '—'} → ${m.depois || '—'})`)}</p>` : ''}
     ${r.filaCancelada?.length ? html`<p>Tirados da fila (o problema sumiu): ${r.filaCancelada.map((f) => f.empresa).join(', ')}</p>` : ''}
     ${r.descartados.length ? html`<details><summary>Descartados e por quê</summary><ul>${r.descartados.map((d) => html`<li>${d.dominio}: ${d.motivo}</li>`)}</ul></details>` : ''}
@@ -186,7 +200,17 @@ export function paginaBuscar(ctx, { job = null, buscaId = null } = {}) {
     <label class="escolha"><input type="checkbox" name="fontes" value="duckduckgo" checked> DuckDuckGo (busca pública)</label>
     <label class="escolha"><input type="checkbox" name="fontes" value="expertise" checked> Lista da Expertise.com</label>
     <div class="campo"><label for="expertiseUrl">Link da lista da Expertise.com (opcional)</label><input id="expertiseUrl" name="expertiseUrl" type="url" placeholder="https://www.expertise.com/nc/raleigh/house-cleaning-services"></div>
+    <label class="escolha"><input type="checkbox" name="fontes" value="instagram"> Instagram, pelo buscador (só lê o resultado da busca; nunca abre o Instagram; cada perfil vai para "Conferir à mão")</label>
+    <label class="escolha"><input type="checkbox" name="fontes" value="maps" disabled> Google Maps: precisa da sua aprovação (API Places oficial, com chave e faturamento)</label>
     <div class="campo"><label for="urls">Sites colados (um por linha, opcional)</label><textarea id="urls" name="urls"></textarea></div>
+  </fieldset>
+  <fieldset id="anuncios"><legend>Anúncios (Biblioteca do Meta, colando links)</legend>
+    <p class="ajuda">Os termos do Meta proíbem a leitura automática da Biblioteca. Abra a busca, escolha anúncios de clínicas, e cole uma linha por anúncio:
+    <code>link do anúncio | destino | nome da página | ativo desde</code>. Destino é o endereço para onde o anúncio leva (site, wa.me, instagram.com/…) ou a palavra "formulário".
+    Exemplo: <code>https://www.facebook.com/ads/library/?id=123 | wa.me/55DDNUMERO | Clínica X | 10/11/2026</code></p>
+    <p class="ajuda">Buscas prontas: ${linhasRotacao(config).map((x, i) => html`${i ? ' · ' : ''}<a href="${linkBibliotecaMeta(x)}" target="_blank" rel="noopener noreferrer">${x.nicho} em ${x.cidade}</a>`)}</p>
+    <div class="campo"><label for="anuncios-colados">Anúncios colados (um por linha)</label><textarea id="anuncios-colados" name="anuncios" rows="4"></textarea></div>
+    <p class="ajuda">Anúncio colado entra sempre (não conta no máximo). O destino é medido como qualquer site; WhatsApp, Instagram e Facebook não são abertos: viram "sem site próprio". Se o negócio já estiver na ferramenta, o anúncio é unido ao lead que existe.</p>
   </fieldset>
   <p class="ajuda">Ao buscar: a ferramenta abre cada site no PC e num celular de 375 px, mede e guarda capturas como prova. Não envia nada. Não usa API paga.</p>
   <button class="botao primario" type="submit">Buscar e analisar</button>

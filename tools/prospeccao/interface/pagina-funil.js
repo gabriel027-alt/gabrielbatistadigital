@@ -5,6 +5,14 @@ import { ETAPAS, montarFunil } from '../funil/funil.js';
 const CANAL = { email: { icone: '✉', rotulo: 'e-mail' }, whatsapp: { icone: '◎', rotulo: 'WhatsApp' } };
 const pct = (a, b) => (b ? `${Math.round((a / b) * 100)}%` : '—');
 
+/** Origem do lead em poucas palavras; anúncio e Instagram unidos aparecem junto. */
+export function fonteCurta(lead) {
+  const f = lead.fonte || '';
+  const base = /^anúncio/.test(f) ? 'anúncio colado' : /^instagram/.test(f) ? 'Instagram (buscador)' : /^diretório/.test(f) ? f : f === 'expertise' ? 'Expertise.com' : f === 'colado' ? 'link colado' : /duckduckgo/.test(f) ? 'busca' : f || '—';
+  const extras = [lead.anuncio && !/^anúncio/.test(f) ? 'anúncio' : null, lead.instagram && !/^instagram/.test(f) ? 'Instagram' : null].filter(Boolean);
+  return extras.length ? `${base} + ${extras.join(' + ')}` : base;
+}
+
 function cartao(c, ctx) {
   const { lead, dias, proxima } = c;
   const canal = CANAL[c.canal] || { icone: '·', rotulo: c.canal };
@@ -12,6 +20,7 @@ function cartao(c, ctx) {
   return html`<li class="cartao-funil${proxima.precisaDeMim ? ' precisa' : ''}">
     <a class="titulo" href="${link}">${lead.empresa}</a>
     <p class="suave">${lead.cidade}${lead.regiao ? `, ${lead.regiao}` : ''} · <span aria-hidden="true">${canal.icone}</span> ${canal.rotulo}</p>
+    <p class="suave">Fonte: ${fonteCurta(lead)}</p>
     <p class="linha"><span class="num" title="Nota de 0 a 100">Nota ${lead.nota ?? '—'}</span> · <span class="num">${dias} dia${dias === 1 ? '' : 's'}</span> nesta etapa</p>
     ${proxima.precisaDeMim ? html`<p>${selo('aprovacao', 'Precisa de você')}</p>` : ''}
     <p class="proxima"><strong>Próxima:</strong> ${proxima.texto}</p>
