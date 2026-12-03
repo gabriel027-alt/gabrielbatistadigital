@@ -1,3 +1,7 @@
+## Retomada de Ads e ferramentas — evidência até 02/12/2026
+
+Leia [o registro atualizado](campanhas/clinicas/RETOMADA-2026-12-02.md) antes de retomar Ads. Últimos dias mostrados somam **11 cliques, R$ 70,12 de gasto e nenhuma conversa recebida no WhatsApp final 7717**. Um evento Ads de clique no botão não virou contato confirmado. Depósitos totais **R$ 100**, saldo mostrado **R$ 29,88**; os R$ 40 restantes completariam o financiamento original de R$ 140 e ainda não foram comprovados como depositados. Encerramento previsto 03/12; sem ordem de prorrogar ou alterar campanha. Verificação: declarações concluídas, telefone em análise (3–5 dias úteis), prazo geral atualizado para 01/01/2027. Ferramentas MAGI/Higgsfield avaliadas apenas por materiais, sem compra ou geração própria validada. Preserve a continuidade de prospecção registrada abaixo pelo Claude.
+
 ## Estado mais recente — 29/11/2026
 
 Leia primeiro [Retomada consolidada para Claude](internacional/RETOMADA-2026-11-29.md). Esse registro prevalece sobre pendências antigas abaixo: Brasil com 13 impressões, zero cliques e gasto; CPC máximo de R$ 7 confirmado; diagnósticos de qualidade sem dados. Pesquisas EUA não validaram nicho barato com tráfego útil; prospecção personalizada em preparação, nenhuma mensagem enviada. PayPal permite invoice em USD; Santander adicionado e aguardando confirmação por dois microdepósitos em até 3 dias úteis. Oferta de US$ 750 é proposta, não preço aprovado. Alterações inglesas/documentos continuam locais, sem novo push/deploy.
