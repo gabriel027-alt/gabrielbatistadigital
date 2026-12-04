@@ -85,7 +85,7 @@ ${erro ? html`<div class="alerta grave" role="alert">${erro}</div>` : ''}
 </form></section>
 
 <section class="cartao" id="rodada" aria-labelledby="t-rodada"><h2 id="t-rodada">Rodadas automáticas</h2>
-<p class="suave">O agente agendado pega o próximo item ativo da rotação a cada rodada (dias úteis 9h, 13h e 17h), busca, analisa, mede de novo a fila e grava os briefs para o Claude Code. Nunca envia nem agenda nada. Pausar tudo também para as rodadas.</p>
+<p class="suave">O agente agendado pega o próximo item ativo da rotação a cada rodada (dias úteis 9h, 13h e 17h), busca, analisa, mede de novo a fila e escreve os rascunhos pelo modelo (sem IA, sem gastar tokens). Nunca envia nem agenda nada. Pausar tudo também para as rodadas.</p>
 ${secaoProposta(ctx, config, rodada, privado)}
 ${rodada.retirados.length ? html`<details><summary>Fora da rotação (${rodada.retirados.length})</summary><ul class="suave">${rodada.retirados.map((x) => html`<li>${x.nicho} · ${x.cidade}, ${x.regiao} · ${x.motivo || ''}</li>`)}</ul><p class="ajuda">Os leads e o histórico desses itens continuam no Funil.</p></details>` : ''}
 <form method="post" action="/configuracoes/rodada">${campoCsrf(ctx.sessao)}

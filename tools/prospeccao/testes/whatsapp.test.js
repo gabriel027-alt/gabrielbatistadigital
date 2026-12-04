@@ -95,6 +95,30 @@ test('mensagem pt-BR do WhatsApp em sequência: elogio e pergunta agora; dor com
   assert.equal(q.ok, true, JSON.stringify(q.camadas.flatMap((c) => c.problemas)));
 });
 
+test('Fila do dia: enviar, aprovar com elogio e escrever numa tela só; as ações voltam para a fila', async (t) => {
+  const ws = criarWsTeste();
+  prepararCanal(ws);
+  const pronto = leadWhatsapp(ws, { numero: celular('38', '9100', '4567'), dominio: 'a.test' });
+  aprovar(ws, pronto.rascunhoId);
+  const semElogio = leadWhatsapp(ws, { numero: celular('38', '9101', '4567'), dominio: 'b.test', elogio: false });
+  const app = criarServidor({ ws, porta: 0 });
+  const { url } = await app.iniciar();
+  t.after(() => app.parar());
+  const cli = await entrar(url);
+  let pagina = await (await cli.pedir('/fila-do-dia')).text();
+  assert.match(pagina, /1\. Enviar \(1\)/);
+  assert.match(pagina, /Abrir no WhatsApp com a mensagem 1/);
+  assert.match(pagina, /2\. Aprovar \(1\)/);
+  assert.match(pagina, /name="elogio"/);
+  assert.doesNotMatch(pagina, /Pergunto porque/, 'a dor não aparece antes da resposta');
+  const r = await cli.pedir(`/lead/${semElogio.lead.id}/elogio`, { metodo: 'POST', corpo: { _csrf: cli.csrf, elogio: 'Vi os sorrisos que vocês postam, trabalho caprichado.', voltar: '/fila-do-dia' } });
+  assert.equal(r.status, 303);
+  assert.equal(r.headers.get('location'), '/fila-do-dia');
+  pagina = await (await cli.pedir('/fila-do-dia')).text();
+  assert.match(pagina, />Aprovar</);
+  assert.equal(ws.fila.filtrar((f) => f.leadId === semElogio.lead.id).length, 0, 'abrir a fila não aprova nem envia nada');
+});
+
 test('sequência sem elogio anotado: a aprovação não acende; anotar o elogio refaz o rascunho com ele', () => {
   const ws = criarWsTeste();
   prepararCanal(ws);

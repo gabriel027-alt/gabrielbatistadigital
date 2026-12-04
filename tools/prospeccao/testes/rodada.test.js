@@ -78,7 +78,7 @@ test('rotação nova: proposta tem Brasil (WhatsApp, MG; capitais desligadas) e 
   assert.equal(migrarRotacao(ws), false);
 });
 
-test('rodada: busca o próximo item, grava brief e resumo, avança a rotação, não envia nada', async () => {
+test('rodada: busca o próximo item, escreve pelo modelo (sem brief para o Claude Code), avança a rotação, não envia nada', async () => {
   const ws = wsComRotacao();
   const chamadas = [];
   const r = await executarRodada(ws, { buscaFn: buscaFalsa(chamadas), reanalisarFn: semMudanca });
@@ -86,8 +86,9 @@ test('rodada: busca o próximo item, grava brief e resumo, avança a rotação, 
   assert.deepEqual(chamadas, ['Raleigh']);
   assert.equal(r.resumo.novos.length, 1);
   assert.equal(r.resumo.descartados[0].motivo, 'franquia (rede)');
-  assert.equal(r.resumo.briefs.length, 1);
-  assert.ok(fs.existsSync(r.resumo.briefs[0].arquivo));
+  assert.equal(r.resumo.briefs.length, 0, 'nenhum brief: o Claude Code não gasta tokens na rodada');
+  assert.equal(r.resumo.rascunhos.length + r.resumo.semRascunho.length, 1, 'o lead novo foi escrito pelo modelo ou tem o motivo de não ter sido');
+  assert.ok(!fs.existsSync(path.join(ws.pasta, 'pedidos')) || fs.readdirSync(path.join(ws.pasta, 'pedidos')).length === 0);
   assert.equal(configRodada(ws.config()).proximo, 1);
   assert.equal(ws.fila.todos().length, 0, 'rodada nunca agenda');
   assert.equal(resumosDe(ws).length, 1);

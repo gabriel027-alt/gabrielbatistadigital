@@ -11,6 +11,7 @@ export const VERSAO = Math.max(...['estilo.css', 'app.js'].map((f) => fs.statSyn
 
 export const NAV = [
   { href: '/', rotulo: 'Hoje', id: 'hoje' },
+  { href: '/fila-do-dia', rotulo: 'Fila do dia', id: 'fila-dia' },
   { href: '/funil', rotulo: 'Funil', id: 'funil' },
   { href: '/buscar', rotulo: 'Buscar', id: 'buscar' },
   { href: '/conversas', rotulo: 'Conversas', id: 'conversas', fase: 'fase 2' },

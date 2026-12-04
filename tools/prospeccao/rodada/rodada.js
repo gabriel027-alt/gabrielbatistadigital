@@ -3,7 +3,7 @@ import path from 'node:path';
 import { Colecao, acrescentarLinha, lerLinhas } from '../nucleo/armazenamento.js';
 import { executarBusca, reanalisarLead } from '../busca/buscar.js';
 import { abrirNavegador } from '../analise/analisar.js';
-import { pedirAoClaudeCode } from '../escrita/rascunhos.js';
+import { criarRascunhoModelo } from '../escrita/rascunhos.js';
 import { avaliarRiscos, cancelarFila } from '../regras/operacoes.js';
 import { partesLocais, dataLocal } from '../regras/agenda.js';
 import { IDIOMAS } from '../qualidade/estilo.js';
@@ -12,7 +12,7 @@ import { linkBibliotecaMeta } from '../busca/anunciantes.js';
 
 /**
  * Rodada automática (para o agente agendado: dias úteis 9h, 13h e 17h de Brasília).
- * Busca + análise do próximo item da rotação, mede de novo os leads na fila, grava os briefs
+ * Busca + análise do próximo item da rotação, mede de novo os leads na fila, escreve os rascunhos pelo modelo (sem tokens)
  * para o Claude Code e deixa um resumo para a tela Hoje.
  * NUNCA envia nem agenda nada. Respeita "Pausar tudo" e as pausas por risco.
  */
@@ -265,7 +265,7 @@ export async function executarRodada(ws, op = {}) {
     const naFila = ws.leads.filtrar((l) => ['analisado', 'rascunho', 'aprovado'].includes(l.estado)).map((l) => l.id);
     const precisaNavegador = item || naFila.length;
     const nav = op.navegador || (!precisaNavegador || (op.buscaFn && op.reanalisarFn) ? null : await abrirNavegador());
-    const resumo = { chave, item, semBusca, rotacao: situacaoRotacao(cr, config.fuso), diagnostico: null, novos: [], descartados: [], remedidos: 0, mudaram: [], filaCancelada: [], briefs: [], aguardandoAprovacao: [], erros: [] };
+    const resumo = { chave, item, semBusca, rotacao: situacaoRotacao(cr, config.fuso), diagnostico: null, novos: [], descartados: [], remedidos: 0, mudaram: [], filaCancelada: [], briefs: [], rascunhos: [], semRascunho: [], aguardandoAprovacao: [], erros: [] };
     try {
       // 1. Busca e análise do próximo item da rotação.
       // WhatsApp: mesma busca e análise; o lead precisa de WhatsApp público no site. Nunca envia.
@@ -312,25 +312,25 @@ export async function executarRodada(ws, op = {}) {
       if (nav && !op.navegador) await nav.close();
     }
 
-    // 3. Briefs para o Claude Code: leads bons sem rascunho e sem pedido atual.
-    // Sem busca nova (rotação aguardando aprovação), a rodada só mede: nenhum brief novo.
+    // 3. Rascunhos pelo modelo (sem IA, sem gastar tokens) para os leads bons sem rascunho (04/12/2026).
+    // Antes eram briefs para o Claude Code; o Claude Code continua opcional na tela do lead.
+    // Sem busca nova (rotação aguardando aprovação), a rodada só mede: nenhum rascunho novo.
     for (const l of semBusca ? [] : ws.leads.filtrar((x) => x.estado === 'analisado')) {
-      const pedido = path.join(ws.pasta, 'pedidos', `${l.id}.pedido.json`);
-      // Brief atual = gravado depois da prova mais nova (medir de novo sem mudança não gera brief novo).
-      const ultimaProva = Math.max(0, ...ws.provas.filtrar((p) => p.leadId === l.id && !p.obsoleta).map((p) => Date.parse(p.criadoEm)));
-      const atual = fs.existsSync(pedido) && fs.statSync(pedido).mtimeMs >= ultimaProva;
-      if (atual) continue;
-      const p = pedirAoClaudeCode(ws, l.id, 'rodada');
-      resumo.briefs.push({ leadId: l.id, empresa: l.empresa, arquivo: p.arquivoPedido });
+      try {
+        const r = criarRascunhoModelo(ws, l.id, 'rodada');
+        resumo.rascunhos.push({ leadId: l.id, empresa: l.empresa, rascunhoId: r.id });
+      } catch (e) {
+        resumo.semRascunho.push({ leadId: l.id, empresa: l.empresa, motivo: e.message });
+      }
     }
     resumo.aguardandoAprovacao = ws.rascunhos.filtrar((r) => r.estado === 'pronto').map((r) => ({ leadId: r.leadId, empresa: ws.leads.obter(r.leadId)?.empresa }));
 
     const fim = new Date(ws.relogio()).toISOString();
-    rodadas.atualizar(registro.id, { estado: 'ok', fim, resumo: { novos: resumo.novos.length, descartados: resumo.descartados.length, remedidos: resumo.remedidos, mudaram: resumo.mudaram.length, briefs: resumo.briefs.length } });
+    rodadas.atualizar(registro.id, { estado: 'ok', fim, resumo: { novos: resumo.novos.length, descartados: resumo.descartados.length, remedidos: resumo.remedidos, mudaram: resumo.mudaram.length, rascunhos: resumo.rascunhos.length } });
     // Avança a rotação só no sucesso.
     if (item) ws.alterarConfig((c) => { c.rodada = { ...(c.rodada || {}), proximo: (indice + 1) % cr.ativos.length }; });
     acrescentarLinha(path.join(ws.pasta, 'rodadas-resumo.jsonl'), { data: fim, ...resumo });
-    ws.registro.anotar({ acao: 'rodada-concluida', regra: 'rodada-agendada', ator: 'rodada', alvo: registro.id, detalhe: { chave, novos: resumo.novos.length, descartados: resumo.descartados.length, remedidos: resumo.remedidos, mudaram: resumo.mudaram.length, briefs: resumo.briefs.length, erros: resumo.erros.length } });
+    ws.registro.anotar({ acao: 'rodada-concluida', regra: 'rodada-agendada', ator: 'rodada', alvo: registro.id, detalhe: { chave, novos: resumo.novos.length, descartados: resumo.descartados.length, remedidos: resumo.remedidos, mudaram: resumo.mudaram.length, rascunhos: resumo.rascunhos.length, erros: resumo.erros.length } });
     return { estado: 'ok', chave, resumo };
   } catch (erro) {
     const aberta = rodadas.filtrar((r) => r.chave === chave && r.estado === 'rodando').at(-1);
@@ -348,7 +348,7 @@ export function textoResumo(r) {
   const linhas = [];
   if (r.rotacao?.texto) linhas.push(r.rotacao.texto);
   const achou = r.item ? `${r.encontrados || 0} encontrado(s), ` : '';
-  linhas.push(`${onde}: ${achou}${r.novos.length} lead(s) novo(s), ${r.descartados.length} descartado(s), ${r.conhecidos || 0} já conhecido(s), ${r.remedidos} medido(s) de novo, ${r.mudaram.length} mudou(aram), ${r.briefs.length} brief(s) para o Claude Code, ${r.aguardandoAprovacao.length} rascunho(s) esperando aprovação.`);
+  linhas.push(`${onde}: ${achou}${r.novos.length} lead(s) novo(s), ${r.descartados.length} descartado(s), ${r.conhecidos || 0} já conhecido(s), ${r.remedidos} medido(s) de novo, ${r.mudaram.length} mudou(aram), ${(r.rascunhos || []).length} rascunho(s) escrito(s) pelo modelo (sem tokens), ${r.aguardandoAprovacao.length} rascunho(s) esperando aprovação.`);
   // Busca sem lead novo: diz o porquê (erro na fonte, bloqueio, nenhum resultado, tudo filtrado ou descartado).
   if (r.item && r.diagnostico && r.diagnostico.motivo !== 'ok') linhas.push(`  por quê: ${r.diagnostico.texto}`);
   for (const n of r.novos) linhas.push(`  novo: ${n.empresa} (${n.dominio}), nota ${n.nota}`);

@@ -28,6 +28,7 @@ const ROTULO_FALTA = {
   vicios: 'revisar o texto',
   idioma: 'revisar o idioma',
   recusa: 'pôr a linha de recusa',
+  elogio: 'escrever o elogio',
   endereco: 'preencher endereço em Configurações',
   pais: 'país bloqueado',
   limite: 'limite do dia: amanhã',

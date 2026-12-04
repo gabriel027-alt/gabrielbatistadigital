@@ -133,3 +133,8 @@ Pedido do Gabriel em 03/12, depois da amostra ao vivo em BH (22 encontrados, 8 a
   - o Instagram roda antes dos sites; na tela Buscar ele vem marcado quando o país é Brasil, e a Expertise só nos EUA;
   - entre os resultados do buscador, quem não tem site próprio (perfil de diretório só com WhatsApp, link na bio) ocupa as vagas antes dos sites;
   - o buscador de sites continua, em segundo plano: só qualifica site com problema grave.
+- **Trabalhar sem o Gabriel, até o último clique (04/12/2026).**
+  - A rodada escreve os rascunhos pelo modelo (sem IA, sem tokens), no lugar dos briefs para o Claude Code. O Claude Code fica opcional, na tela do lead.
+  - Primeiro contato pelo WhatsApp em sequência (`docs/SISTEMA-COMERCIAL.md`): elogio escrito pelo Gabriel e pergunta agora; dor com prova e solução só depois da resposta.
+  - Tela **Fila do dia**: enviar, aprovar (com o campo do elogio), escrever e conferir perfis, em ordem de nota; cerca de 1 minuto por lead.
+  - O envio frio continua manual: automação do WhatsApp (Web ou cliente não oficial) bane o número, e a API oficial não permite mensagem fria.

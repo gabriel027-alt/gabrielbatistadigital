@@ -84,12 +84,12 @@ function secaoRodadas(ws, agora, config) {
     return html`<section class="secao" aria-labelledby="t-rod"><h2 id="t-rod">Rodadas automáticas</h2>${aviso}<p class="vazio">Nenhuma rodada hoje. O agente agendado roda em dias úteis; para rodar agora: <code>npm.cmd run prospeccao:rodada</code>. Rodada nunca envia nada.</p></section>`;
   }
   return html`<section class="secao" aria-labelledby="t-rod"><h2 id="t-rod">Rodadas automáticas de hoje</h2>${aviso}
-  <p class="suave">Busca, medição de novo e briefs para o Claude Code. Nada é enviado nem agendado pelas rodadas.</p>
+  <p class="suave">Busca, medição de novo e rascunhos escritos pelo modelo (sem IA, sem gastar tokens). Nada é enviado nem agendado pelas rodadas.</p>
   ${estados.map((e) => html`<div class="alerta ${e.estado === 'falhou' ? 'grave' : ''}" role="status">${e.estado === 'falhou' ? selo('erro', 'Falhou') : e.estado === 'pausada' ? selo('so-voce', 'Pausada') : selo('neutro', e.estado)} ${e.chave}: ${e.erro || e.motivo || ''}</div>`)}
   ${resumos.reverse().map((r) => html`<article class="cartao"><h3>${dataHora(r.data, config.fuso)} · ${r.item ? `${r.item.nicho} em ${r.item.cidade}${r.item.regiao ? `, ${r.item.regiao}` : ''}` : `Sem busca nova: ${r.semBusca}`}</h3>
     ${r.rotacao?.texto ? html`<p class="suave">${r.rotacao.texto}</p>` : ''}
     ${r.item && r.diagnostico && r.diagnostico.motivo !== 'ok' ? html`<p><strong>Por que nenhum lead novo:</strong> ${r.diagnostico.texto}</p>` : ''}
-    <p>${r.item ? html`<span class="num">${r.encontrados || 0}</span> encontrado(s) · ` : ''}<span class="num">${r.novos.length}</span> lead(s) novo(s) ·<span class="num">${r.descartados.length}</span> descartado(s) · <span class="num">${r.remedidos}</span> medido(s) de novo · <span class="num">${r.mudaram.length}</span> mudou(aram) · <span class="num">${r.briefs.length}</span> brief(s) · <span class="num">${r.aguardandoAprovacao.length}</span> esperando aprovação</p>
+    <p>${r.item ? html`<span class="num">${r.encontrados || 0}</span> encontrado(s) · ` : ''}<span class="num">${r.novos.length}</span> lead(s) novo(s) ·<span class="num">${r.descartados.length}</span> descartado(s) · <span class="num">${r.remedidos}</span> medido(s) de novo · <span class="num">${r.mudaram.length}</span> mudou(aram) · <span class="num">${(r.rascunhos || r.briefs || []).length}</span> rascunho(s) escrito(s) · <span class="num">${r.aguardandoAprovacao.length}</span> esperando aprovação</p>
     ${r.novos.length ? html`<p>Novos: ${r.novos.map((n, i) => html`${i ? ', ' : ''}<a href="/lead/${n.leadId}">${n.empresa}</a> (${n.nota})`)}</p>` : ''}
     ${r.paraConferir?.length ? html`<p>Instagram para conferir à mão: ${r.paraConferir.map((p, i) => html`${i ? ', ' : ''}<a href="/lead/${p.leadId}#instagram">@${p.usuario}</a>`)}</p>` : ''}
     ${r.bibliotecaMeta ? html`<p class="suave">Anúncios desta linha: <a href="${r.bibliotecaMeta}" target="_blank" rel="noopener noreferrer">abrir a Biblioteca do Meta</a> e colar os que valerem em <a href="/buscar#anuncios">Buscar</a>.</p>` : ''}
@@ -124,6 +124,9 @@ export function paginaHoje(ctx) {
   const corpo = html`
 <div class="cabeca"><div><h1>Hoje</h1><p class="suave">O que precisa de você agora, por que, e o que acontece ao clicar.</p></div></div>
 ${alertas.map(([g, t]) => html`<div class="alerta ${g}" role="${g === 'grave' ? 'alert' : 'status'}">${t}</div>`)}
+<section class="cartao" aria-labelledby="t-fila-dia"><h2 id="t-fila-dia">Fila do dia</h2>
+  <p><span class="num">${fila.length}</span> para enviar · <span class="num">${rascunhos.length}</span> para aprovar · <span class="num">${prontos.length}</span> para escrever · <span class="num">${leads.filter((l) => l.estado === 'conferir').length}</span> perfis para conferir</p>
+  <p><a class="botao primario" href="/fila-do-dia">Abrir a Fila do dia</a> <span class="suave">Tudo o que precisa de você, numa tela, em ordem.</span></p></section>
 <div class="grade">
   <section class="cartao" aria-labelledby="t-limite"><h2 id="t-limite">Limite do dia</h2>
     <div class="medidor"><span class="grande">${lim.usados}/${lim.limite}</span><div class="barra" role="img" aria-label="${lim.usados} de ${lim.limite} usados"><span style="width:${lim.limite ? Math.round((lim.usados / lim.limite) * 100) : 100}%"></span></div></div>

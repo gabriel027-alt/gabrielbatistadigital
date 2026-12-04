@@ -10,6 +10,7 @@ import { paginaEntrar, paginaHoje, paginaBuscar, paginaNumeros, paginaRegistro, 
 import { paginaLead } from './pagina-lead.js';
 import { paginaConfiguracoes } from './pagina-config.js';
 import { paginaFunil } from './pagina-funil.js';
+import { paginaFilaDia } from './pagina-fila-dia.js';
 import { executarBusca, reanalisarLead, conferirInstagram } from '../busca/buscar.js';
 import { lerRotacaoTexto, configRodada, migrarRotacao, aprovarProposta, alternarBloco } from '../rodada/rodada.js';
 import { validarNumeroProspeccao } from '../regras/whatsapp.js';
@@ -167,6 +168,7 @@ export function criarServidor({ ws, porta = 4317, buscaFn = executarBusca, sessa
       if (rota === '/') return enviar(res, 200, String(paginaHoje(ctx)));
       if (rota === '/buscar') return enviar(res, 200, String(paginaBuscar(ctx, { job: url.searchParams.get('job'), buscaId: url.searchParams.get('busca') })));
       if (rota === '/numeros') return enviar(res, 200, String(paginaNumeros(ctx)));
+      if (rota === '/fila-do-dia') return enviar(res, 200, String(paginaFilaDia(ctx)));
       if (rota === '/funil') {
         const q = url.searchParams;
         const filtros = { canal: q.get('canal') || '', nicho: q.get('nicho') || '', cidade: q.get('cidade') || '', idioma: q.get('idioma') || '', precisa: q.get('precisa') === '1' };
@@ -270,14 +272,16 @@ export function criarServidor({ ws, porta = 4317, buscaFn = executarBusca, sessa
     if ((m = rota.match(/^\/lead\/([a-z0-9_]+)\/(rascunho|pedir-claude|importar-claude|api|descartar|resultado|anuncios|anuncio|nome|reanalisar|instagram|elogio)$/))) {
       const [, id, acao] = m;
       try {
-        if (acao === 'elogio') { anotarElogio(ws, id, corpo.get('elogio')); return voltar(`/lead/${id}#t-escrever`); }
+        // Vindo da Fila do dia ou do Funil, volta para lá.
+        const retorno = ['/funil', '/fila-do-dia'].includes(corpo.get('voltar')) ? corpo.get('voltar') : null;
+        if (acao === 'elogio') { anotarElogio(ws, id, corpo.get('elogio')); return voltar(retorno || `/lead/${id}#t-escrever`); }
         if (acao === 'instagram') {
           const r = await conferirInstagram(ws, id, { linkBio: corpo.get('linkBio'), ultimaPublicacao: corpo.get('ultimaPublicacao'), seguidores: corpo.get('seguidores'), bioTemAgendar: corpo.get('bioTemAgendar'), bioTexto: corpo.get('bioTexto') });
           return voltar(`/lead/${r.unidoA || id}`);
         }
         if (acao === 'reanalisar') await reanalisarLead(ws, id);
         if (acao === 'nome') confirmarNome(ws, id, corpo.get('empresa'));
-        if (acao === 'rascunho') criarRascunhoModelo(ws, id);
+        if (acao === 'rascunho') { criarRascunhoModelo(ws, id); if (retorno) return voltar(retorno); }
         if (acao === 'api') await criarRascunhoApi(ws, id);
         if (acao === 'pedir-claude') { sessao.ultimaInstrucao = pedirAoClaudeCode(ws, id).instrucao; return voltar(`/lead/${id}?instrucao=1`); }
         if (acao === 'importar-claude') importarDoClaudeCode(ws, id);
@@ -305,7 +309,7 @@ export function criarServidor({ ws, porta = 4317, buscaFn = executarBusca, sessa
         if (acao === 'aprovar') {
           aprovar(ws, id, 'usuario');
           // Vindo do Funil, volta para o Funil (o servidor conferiu a lista de verificação de novo).
-          if (corpo.get('voltar') === '/funil') return voltar('/funil');
+          if (['/funil', '/fila-do-dia'].includes(corpo.get('voltar'))) return voltar(corpo.get('voltar'));
         }
         if (acao === 'editar') {
           const total = Number(corpo.get('total')) || 0;
@@ -325,6 +329,7 @@ export function criarServidor({ ws, porta = 4317, buscaFn = executarBusca, sessa
       try {
         if (m[2] === 'cancelar') cancelarFila(ws, m[1]);
         else marcarEnviado(ws, m[1]);
+        if (corpo.get('voltar') === '/fila-do-dia') return voltar('/fila-do-dia');
         return voltar(`/lead/${item.leadId}`);
       } catch (e) { return comErro(item.leadId, e); }
     }
