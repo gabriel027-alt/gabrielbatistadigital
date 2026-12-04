@@ -22,19 +22,18 @@ Origem: anotações antigas de prospecção fria do Gabriel (resumos de SPIN Sel
 
 Cada passo é uma mensagem separada, enviada à mão pelo chip de prospecção, com intervalo. A ferramenta monta o texto e mostra um botão "Copiar" por mensagem; nunca envia sozinha.
 
-| Passo | Função | Exemplo (lead do Instagram sem site) |
-| --- | --- | --- |
-| 1 | Elogio com observação real | Oi, Ana! Tudo bem? Vi seu trabalho de harmonização no Instagram, resultado bem natural, gostei muito. |
-| 2 | Curiosidade (pergunta aberta) | Fiquei curioso: hoje os agendamentos chegam mais pelo direct ou pelo WhatsApp? |
-| 3 | A dor, com a prova | Pergunto porque vi que o link da bio vai direto pro WhatsApp. Quem chega pelo perfil não tem onde ver os procedimentos e os antes/depois antes de chamar. |
-| 4 | Como resolver + pergunta de permissão | Eu monto uma página simples com isso, que leva pro seu WhatsApp já com o procedimento escolhido. Quer que eu te mostre um exemplo? |
+| Mensagem | Quando | Função | Exemplo (lead do Instagram sem site) |
+| --- | --- | --- | --- |
+| 1 | agora | Saudação, quem fala, de onde veio o número, elogio real | Oi, Ana, tudo bem? Aqui é o Gabriel. Peguei seu número no perfil do Instagram (link do WhatsApp na bio). Vi seu trabalho de harmonização, resultado bem natural, gostei muito. |
+| 2 | 1 ou 2 min depois | Curiosidade (pergunta aberta) e a saída fácil | Fiquei curioso: hoje os pacientes chegam mais pelo direct ou pelo WhatsApp? Se não for com você, é só responder "não" que eu não escrevo mais. |
+| 3 | **só depois que a pessoa responder** | A dor, com a prova | Pergunto porque pesquisei harmonização facial em Belo Horizonte e, para vocês, aparece o perfil do Instagram, sem site próprio. |
+| 4 | em seguida à 3 | Como resolver e pergunta de permissão | Um site simples, com os tratamentos e o botão do WhatsApp à vista, pode ajudar quem procura no Google a encontrar vocês. Eu monto essa página pra você, sem dar trabalho pra equipe. Quer que eu te mostre um exemplo? |
 
-Regras da sequência:
-- O elogio do passo 1 vem do que o Gabriel anotou na conferência do perfil ("o que te chamou atenção"). Sem isso, a ferramenta não inventa elogio.
-- O passo 3 só usa uma dor que tem prova no diagnóstico (sem site, link da bio só com WhatsApp, site fora do ar, agendamento quebrado…).
-- **Decisão pendente do Gabriel (04/12/2026):** os passos 3 e 4 esperam a resposta da pessoa, ou vão em seguida com alguns minutos de intervalo. Recomendação: esperar a resposta.
-- Sem "web designer independente", sem "somos especialistas", sem "faz sentido?". Apresentação curta só se perguntarem quem é: "Sou o Gabriel, faço sites e páginas para clínicas aqui de Minas."
-- Frase de recusa ("se não fizer sentido, é só me falar que eu não chamo mais") só no acompanhamento, se a pessoa não respondeu.
+Regras da sequência (decisão do Gabriel em 04/12/2026: a dor só entra depois da resposta):
+- O elogio da mensagem 1 é escrito pelo Gabriel no lead (campo "Elogio"); vira prova conferida. Sem elogio, a lista de verificação não deixa aprovar. A ferramenta não inventa elogio.
+- A mensagem 3 só usa uma dor que tem prova no diagnóstico (sem site, link da bio só com WhatsApp, site fora do ar, agendamento quebrado…). Quando a pessoa responde, o Gabriel responde primeiro ao que ela disse, com as palavras dele; as mensagens 3 e 4 ficam prontas no lead para copiar.
+- De onde veio o número e a linha de recusa ficam no primeiro contato (regra da ferramenta para o Brasil e para quem não quer conversa).
+- Sem "web designer independente", sem "somos especialistas", sem "faz sentido?", sem exclamação nem emoji no primeiro contato.
 
 ## 3. Diagnóstico (quando a pessoa responde)
 

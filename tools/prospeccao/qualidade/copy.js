@@ -49,6 +49,19 @@ export function revisarCopy(rascunho) {
   });
 
   const corpoSemAssinatura = rascunho.frases.filter((f) => !['assinatura', 'recusa', 'despedida'].includes(f.tipo)).map((f) => f.texto).join(' ');
+  // Sequência do WhatsApp: cada mensagem é curta e termina a vez dela; mede uma por uma.
+  if (rascunho.sequencia) {
+    const porMensagem = new Map();
+    for (const f of rascunho.frases) if (!['assinatura', 'recusa', 'despedida'].includes(f.tipo)) porMensagem.set(f.paragrafo ?? 0, `${porMensagem.get(f.paragrafo ?? 0) || ''} ${f.texto}`);
+    for (const [i, texto] of porMensagem) {
+      const n = contarPalavras(texto);
+      if (n > 45) problemas.push({ severidade: 'aviso', mensagem: `mensagem ${i + 1} com ${n} palavras (no WhatsApp, até 45 cada)` });
+    }
+    if (!/\?/.test(porMensagem.get(1) || '')) problemas.push({ severidade: 'bloqueio', mensagem: 'a 2ª mensagem precisa de uma pergunta (é ela que puxa a resposta)' });
+    if (!/\?\s*$/.test([...porMensagem.values()].at(-1) || '')) problemas.push({ severidade: 'bloqueio', mensagem: 'a última mensagem precisa terminar em pergunta' });
+    if (/—/.test(corpoSemAssinatura)) problemas.push({ severidade: 'aviso', mensagem: 'travessão em texto curto (copywriting: evitar)' });
+    return problemas;
+  }
   const palavras = contarPalavras(corpoSemAssinatura);
   const teto = whats ? 90 : 150;
   if (palavras > teto) problemas.push({ severidade: 'aviso', mensagem: `corpo com ${palavras} palavras (primeiro contato curto: até ${teto})` });

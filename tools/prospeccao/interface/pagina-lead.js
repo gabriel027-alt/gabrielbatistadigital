@@ -7,6 +7,7 @@ import { RESULTADOS } from '../regras/operacoes.js';
 import { linkTransparenciaAds } from '../busca/fontes.js';
 import { MARCADORES, montarCorpo, TIPOS_FRASE } from '../qualidade/texto.js';
 import { apiLigada } from '../escrita/escritor-api.js';
+import { APOS_RESPOSTA } from '../escrita/escritor-modelo.js';
 import { linkWaMe, formatarBR, validarNumeroProspeccao } from '../regras/whatsapp.js';
 import { anuncioFraco, DESTINOS_ANUNCIO, PLATAFORMAS_ANUNCIO, ROTULO_NIVEL } from '../busca/pontuacao.js';
 import fs from 'node:fs';
@@ -80,6 +81,31 @@ function painelProva(lead, analise, provas, config, ctx) {
   </form></section>`;
 }
 
+/** Sequência do WhatsApp: o texto de cada mensagem (parágrafo = mensagem). */
+function mensagensDe(rascunho) {
+  const n = Math.max(0, ...rascunho.frases.map((f) => f.paragrafo ?? 0));
+  return Array.from({ length: n + 1 }, (_, i) => montarCorpo(rascunho.frases.filter((f) => (f.paragrafo ?? 0) === i)).trim()).filter(Boolean);
+}
+const rotuloMensagem = (i) => `Mensagem ${i + 1} · ${i < APOS_RESPOSTA ? 'agora' : 'depois que a pessoa responder'}`;
+
+/** Mensagens com um "Copiar" cada (você manda uma de cada vez). */
+function blocoMensagens(msgs, inicio, prefixo) {
+  return msgs.map((texto, k) => {
+    const i = inicio + k;
+    return html`<div class="campo"><label for="${prefixo}-${i}">${rotuloMensagem(i)}</label><textarea id="${prefixo}-${i}" readonly rows="3">${texto}</textarea> <button class="botao pequeno" type="button" data-copiar="${prefixo}-${i}">Copiar mensagem ${i + 1}</button></div>`;
+  });
+}
+
+/** Campo do elogio: o que chamou sua atenção (vira a 1ª mensagem; a ferramenta não inventa elogio). */
+function formElogio(lead, ctx) {
+  return html`<form method="post" action="/lead/${lead.id}/elogio" class="linha-form">${campoCsrf(ctx.sessao)}
+    <div class="campo largo"><label for="elogio">Elogio da 1ª mensagem: o que chamou sua atenção${lead.instagram ? ' no perfil' : ' no site ou no perfil'}</label>
+    <input id="elogio" name="elogio" type="text" maxlength="220" value="${lead.elogio || ''}" placeholder="Vi seu trabalho de harmonização no Instagram, resultado bem natural, gostei muito.">
+    <p class="ajuda">Uma frase sua, verdadeira e específica. Sem ela a aprovação não acende.</p></div>
+    <div class="campo" style="align-self:end"><button class="botao pequeno" type="submit">Salvar elogio</button></div>
+  </form>`;
+}
+
 function editorVisual(rascunho, qualidade, provas, privado, config) {
   const porId = new Map(provas.map((p) => [p.id, p]));
   const subs = substituicoes(privado, true);
@@ -104,7 +130,7 @@ function editorVisual(rascunho, qualidade, provas, privado, config) {
   });
   return html`<div class="email">
     ${rascunho.canal === 'whatsapp' ? html`<div class="assunto"><span class="suave">Mensagem de WhatsApp</span> (sem assunto)</div>` : html`<div class="assunto"><span class="suave">Assunto:</span> ${rascunho.assunto}</div>`}
-    ${paragrafos.filter(Boolean).map((p) => html`<p>${p.partes.map((x, k) => html`${k ? (p.tipo === 'assinatura' || p.tipo === 'despedida' ? cru('<br>') : ' ') : ''}${x}`)}</p>`)}
+    ${paragrafos.map((p, i) => (p ? html`${rascunho.sequencia ? html`<p class="suave">${rotuloMensagem(i)}</p>` : ''}<p>${p.partes.map((x, k) => html`${k ? (p.tipo === 'assinatura' || p.tipo === 'despedida' ? cru('<br>') : ' ') : ''}${x}`)}</p>` : ''))}
   </div>
   <p class="legenda"><span class="frase com-prova">sublinhado</span> = tem prova (passe o mouse ou foque) <span class="frase sem-prova">riscado</span> = sem prova, não sai</p>`;
 }
@@ -147,18 +173,20 @@ export function paginaLead(ctx, leadId, { editar = false, instrucao = null, erro
     if (lead.estado === 'descartado') return html`<div class="cartao"><h2>Rascunho</h2><p>${selo('bloqueado', 'Descartado')} ${lead.descarte?.motivo}</p></div>`;
     if (!rascunhoAtivo) {
       return html`<section class="cartao" aria-labelledby="t-escrever"><h2 id="t-escrever">Escrever o primeiro contato</h2>
-      <p class="suave">Todo texto passa pelas seis camadas: prova por frase, copywriting, humanizer, guia do idioma (${lead.idioma}), exemplos de ouro e suas edições anteriores.</p>
-      ${instrucao ? html`<div class="alerta info"><p><strong>Cole isto no Claude Code</strong> (sua assinatura, sem custo extra):</p><pre class="texto" id="instrucao">${instrucao}</pre><p><button class="botao pequeno" type="button" data-copiar="instrucao">Copiar instrução</button></p></div>` : ''}
+      <p class="suave">${lead.canal === 'whatsapp' ? 'No WhatsApp: mensagens curtas, uma de cada vez. Elogio e pergunta agora; a dor e a solução só depois que a pessoa responder.' : 'Todo texto passa pelas camadas de qualidade: prova por frase, copywriting, humanizer, guia do idioma, exemplos de ouro e suas edições.'}</p>
+      ${lead.canal === 'whatsapp' ? formElogio(lead, ctx) : ''}
+      ${instrucao ? html`<div class="alerta info"><p><strong>Cole isto no Claude Code</strong> (usa o limite do seu plano Claude):</p><pre class="texto" id="instrucao">${instrucao}</pre><p><button class="botao pequeno" type="button" data-copiar="instrucao">Copiar instrução</button></p></div>` : ''}
       <div class="grade">
-        <form method="post" action="/lead/${lead.id}/pedir-claude">${campoCsrf(ctx.sessao)}<button class="botao primario" type="submit">Pedir ao Claude Code</button><p class="ajuda">Grava o brief (só fatos do site) e mostra a instrução para colar.</p></form>
-        <form method="post" action="/lead/${lead.id}/importar-claude">${campoCsrf(ctx.sessao)}<button class="botao" type="submit" ${respostaPronta ? '' : cru('disabled')}>Importar resposta do Claude Code</button><p class="ajuda">${respostaPronta ? 'Resposta encontrada.' : pedidoPendente ? 'Esperando o arquivo de resposta.' : 'Peça primeiro.'}</p></form>
-        <form method="post" action="/lead/${lead.id}/rascunho">${campoCsrf(ctx.sessao)}<button class="botao" type="submit">Usar modelo por lacunas</button><p class="ajuda">Reserva sem IA: frases prontas, só com as provas que existem.</p></form>
+        <form method="post" action="/lead/${lead.id}/rascunho">${campoCsrf(ctx.sessao)}<button class="botao primario" type="submit">Escrever com o modelo</button><p class="ajuda">Sem IA e sem gastar nada: frases prontas, só com as provas que existem.</p></form>
+        <form method="post" action="/lead/${lead.id}/pedir-claude">${campoCsrf(ctx.sessao)}<button class="botao" type="submit">Pedir ao Claude Code</button><p class="ajuda">Opcional: usa o limite do seu plano Claude. Grava o brief e mostra a instrução para colar.</p></form>
+        <form method="post" action="/lead/${lead.id}/importar-claude">${campoCsrf(ctx.sessao)}<button class="botao" type="submit" ${respostaPronta ? '' : cru('disabled')}>Importar resposta do Claude Code</button><p class="ajuda">${respostaPronta ? 'Resposta encontrada.' : pedidoPendente ? 'Esperando o arquivo de resposta.' : 'Só depois de pedir.'}</p></form>
         <form method="post" action="/lead/${lead.id}/api">${campoCsrf(ctx.sessao)}<button class="botao" type="submit" ${apiLigada(config) ? '' : cru('disabled')}>API do Claude</button><p class="ajuda">${apiLigada(config) ? 'Ligada.' : 'Desligada até você aprovar (custo por uso).'}</p></form>
       </div></section>`;
     }
     const q = lista?.qualidade;
     const corpoEditor = editar && rascunhoAtivo.estado === 'pronto' ? editorFormulario(rascunhoAtivo, provas, ctx) : q ? editorVisual(rascunhoAtivo, q, provas, privado, config) : html`<pre class="texto">${rascunhoAtivo.assunto}\n\n${montarCorpo(rascunhoAtivo.frases, substituicoes(privado, true))}</pre>`;
     return html`<section aria-labelledby="t-rasc"><div class="cabeca"><h2 id="t-rasc">Rascunho</h2><div>${seloNivel(rascunhoAtivo.nivel)} ${selo('neutro', `Variante ${rascunhoAtivo.variante}`)} ${selo('neutro', `Escritor: ${rascunhoAtivo.escritor}`)} ${selo('neutro', `${rascunhoAtivo.edicoes} edição(ões)`)}</div></div>
+    ${rascunhoAtivo.sequencia && rascunhoAtivo.estado === 'pronto' ? formElogio(lead, ctx) : ''}
     ${corpoEditor}
     ${q ? html`<div class="grade secao">
       <section class="cartao" aria-labelledby="t-check"><h3 id="t-check">Lista de verificação do envio</h3>
@@ -173,7 +201,9 @@ export function paginaLead(ctx, leadId, { editar = false, instrucao = null, erro
   const secaoEnvio = filaItem && filaItem.estado === 'agendado' ? (() => {
     if ((filaItem.canal || rascunhoAtivo.canal) === 'whatsapp') {
       // WhatsApp: só um link que você abre e envia à mão, do chip de prospecção. Nada sai sozinho.
-      const texto = montarCorpo(rascunhoAtivo.frases);
+      const seq = rascunhoAtivo.sequencia ? mensagensDe(rascunhoAtivo) : null;
+      // Sequência: o link abre só com a 1ª mensagem; a 2ª você copia logo depois; 3 e 4 esperam a resposta.
+      const texto = seq ? seq[0] : montarCorpo(rascunhoAtivo.frases);
       const numero = lead.whatsapp?.numero || '';
       const chip = privado.numeroProspeccao ? validarNumeroProspeccao(privado.numeroProspeccao) : null;
       const link = linkWaMe(numero, texto);
@@ -181,7 +211,10 @@ export function paginaLead(ctx, leadId, { editar = false, instrucao = null, erro
       <div class="alerta grave" role="note"><strong>Use o WhatsApp Business do chip de prospecção${chip?.ok ? html` (final ${chip.numero.slice(-4)})` : ''}.</strong> Nunca o número principal. O link abre a conversa com o texto pronto; você confere e toca em enviar.</div>
       <p>Horário sugerido: <strong>${formatarHora(Date.parse(filaItem.agendadoPara), filaItem.fusoDestino)}</strong> (horário comercial de lá) · <span class="contagem" data-ate="${filaItem.agendadoPara}"></span></p>
       <div class="campo"><label for="env-numero">Para (WhatsApp público da empresa)</label><input id="env-numero" type="text" readonly value="${formatarBR(numero)}"> <button class="botao pequeno" type="button" data-copiar="env-numero">Copiar</button></div>
-      <div class="campo"><label for="env-corpo">Mensagem</label><textarea id="env-corpo" readonly rows="10">${texto}</textarea> <button class="botao pequeno" type="button" data-copiar="env-corpo">Copiar mensagem</button></div>
+      ${seq
+        ? html`<p><strong>Agora:</strong> envie a mensagem 1 (o link já abre com ela) e, um ou dois minutos depois, a 2. As mensagens 3 e 4 ficam guardadas para quando a pessoa responder.</p>
+          ${blocoMensagens(seq.slice(0, APOS_RESPOSTA), 0, 'env-msg')}`
+        : html`<div class="campo"><label for="env-corpo">Mensagem</label><textarea id="env-corpo" readonly rows="10">${texto}</textarea> <button class="botao pequeno" type="button" data-copiar="env-corpo">Copiar mensagem</button></div>`}
       <p><a class="botao primario" href="${link}" target="_blank" rel="noopener noreferrer">Abrir no WhatsApp</a> <input id="env-link" type="text" readonly value="${link}" aria-label="Link wa.me para abrir no celular"> <button class="botao pequeno" type="button" data-copiar="env-link">Copiar link</button></p>
       <p class="ajuda">No computador, o link abre o WhatsApp que estiver conectado: confira que é o do chip. No celular, mande o link para você e abra no WhatsApp Business do chip.</p>
       <form method="post" action="/fila/${filaItem.id}/enviado" class="inline" data-confirmar="Confirma que você enviou esta mensagem pelo WhatsApp do chip de prospecção?">${campoCsrf(ctx.sessao)}<button class="botao primario" type="submit">Já enviei</button></form>
@@ -207,7 +240,10 @@ export function paginaLead(ctx, leadId, { editar = false, instrucao = null, erro
     </section>`;
   })() : '';
 
+  // Sequência do WhatsApp: a dor e a solução, para mandar quando a pessoa responder.
+  const continuacao = rascunho?.sequencia && ['enviado', 'respondeu', 'yes'].includes(lead.estado) ? mensagensDe(rascunho).slice(APOS_RESPOSTA) : [];
   const secaoResultado = ['enviado', 'respondeu', 'yes', 'recusou'].includes(lead.estado) ? html`<section class="cartao secao" aria-labelledby="t-res"><h2 id="t-res">Resposta</h2>
+    ${continuacao.length ? html`<div class="cartao"><h3>Quando a pessoa responder</h3><p class="suave">Responda primeiro ao que ela disse, com suas palavras. Depois, se couber, mande estas duas, uma de cada vez. Se ela disser "não", registre abaixo e pare.</p>${blocoMensagens(continuacao, APOS_RESPOSTA, 'cont-msg')}</div>` : ''}
     ${lead.resultado ? html`<p>${selo(lead.resultado.tipo === 'yes' ? 'ok' : lead.resultado.tipo === 'outra' ? 'atencao' : 'bloqueado', RESULTADOS[lead.resultado.tipo])} em ${dataHora(lead.resultado.data, config.fuso)}${lead.resultado.nota ? ` · ${lead.resultado.nota}` : ''}</p>` : html`<p class="suave">Enviado em ${dataHora(lead.enviadoEm, config.fuso)}. Sem resposta em uma semana: no máximo um lembrete curto.</p>`}
     ${lead.estado === 'recusou' ? html`<p class="suave">Na lista de recusa para sempre.</p>` : html`<form method="post" action="/lead/${lead.id}/resultado">${campoCsrf(ctx.sessao)}
       <fieldset><legend>Registrar o que aconteceu</legend>${Object.entries(RESULTADOS).map(([k, r]) => html`<label class="escolha"><input type="radio" name="tipo" value="${k}" required> ${r}</label>`)}</fieldset>

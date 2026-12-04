@@ -25,7 +25,9 @@ export function compararComOuro(rascunho, exemplos = carregarOuro()) {
   const media = formas.reduce((s, f) => s + f.palavras, 0) / formas.length;
   const atual = forma(rascunho);
   const problemas = [];
-  for (const tipo of ['saudacao', 'apresentacao', 'oferta', 'pergunta', 'recusa', 'assinatura']) {
+  // Sequência do WhatsApp: quem fala já se apresenta na 1ª mensagem ("Aqui é o Gabriel"); não tem assinatura.
+  const partes = ['saudacao', 'apresentacao', 'oferta', 'pergunta', 'recusa', ...(rascunho.sequencia ? [] : ['assinatura'])];
+  for (const tipo of partes) {
     if (!atual.tipos.has(tipo)) problemas.push({ severidade: 'bloqueio', mensagem: `falta a parte "${tipo}" que todo exemplo de ouro tem` });
   }
   if (!atual.tipos.has('fato')) problemas.push({ severidade: 'bloqueio', mensagem: 'sem nenhuma observação verificada (os exemplos de ouro sempre citam o que foi visto)' });

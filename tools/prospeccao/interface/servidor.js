@@ -17,7 +17,7 @@ import { salvarAnuncio, recalcularNota } from '../busca/anuncio.js';
 import { aprovar } from '../regras/checklist.js';
 import { pausar, retomar, cancelarFila, marcarEnviado, registrarResultado, salvarRegras, conferirProva, confirmarNome } from '../regras/operacoes.js';
 import { Supressao } from '../regras/supressao.js';
-import { criarRascunhoModelo, criarRascunhoApi, pedirAoClaudeCode, importarDoClaudeCode, editarRascunho, descartarLead } from '../escrita/rascunhos.js';
+import { criarRascunhoModelo, anotarElogio, criarRascunhoApi, pedirAoClaudeCode, importarDoClaudeCode, editarRascunho, descartarLead } from '../escrita/rascunhos.js';
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 const ESTATICO = path.join(AQUI, 'estatico');
@@ -267,9 +267,10 @@ export function criarServidor({ ws, porta = 4317, buscaFn = executarBusca, sessa
       conferirProva(ws, p.id, corpo.get('conferida') === '1');
       return voltar(`/lead/${p.leadId}#${p.id}`);
     }
-    if ((m = rota.match(/^\/lead\/([a-z0-9_]+)\/(rascunho|pedir-claude|importar-claude|api|descartar|resultado|anuncios|anuncio|nome|reanalisar|instagram)$/))) {
+    if ((m = rota.match(/^\/lead\/([a-z0-9_]+)\/(rascunho|pedir-claude|importar-claude|api|descartar|resultado|anuncios|anuncio|nome|reanalisar|instagram|elogio)$/))) {
       const [, id, acao] = m;
       try {
+        if (acao === 'elogio') { anotarElogio(ws, id, corpo.get('elogio')); return voltar(`/lead/${id}#t-escrever`); }
         if (acao === 'instagram') {
           const r = await conferirInstagram(ws, id, { linkBio: corpo.get('linkBio'), ultimaPublicacao: corpo.get('ultimaPublicacao'), seguidores: corpo.get('seguidores'), bioTemAgendar: corpo.get('bioTemAgendar'), bioTexto: corpo.get('bioTexto') });
           return voltar(`/lead/${r.unidoA || id}`);

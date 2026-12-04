@@ -22,6 +22,28 @@ export function criarRascunhoModelo(ws, leadId, ator = 'usuario') {
   return guardar(ws, lead, dados, ator);
 }
 
+/**
+ * Elogio da 1ª mensagem do WhatsApp: o que chamou a atenção do Gabriel no perfil ou no site, escrito por ele.
+ * Vira prova conferida (ninguém inventa elogio). Rascunho do modelo ainda não aprovado é refeito com ele.
+ */
+export function anotarElogio(ws, leadId, texto, ator = 'usuario') {
+  const lead = ws.leads.obter(leadId);
+  if (!lead) throw new Error('lead não encontrado');
+  const limpo = String(texto || '').replace(/\s+/g, ' ').trim();
+  if (!limpo) throw new Error('Escreva o que chamou sua atenção: vira o elogio da 1ª mensagem.');
+  if (limpo.length > 220) throw new Error('Elogio longo demais: uma frase curta, como você falaria.');
+  for (const p of ws.provas.filtrar((x) => x.leadId === leadId && x.codigo === 'elogio' && !x.obsoleta)) ws.provas.atualizar(p.id, { obsoleta: true });
+  ws.provas.inserir({ leadId, codigo: 'elogio', tipo: 'conferencia', url: lead.site, data: new Date(ws.relogio()).toISOString(), conferida: true, valor: { texto: limpo }, rotulo: `Você anotou o que chamou sua atenção: "${limpo}"` });
+  ws.leads.atualizar(leadId, { elogio: limpo });
+  ws.registro.anotar({ acao: 'elogio-anotado', regra: 'conferencia-manual', ator, alvo: leadId });
+  const r = lead.rascunhoId ? ws.rascunhos.obter(lead.rascunhoId) : null;
+  if (r && r.estado === 'pronto' && r.escritor === 'modelo') {
+    ws.rascunhos.atualizar(r.id, { estado: 'descartado' });
+    return criarRascunhoModelo(ws, leadId, ator);
+  }
+  return null;
+}
+
 export async function criarRascunhoApi(ws, leadId, ator = 'usuario') {
   const lead = ws.leads.obter(leadId);
   const brief = montarBrief(ws, leadId);

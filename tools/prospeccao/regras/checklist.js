@@ -40,7 +40,7 @@ export function listaDeVerificacao(ws, rascunhoId, agoraMs = ws.relogio()) {
   const saud = rascunho.frases.find((f) => f.tipo === 'saudacao')?.texto || '';
   const equipe = nomeEquipe(lead.empresa || '');
   const usaNome = !lead.contatoNome && equipe && saud.toLowerCase().includes(equipe.toLowerCase());
-  const corpoSaud = saud.replace(/^(hi|hello|dear|hola|olá|oi|bom dia|boa tarde)[,:]?\s*/i, '').replace(/\s*(team|equipo de|equipe da|equipa da|pessoal da|pessoal do)\s*/gi, ' ').replace(/[,:.]$/, '').trim();
+  const corpoSaud = saud.replace(/,?\s*tudo bem\??\s*$/i, '').replace(/^(hi|hello|dear|hola|olá|oi|bom dia|boa tarde)[,:]?\s*/i, '').replace(/\s*(team|equipo de|equipe da|equipa da|pessoal da|pessoal do)\s*/gi, ' ').replace(/[,:.]$/, '').trim();
   const saudParecetitulo = corpoSaud.length > 0 && !lead.contatoNome && pareceTitulo(corpoSaud, lead);
   const nomeOk = !saudParecetitulo && (!usaNome || nomeConfiavel(lead));
   // Conferência humana: cada prova citada (fora a captura da visita) foi olhada na captura.
@@ -59,6 +59,11 @@ export function listaDeVerificacao(ws, rascunhoId, agoraMs = ws.relogio()) {
     { id: 'prova', rotulo: 'Prova', ok: camada('prova').ok, detalhe: camada('prova').ok ? 'toda frase factual tem prova' : `${qualidade.frasesSemProva.length} frase(s) sem prova válida` },
     { id: 'vicios', rotulo: 'Revisão de vícios de IA', ok: camada('humanizador').ok && camada('copy').ok && camada('ouro').ok, detalhe: [camada('humanizador'), camada('copy'), camada('ouro')].flatMap((c) => c.problemas.filter((p) => p.severidade === 'bloqueio')).map((p) => p.mensagem)[0] || 'sem bloqueios' },
     { id: 'idioma', rotulo: 'Idioma', ok: idiomaOk, detalhe: idiomaOk ? `texto em ${rascunho.idioma}` : camada('estilo').problemas.find((p) => p.severidade === 'bloqueio')?.mensagem },
+    // Sequência do WhatsApp: a 1ª mensagem abre com um elogio verdadeiro (anotado por você ou ponto forte medido).
+    ...(rascunho.sequencia ? [(() => {
+      const ok = rascunho.frases.some((f) => f.paragrafo === 0 && f.tipo === 'forca');
+      return { id: 'elogio', rotulo: 'Elogio na 1ª mensagem', ok, detalhe: ok ? 'observação real sobre o trabalho' : 'anote o que chamou sua atenção no perfil ou no site (campo "Elogio")' };
+    })()] : []),
     { id: 'recusa', rotulo: 'Linha de recusa', ok: recusaOk, detalhe: recusaOk ? 'presente e no padrão do idioma' : 'ausente' },
     whats
       ? { id: 'remetente', rotulo: 'Chip de prospecção', ok: chip.ok, detalhe: chip.ok ? `envia do chip final ${chip.numero.slice(-4)} (nunca do número principal)` : chip.erro }

@@ -1,5 +1,5 @@
 {
-  "versao": 6,
+  "versao": 7,
   "observacao": "Modelos por lacunas (escritor padrão e reserva). Cada frase de fato só entra quando existe a prova do código indicado. Sem preço, sem promessa de resultado. {botao} vira o texto do botão entre aspas (sem caixa alta) ou uma descrição genérica. Versão 5 (02/12/2026): ângulo da perda concreta (anúncio com destino fraco, sem site, certificado inválido, link de agendamento quebrado), linguagem de clínica (agendar, sem promessa de resultado, sem antes e depois) e origem do número no WhatsApp.",
   "en": {
     "assunto": {
@@ -368,7 +368,32 @@
       "recusa": "Se não fizer sentido, é só responder \"não\" que eu não entro mais em contato.",
       "origem": "Encontrei este número na página de vocês ({ondeNumero}).",
       "origemAnuncio": "Encontrei este número no anúncio de vocês ({ondeNumero}).",
-      "origemInstagram": "Encontrei este número no perfil de vocês no Instagram ({ondeNumero})."
+      "origemInstagram": "Encontrei este número no perfil de vocês no Instagram ({ondeNumero}).",
+      "sequencia": {
+        "saudacao": {
+          "comNome": "Oi, {nome}, tudo bem?",
+          "semNome": "Oi, pessoal da {equipe}, tudo bem?",
+          "neutra": "Oi, tudo bem?"
+        },
+        "apresentacao": "Aqui é o {primeiroNome}.",
+        "origem": {
+          "site": "Peguei seu número no site de vocês ({ondeNumero}).",
+          "anuncio": "Peguei seu número no anúncio de vocês ({ondeNumero}).",
+          "instagram": "Peguei seu número no perfil do Instagram ({ondeNumero})."
+        },
+        "publico": { "clinica": "pacientes", "outro": "clientes" },
+        "curiosidade": {
+          "semSite": "Fiquei curioso: hoje os {publico} chegam mais pelo direct ou pelo WhatsApp?",
+          "comSite": "Fiquei curioso: hoje os {publico} marcam mais pelo site ou direto pelo WhatsApp?"
+        },
+        "recusa": "Se não for com você, é só responder \"não\" que eu não escrevo mais.",
+        "ponte": "Pergunto porque",
+        "oferta": {
+          "semSite": "Eu monto essa página pra você, sem dar trabalho pra equipe.",
+          "comSite": "Eu resolvo isso pra você, sem dar trabalho pra equipe."
+        },
+        "pergunta": "Quer que eu te mostre um exemplo?"
+      }
     },
     "bibliotecas": {
       "meta": "Biblioteca de Anúncios do Meta",

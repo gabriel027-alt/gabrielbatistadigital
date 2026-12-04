@@ -8,6 +8,7 @@ import { registrarResultado, salvarRegras, marcarEnviado } from '../regras/opera
 import { Supressao } from '../regras/supressao.js';
 import { situacaoPais } from '../regras/paises.js';
 import { escreverComModelo } from '../escrita/escritor-modelo.js';
+import { anotarElogio } from '../escrita/rascunhos.js';
 import { avaliarRascunho } from '../qualidade/pipeline.js';
 import { montarCorpo } from '../qualidade/texto.js';
 import { montarFunil } from '../funil/funil.js';
@@ -22,15 +23,16 @@ const CHIP = celular('38', '8765', '4321');
 const DA_EMPRESA = celular('38', '9123', '4567');
 
 /** Lead de WhatsApp com provas conferidas e rascunho pronto, como a busca deixaria. */
-function leadWhatsapp(ws, { numero = DA_EMPRESA, conferida = true, dominio = 'clinica.test' } = {}) {
+function leadWhatsapp(ws, { numero = DA_EMPRESA, conferida = true, dominio = 'clinica.test', elogio = true } = {}) {
   const lead = ws.leads.inserir({ empresa: 'Clínica Sorriso', empresaConfianca: 'alta', site: `https://${dominio}/`, dominio, cidade: 'Montes Claros', regiao: 'MG', pais: 'BR', idioma: 'pt-BR', nicho: 'clínica odontológica', canal: 'whatsapp', emails: [], whatsapp: { numero, onde: 'rodapé', origem: 'link' }, estado: 'analisado', nota: 50, motivos: [], fonte: 'teste' });
   const cap = ws.provas.inserir({ leadId: lead.id, codigo: 'captura-celular', tipo: 'captura', rotulo: 'Captura no celular', valor: {} });
   const achado = ws.provas.inserir({ leadId: lead.id, codigo: 'sem-viewport', tipo: 'medicao', rotulo: 'Sem viewport: página de 980 px reduzida', valor: { larguraLayout: 980 }, conferida });
   const w = ws.provas.inserir({ leadId: lead.id, codigo: 'whatsapp-publico', tipo: 'contato', rotulo: 'WhatsApp público no rodapé', valor: { numero, onde: 'rodapé', origem: 'link', ondeTexto: 'link do WhatsApp no rodapé' }, conferida });
-  const dados = escreverComModelo({ lead, provas: [cap, achado, w], config: ws.config(), textos: ws.textos(), variante: 'A' });
+  const el = elogio ? [ws.provas.inserir({ leadId: lead.id, codigo: 'elogio', tipo: 'conferencia', rotulo: 'Você anotou o que chamou sua atenção', valor: { texto: 'Vi os sorrisos que vocês postam, trabalho caprichado.' }, conferida: true })] : [];
+  const dados = escreverComModelo({ lead, provas: [cap, achado, w, ...el], config: ws.config(), textos: ws.textos(), variante: 'A' });
   const r = ws.rascunhos.inserir({ leadId: lead.id, ...dados, nivel: 'aprovacao', estado: 'pronto', versoes: [], edicoes: 0 });
   ws.leads.atualizar(lead.id, { estado: 'rascunho', rascunhoId: r.id });
-  return { lead, rascunhoId: r.id, rascunho: r, provas: [cap, achado, w] };
+  return { lead, rascunhoId: r.id, rascunho: r, provas: [cap, achado, w, ...el] };
 }
 
 function prepararCanal(ws) {
@@ -74,19 +76,34 @@ test('país por canal: Brasil liberável para WhatsApp (LGPD), não para e-mail;
   assert.equal(ws.config().regras.ensaio, true, 'regra nova religa o ensaio');
 });
 
-test('mensagem pt-BR do WhatsApp: cita o achado com prova, sem assunto nem endereço, com nome e recusa', () => {
+test('mensagem pt-BR do WhatsApp em sequência: elogio e pergunta agora; dor com prova e solução só depois da resposta', () => {
   const ws = criarWsTeste();
   const { rascunho, provas, lead } = leadWhatsapp(ws);
   assert.equal(rascunho.canal, 'whatsapp');
   assert.equal(rascunho.assunto, '');
+  assert.equal(rascunho.sequencia, true);
+  const msg = (i) => montarCorpo(rascunho.frases.filter((f) => f.paragrafo === i));
+  assert.match(msg(0), /^Oi, pessoal da Clínica Sorriso, tudo bem\? Aqui é o Gabriel\. Peguei seu número no site de vocês \(link do WhatsApp no rodapé\)\. Vi os sorrisos/);
+  assert.doesNotMatch(msg(0) + msg(1), /versão de computador|web designer|Faço sites/, 'a dor e a oferta não vão no primeiro contato');
+  assert.match(msg(1), /^Fiquei curioso: hoje os pacientes marcam mais pelo site ou direto pelo WhatsApp\?/);
+  assert.match(msg(1), /responder "não" que eu não escrevo mais\.$/);
+  assert.match(msg(2), /^Pergunto porque abri o site clinica\.test no celular\. Ele abre a versão de computador reduzida/);
+  assert.match(msg(3), /Quer que eu te mostre um exemplo\?$/);
   const texto = montarCorpo(rascunho.frases);
-  assert.match(texto, /^Olá, pessoal da Clínica Sorriso\./);
-  assert.match(texto, /versão de computador reduzida/);
-  assert.match(texto, /Gabriel Batista/);
-  assert.match(texto, /responder "não" que eu não entro mais em contato\.$/);
-  assert.doesNotMatch(texto, /\{\{|endere|@/);
+  assert.doesNotMatch(texto, /\{\{|endere|@|!/);
   const q = avaliarRascunho({ rascunho, provas, leadId: lead.id });
   assert.equal(q.ok, true, JSON.stringify(q.camadas.flatMap((c) => c.problemas)));
+});
+
+test('sequência sem elogio anotado: a aprovação não acende; anotar o elogio refaz o rascunho com ele', () => {
+  const ws = criarWsTeste();
+  prepararCanal(ws);
+  const { lead, rascunhoId } = leadWhatsapp(ws, { elogio: false });
+  assert.ok(falhas(listaDeVerificacao(ws, rascunhoId)).includes('elogio'));
+  const novo = anotarElogio(ws, lead.id, 'Vi os sorrisos que vocês postam, trabalho caprichado.');
+  assert.equal(ws.rascunhos.obter(rascunhoId).estado, 'descartado');
+  assert.ok(novo.frases.some((f) => f.paragrafo === 0 && f.tipo === 'forca' && /trabalho caprichado/.test(f.texto)));
+  assert.deepEqual(falhas(listaDeVerificacao(ws, novo.id)), []);
 });
 
 test('lista do WhatsApp: exige chip (nunca o principal), país liberado e prova de onde o número foi achado', () => {
@@ -142,6 +159,12 @@ test('tela: envio do WhatsApp é só o link wa.me com aviso do chip; Funil mostr
   assert.match(pagina, new RegExp(`https://wa\\.me/${DA_EMPRESA}\\?text=`));
   assert.match(pagina, /chip de prospecção \(final 4321\)/);
   assert.match(pagina, /Nunca o número principal/);
+  // O link abre só com a 1ª mensagem; a dor não vai no primeiro envio.
+  const link = decodeURIComponent(pagina.match(/https:\/\/wa\.me\/\d+\?text=([^"&]+)/)[1]);
+  assert.match(link, /^Oi, pessoal da Clínica Sorriso, tudo bem\?/);
+  assert.doesNotMatch(link, /Fiquei curioso|versão de computador/);
+  assert.match(pagina, /Copiar mensagem 2/);
+  assert.doesNotMatch(pagina, /Copiar mensagem 3/, 'a 3 só aparece depois da resposta');
   assert.equal(ws.leads.obter(lead.id).estado, 'aprovado', 'abrir a página não envia nada');
   const funil = await (await cli.pedir('/funil')).text();
   assert.match(funil, /WhatsApp/);

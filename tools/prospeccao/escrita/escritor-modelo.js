@@ -45,6 +45,44 @@ export function assinatura(config, paragrafo) {
   ];
 }
 
+/** Na sequência do WhatsApp, parágrafo = mensagem. A partir desta, só depois que a pessoa responder. */
+export const APOS_RESPOSTA = 2;
+const minusculaInicial = (s) => (/^[A-ZÁÉÍÓÚÂÊÔÃÕÇ][a-záéíóúâêôãõç]/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s);
+
+/**
+ * Sequência do WhatsApp (docs/SISTEMA-COMERCIAL.md): 1 elogio (anotado pelo Gabriel), 2 curiosidade e recusa,
+ * agora; 3 a dor com prova e 4 como resolver, só depois que a pessoa responder.
+ */
+function escreverSequencia({ lead, m, dados, escolhidos, achados, chave, porCodigo, numero, clinica, prefs, frasesFato }) {
+  const s = m.sequencia;
+  const frases = [];
+  const saud = lead.contatoNome ? s.saudacao.comNome : nomeConfiavel(lead) ? s.saudacao.semNome : s.saudacao.neutra;
+  frases.push({ paragrafo: 0, tipo: 'saudacao', texto: preencher(saud, dados) });
+  frases.push({ paragrafo: 0, tipo: 'apresentacao', texto: preencher(s.apresentacao, dados) });
+  const fonte = numero?.valor?.fonteNumero;
+  if (numero?.valor?.ondeTexto) frases.push({ paragrafo: 0, tipo: 'fato', texto: preencher(s.origem[fonte] || s.origem.site, { ondeNumero: numero.valor.ondeTexto }), provaIds: [numero.id] });
+  // Elogio: o que o Gabriel anotou. Sem anotação, o ponto forte medido (anos, avaliações); sem nenhum, a lista de verificação pede.
+  const elogio = porCodigo('elogio');
+  const forca = frasesFato.find((f) => f.tipo === 'forca');
+  if (elogio?.valor?.texto) frases.push({ paragrafo: 0, tipo: 'forca', texto: elogio.valor.texto, provaIds: [elogio.id] });
+  else if (forca) frases.push({ ...forca, paragrafo: 0 });
+
+  const doSite = escolhidos.some((a) => !['sem-site', 'anuncio-ativo'].includes(a.codigo));
+  const publico = clinica ? s.publico.clinica : s.publico.outro;
+  frases.push({ paragrafo: 1, tipo: 'pergunta', texto: preencher(doSite ? s.curiosidade.comSite : s.curiosidade.semSite, { ...dados, publico }) });
+  frases.push({ paragrafo: 1, tipo: 'recusa', texto: s.recusa });
+
+  // Depois da resposta: a dor (com a prova) e como resolver.
+  const dor = frasesFato.filter((f) => f.tipo === 'fato');
+  dor.forEach((f, i) => frases.push({ ...f, paragrafo: APOS_RESPOSTA, texto: i === 0 ? `${s.ponte} ${minusculaInicial(f.texto)}` : f.texto }));
+  const sugestao = frasesFato.find((f) => f.tipo === 'sugestao');
+  if (sugestao) frases.push({ ...sugestao, paragrafo: APOS_RESPOSTA + 1 });
+  frases.push({ paragrafo: APOS_RESPOSTA + 1, tipo: 'oferta', texto: doSite ? s.oferta.comSite : s.oferta.semSite });
+  frases.push({ paragrafo: APOS_RESPOSTA + 1, tipo: 'pergunta', texto: s.pergunta });
+  for (const f of frases) f.texto = aplicarPreferencias(f.texto, prefs);
+  return { idioma: lead.idioma, variante: dados.variante, escritor: 'modelo', canal: 'whatsapp', sequencia: true, assunto: '', frases };
+}
+
 /**
  * Escritor por lacunas: monta o e-mail só com frases cujas provas existem.
  * É o padrão (sem custo) e a reserva quando o Claude Code não for usado.
@@ -127,6 +165,11 @@ export function escreverComModelo({ lead, provas, config, textos, variante = var
     // A sugestão fala do mesmo elemento da frase: formulário não vira "botão".
     const texto = comSugestao.valor?.tipo === 'formulário' && modelo.sugestaoForm ? modelo.sugestaoForm : modelo.sugestao;
     frases.push({ paragrafo: 2, tipo: 'sugestao', texto });
+  }
+
+  // WhatsApp em sequência (pt-BR, 04/12/2026): mensagens curtas, a dor só depois que a pessoa responde.
+  if (whats && m.sequencia) {
+    return escreverSequencia({ lead, m, t, dados: { ...dados, variante }, escolhidos, achados, chave, porCodigo, numero, origem, clinica, prefs: preferencias(aprendizado, lead.idioma), frasesFato: frases.filter((f) => f.paragrafo === 2) });
   }
 
   frases.push({ paragrafo: 3, tipo: 'oferta', texto: whats ? m.oferta : config.remetente.servico[lead.idioma] });
