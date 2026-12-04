@@ -8,6 +8,7 @@ import { linkTransparenciaAds } from '../busca/fontes.js';
 import { MARCADORES, montarCorpo, TIPOS_FRASE } from '../qualidade/texto.js';
 import { apiLigada } from '../escrita/escritor-api.js';
 import { APOS_RESPOSTA } from '../escrita/escritor-modelo.js';
+import { formElogio } from './form-elogio.js';
 import { linkWaMe, formatarBR, validarNumeroProspeccao } from '../regras/whatsapp.js';
 import { anuncioFraco, DESTINOS_ANUNCIO, PLATAFORMAS_ANUNCIO, ROTULO_NIVEL } from '../busca/pontuacao.js';
 import fs from 'node:fs';
@@ -96,16 +97,6 @@ function blocoMensagens(msgs, inicio, prefixo) {
   });
 }
 
-/** Campo do elogio: o que chamou sua atenção (vira a 1ª mensagem; a ferramenta não inventa elogio). */
-function formElogio(lead, ctx) {
-  return html`<form method="post" action="/lead/${lead.id}/elogio" class="linha-form">${campoCsrf(ctx.sessao)}
-    <div class="campo largo"><label for="elogio">Elogio da 1ª mensagem: o que chamou sua atenção${lead.instagram ? ' no perfil' : ' no site ou no perfil'}</label>
-    <input id="elogio" name="elogio" type="text" maxlength="220" value="${lead.elogio || ''}" placeholder="Vi seu trabalho de harmonização no Instagram, resultado bem natural, gostei muito.">
-    <p class="ajuda">Uma frase sua, verdadeira e específica. Sem ela a aprovação não acende.</p></div>
-    <div class="campo" style="align-self:end"><button class="botao pequeno" type="submit">Salvar elogio</button></div>
-  </form>`;
-}
-
 function editorVisual(rascunho, qualidade, provas, privado, config) {
   const porId = new Map(provas.map((p) => [p.id, p]));
   const subs = substituicoes(privado, true);
@@ -174,7 +165,7 @@ export function paginaLead(ctx, leadId, { editar = false, instrucao = null, erro
     if (!rascunhoAtivo) {
       return html`<section class="cartao" aria-labelledby="t-escrever"><h2 id="t-escrever">Escrever o primeiro contato</h2>
       <p class="suave">${lead.canal === 'whatsapp' ? 'No WhatsApp: mensagens curtas, uma de cada vez. Elogio e pergunta agora; a dor e a solução só depois que a pessoa responder.' : 'Todo texto passa pelas camadas de qualidade: prova por frase, copywriting, humanizer, guia do idioma, exemplos de ouro e suas edições.'}</p>
-      ${lead.canal === 'whatsapp' ? formElogio(lead, ctx) : ''}
+      ${lead.canal === 'whatsapp' ? formElogio(ws, lead, ctx) : ''}
       ${instrucao ? html`<div class="alerta info"><p><strong>Cole isto no Claude Code</strong> (usa o limite do seu plano Claude):</p><pre class="texto" id="instrucao">${instrucao}</pre><p><button class="botao pequeno" type="button" data-copiar="instrucao">Copiar instrução</button></p></div>` : ''}
       <div class="grade">
         <form method="post" action="/lead/${lead.id}/rascunho">${campoCsrf(ctx.sessao)}<button class="botao primario" type="submit">Escrever com o modelo</button><p class="ajuda">Sem IA e sem gastar nada: frases prontas, só com as provas que existem.</p></form>
@@ -186,7 +177,7 @@ export function paginaLead(ctx, leadId, { editar = false, instrucao = null, erro
     const q = lista?.qualidade;
     const corpoEditor = editar && rascunhoAtivo.estado === 'pronto' ? editorFormulario(rascunhoAtivo, provas, ctx) : q ? editorVisual(rascunhoAtivo, q, provas, privado, config) : html`<pre class="texto">${rascunhoAtivo.assunto}\n\n${montarCorpo(rascunhoAtivo.frases, substituicoes(privado, true))}</pre>`;
     return html`<section aria-labelledby="t-rasc"><div class="cabeca"><h2 id="t-rasc">Rascunho</h2><div>${seloNivel(rascunhoAtivo.nivel)} ${selo('neutro', `Variante ${rascunhoAtivo.variante}`)} ${selo('neutro', `Escritor: ${rascunhoAtivo.escritor}`)} ${selo('neutro', `${rascunhoAtivo.edicoes} edição(ões)`)}</div></div>
-    ${rascunhoAtivo.sequencia && rascunhoAtivo.estado === 'pronto' ? formElogio(lead, ctx) : ''}
+    ${rascunhoAtivo.sequencia && rascunhoAtivo.estado === 'pronto' ? formElogio(ws, lead, ctx) : ''}
     ${corpoEditor}
     ${q ? html`<div class="grade secao">
       <section class="cartao" aria-labelledby="t-check"><h3 id="t-check">Lista de verificação do envio</h3>

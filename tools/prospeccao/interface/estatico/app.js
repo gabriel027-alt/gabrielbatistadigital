@@ -92,6 +92,45 @@
     });
   }
 
+  // Print do elogio: colar (Ctrl+V) ou escolher arquivo; reduz para até 1100 px de largura e envia como PNG.
+  document.querySelectorAll('[data-colar-print]').forEach((zona) => {
+    const form = zona.closest('form');
+    const campo = form.querySelector('[data-campo-print]');
+    const previa = zona.querySelector('[data-previa-print]');
+    const usar = (arquivo) => {
+      if (!arquivo || !arquivo.type.startsWith('image/')) return;
+      const img = new Image();
+      const leitor = new FileReader();
+      leitor.onload = () => { img.src = leitor.result; }; // data: (o CSP não libera blob:)
+      img.onload = () => {
+        const escala = Math.min(1, 1100 / img.naturalWidth);
+        const tela = document.createElement('canvas');
+        tela.width = Math.round(img.naturalWidth * escala);
+        tela.height = Math.round(img.naturalHeight * escala);
+        tela.getContext('2d').drawImage(img, 0, 0, tela.width, tela.height);
+        campo.value = tela.toDataURL('image/png');
+        previa.src = campo.value;
+        previa.hidden = false;
+        zona.dataset.temPrint = 'sim';
+      };
+      leitor.readAsDataURL(arquivo);
+    };
+    zona.addEventListener('paste', (e) => {
+      const item = [...(e.clipboardData?.items || [])].find((i) => i.type.startsWith('image/'));
+      if (item) { e.preventDefault(); usar(item.getAsFile()); }
+    });
+    zona.addEventListener('click', () => zona.focus());
+    zona.querySelector('[data-arquivo-print]')?.addEventListener('change', (e) => usar(e.target.files[0]));
+  });
+  // Até 3 opções de elogio marcadas.
+  document.querySelectorAll('.opcoes-elogio').forEach((grupo) => {
+    grupo.addEventListener('change', () => {
+      const caixas = [...grupo.querySelectorAll('input[type=checkbox]')];
+      const n = caixas.filter((c) => c.checked).length;
+      caixas.forEach((c) => { c.disabled = !c.checked && n >= 3; });
+    });
+  });
+
   // Progresso da busca/análise.
   const painel = document.querySelector('[data-job]');
   if (painel) {

@@ -268,3 +268,11 @@ main.largo { max-width: 1640px; }
 @media (max-width: 900px) { .quadro { grid-auto-columns: auto; } .quadro-envolto::before, .quadro-envolto::after { display: none; } }
 @media (max-width: 640px) { .quadro-controles .botao span { display: none; } }
 @media (prefers-reduced-motion: reduce) { .quadro { scroll-behavior: auto; } }
+
+/* Elogio da 1ª mensagem: opções marcáveis e área para colar o print (04/12/2026). */
+.elogio fieldset { display: grid; gap: 10px; }
+.opcoes-elogio { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 4px 16px; }
+.colar-print { border: 2px dashed var(--borda, currentColor); border-radius: 8px; padding: 12px; cursor: copy; }
+.colar-print:focus { outline: 3px solid var(--copper); outline-offset: 2px; }
+.colar-print[data-tem-print="sim"] { border-style: solid; }
+.colar-print img { display: block; max-width: 100%; max-height: 260px; margin-top: 8px; border-radius: 6px; }

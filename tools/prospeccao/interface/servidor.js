@@ -44,7 +44,8 @@ function lerCorpo(req) {
     const partes = [];
     req.on('data', (c) => {
       tamanho += c.length;
-      if (tamanho > 1_000_000) { reject(new Error('corpo grande demais')); req.destroy(); }
+      // Até 8 MB: o print do elogio vem como imagem no formulário (servidor só local, com PIN e CSRF).
+      if (tamanho > 8_000_000) { reject(new Error('corpo grande demais')); req.destroy(); }
       else partes.push(c);
     });
     req.on('end', () => resolve(new URLSearchParams(Buffer.concat(partes).toString('utf8'))));
@@ -274,7 +275,7 @@ export function criarServidor({ ws, porta = 4317, buscaFn = executarBusca, sessa
       try {
         // Vindo da Fila do dia ou do Funil, volta para lá.
         const retorno = ['/funil', '/fila-do-dia'].includes(corpo.get('voltar')) ? corpo.get('voltar') : null;
-        if (acao === 'elogio') { anotarElogio(ws, id, corpo.get('elogio')); return voltar(retorno || `/lead/${id}#t-escrever`); }
+        if (acao === 'elogio') { anotarElogio(ws, id, corpo.get('elogio'), { opcoes: corpo.getAll('opcoes'), print: corpo.get('print') || '' }); return voltar(retorno || `/lead/${id}#t-escrever`); }
         if (acao === 'instagram') {
           const r = await conferirInstagram(ws, id, { linkBio: corpo.get('linkBio'), ultimaPublicacao: corpo.get('ultimaPublicacao'), seguidores: corpo.get('seguidores'), bioTemAgendar: corpo.get('bioTemAgendar'), bioTexto: corpo.get('bioTexto') });
           return voltar(`/lead/${r.unidoA || id}`);

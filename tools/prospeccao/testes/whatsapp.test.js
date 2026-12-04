@@ -8,7 +8,9 @@ import { registrarResultado, salvarRegras, marcarEnviado } from '../regras/opera
 import { Supressao } from '../regras/supressao.js';
 import { situacaoPais } from '../regras/paises.js';
 import { escreverComModelo } from '../escrita/escritor-modelo.js';
-import { anotarElogio } from '../escrita/rascunhos.js';
+import { anotarElogio, montarElogio } from '../escrita/rascunhos.js';
+import fs from 'node:fs';
+import path from 'node:path';
 import { avaliarRascunho } from '../qualidade/pipeline.js';
 import { montarCorpo } from '../qualidade/texto.js';
 import { montarFunil } from '../funil/funil.js';
@@ -110,6 +112,8 @@ test('Fila do dia: enviar, aprovar com elogio e escrever numa tela só; as açõ
   assert.match(pagina, /Abrir no WhatsApp com a mensagem 1/);
   assert.match(pagina, /2\. Aprovar \(1\)/);
   assert.match(pagina, /name="elogio"/);
+  assert.match(pagina, /name="opcoes" value="explica"/);
+  assert.match(pagina, /data-colar-print/);
   assert.doesNotMatch(pagina, /Pergunto porque/, 'a dor não aparece antes da resposta');
   const r = await cli.pedir(`/lead/${semElogio.lead.id}/elogio`, { metodo: 'POST', corpo: { _csrf: cli.csrf, elogio: 'Vi os sorrisos que vocês postam, trabalho caprichado.', voltar: '/fila-do-dia' } });
   assert.equal(r.status, 303);
@@ -117,6 +121,24 @@ test('Fila do dia: enviar, aprovar com elogio e escrever numa tela só; as açõ
   pagina = await (await cli.pedir('/fila-do-dia')).text();
   assert.match(pagina, />Aprovar</);
   assert.equal(ws.fila.filtrar((f) => f.leadId === semElogio.lead.id).length, 0, 'abrir a fila não aprova nem envia nada');
+});
+
+test('elogio sem IA: opções marcadas viram a frase; o print colado fica como prova; arquivo que não é PNG é recusado', () => {
+  const ws = criarWsTeste();
+  prepararCanal(ws);
+  const { lead } = leadWhatsapp(ws, { elogio: false });
+  assert.equal(montarElogio(ws.textos(), lead, ['explica', 'natural']), 'Vi o site de vocês e gostei de como você explica os procedimentos e do cuidado com o resultado natural.');
+  assert.equal(montarElogio(ws.textos(), { ...lead, instagram: { usuario: 'x' } }, ['explica', 'natural', 'proximo', 'consultorio']), 'Vi seu Instagram e gostei de como você explica os procedimentos, do cuidado com o resultado natural e do jeito próximo como você fala com os pacientes.', 'no máximo 3');
+  assert.throws(() => anotarElogio(ws, lead.id, '', {}), /Marque o que chamou sua atenção/);
+  assert.throws(() => anotarElogio(ws, lead.id, '', { opcoes: ['natural'], print: 'data:image/png;base64,AAAA' }), /PNG válida/);
+  // PNG mínimo de 1x1.
+  const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+  const novo = anotarElogio(ws, lead.id, '', { opcoes: ['natural'], print: png });
+  const prova = ws.provas.filtrar((p) => p.leadId === lead.id && p.codigo === 'elogio' && !p.obsoleta)[0];
+  assert.match(prova.captura, /^elogio-\d+\.png$/);
+  assert.ok(fs.existsSync(path.join(ws.pastaCapturas, lead.id, prova.captura)));
+  assert.match(prova.rotulo, /com print/);
+  assert.ok(novo.frases.some((f) => f.paragrafo === 0 && f.texto === 'Vi o site de vocês e gostei do cuidado com o resultado natural.'));
 });
 
 test('sequência sem elogio anotado: a aprovação não acende; anotar o elogio refaz o rascunho com ele', () => {

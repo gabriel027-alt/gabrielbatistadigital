@@ -6,6 +6,7 @@ import { formatarHora } from '../regras/agenda.js';
 import { linkWaMe, formatarBR } from '../regras/whatsapp.js';
 import { montarCorpo } from '../qualidade/texto.js';
 import { APOS_RESPOSTA } from '../escrita/escritor-modelo.js';
+import { formElogio } from './form-elogio.js';
 
 /**
  * Fila do dia: tudo o que a rodada deixou pronto, numa tela só, na ordem do que rende mais.
@@ -55,11 +56,7 @@ function cartaoAprovar(ws, ctx, r, agora) {
     <p class="motivo">${(lead.motivos || []).slice(0, 2).map((m) => m.motivo).join(' · ')}</p>
     ${msgs.map((t, i) => html`<p class="texto"><span class="suave">${r.sequencia ? `Mensagem ${i + 1}: ` : ''}</span>${t}</p>`)}
     ${r.sequencia ? html`<p class="suave">As mensagens com a dor e a solução ficam para depois que a pessoa responder.</p>` : ''}
-    ${precisaElogio ? html`<form method="post" action="/lead/${lead.id}/elogio" class="linha-form">${campoCsrf(ctx.sessao)}${campoVoltar}
-      <div class="campo largo"><label for="el-${r.id}">Elogio: o que chamou sua atenção${lead.instagram ? ` em @${lead.instagram.usuario}` : ''}</label>
-      <input id="el-${r.id}" name="elogio" type="text" maxlength="220" required placeholder="Vi seu trabalho de harmonização, resultado bem natural, gostei muito."></div>
-      <div class="campo" style="align-self:end"><button class="botao pequeno" type="submit">Salvar elogio</button></div></form>
-      ${lead.instagram ? html`<p class="suave"><a href="https://www.instagram.com/${lead.instagram.usuario}/" target="_blank" rel="noopener noreferrer">Abrir @${lead.instagram.usuario}</a> para olhar (sem seguir nem curtir).</p>` : lead.site ? html`<p class="suave"><a href="${lead.site}" target="_blank" rel="noopener noreferrer">Abrir o site</a> para olhar.</p>` : ''}` : ''}
+    ${precisaElogio ? formElogio(ws, lead, ctx, { voltar: VOLTAR }) : ''}
     ${lista.liberado
       ? html`<form method="post" action="/rascunho/${r.id}/aprovar" class="inline">${campoCsrf(ctx.sessao)}${campoVoltar}<button class="botao primario" type="submit">${lista.ensaio ? 'Aprovar (ensaio)' : 'Aprovar'}</button></form>`
       : html`<p>${selo('atencao', 'Falta')} ${faltam.map((i) => i.rotulo).join(', ')} · <a href="/lead/${lead.id}">resolver no lead</a></p>`}

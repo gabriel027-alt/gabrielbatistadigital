@@ -22,18 +22,53 @@ export function criarRascunhoModelo(ws, leadId, ator = 'usuario') {
   return guardar(ws, lead, dados, ator);
 }
 
+/** Opções de elogio do idioma do lead (o que dá para ver num perfil ou num site), ou null. */
+export function opcoesElogio(textos, lead) {
+  return textos[lead.idioma]?.whatsapp?.sequencia?.elogio || null;
+}
+
 /**
- * Elogio da 1ª mensagem do WhatsApp: o que chamou a atenção do Gabriel no perfil ou no site, escrito por ele.
+ * Frase do elogio a partir do que o Gabriel marcou (até 3 opções), sem IA:
+ * "Vi seu Instagram e gostei de como você explica os procedimentos e do cuidado com o resultado natural."
+ */
+export function montarElogio(textos, lead, chaves = []) {
+  const e = opcoesElogio(textos, lead);
+  if (!e) return '';
+  const publico = /est[eé]tic|odont|dent|harmoniza|cirurg|psic|cl[ií]nica|spa/i.test(lead.nicho || '') ? 'pacientes' : 'clientes';
+  const partes = [...new Set(chaves)].filter((k) => e.opcoes[k]).slice(0, 3).map((k) => e.opcoes[k].texto.replace('{publico}', publico));
+  if (!partes.length) return '';
+  const lista = partes.length === 1 ? partes[0] : `${partes.slice(0, -1).join(', ')} e ${partes.at(-1)}`;
+  return `${lead.instagram ? e.abertura.instagram : e.abertura.site} ${lista}.`;
+}
+
+/** Print colado (data URL PNG, já reduzido no navegador) vira arquivo da pasta de capturas do lead. */
+function salvarPrint(ws, leadId, dataUrl) {
+  const m = /^data:image\/png;base64,([A-Za-z0-9+/=]+)$/.exec(String(dataUrl || '').trim());
+  if (!m) throw new Error('O print precisa ser uma imagem (cole com Ctrl+V ou escolha o arquivo).');
+  const bytes = Buffer.from(m[1], 'base64');
+  if (bytes.length > 6_000_000) throw new Error('Print grande demais.');
+  if (!bytes.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) throw new Error('O arquivo não é uma imagem PNG válida.');
+  const pasta = path.join(ws.pastaCapturas, leadId);
+  fs.mkdirSync(pasta, { recursive: true });
+  const arquivo = `elogio-${ws.relogio()}.png`;
+  fs.writeFileSync(path.join(pasta, arquivo), bytes);
+  return arquivo;
+}
+
+/**
+ * Elogio da 1ª mensagem do WhatsApp: o que chamou a atenção do Gabriel no perfil ou no site.
+ * Ele escreve a frase ou marca as opções (a ferramenta monta a frase, sem IA); o print colado fica como prova.
  * Vira prova conferida (ninguém inventa elogio). Rascunho do modelo ainda não aprovado é refeito com ele.
  */
-export function anotarElogio(ws, leadId, texto, ator = 'usuario') {
+export function anotarElogio(ws, leadId, texto, { opcoes = [], print = '' } = {}, ator = 'usuario') {
   const lead = ws.leads.obter(leadId);
   if (!lead) throw new Error('lead não encontrado');
-  const limpo = String(texto || '').replace(/\s+/g, ' ').trim();
-  if (!limpo) throw new Error('Escreva o que chamou sua atenção: vira o elogio da 1ª mensagem.');
+  const limpo = String(texto || '').replace(/\s+/g, ' ').trim() || montarElogio(ws.textos(), lead, opcoes);
+  if (!limpo) throw new Error('Marque o que chamou sua atenção ou escreva a frase: vira o elogio da 1ª mensagem.');
   if (limpo.length > 220) throw new Error('Elogio longo demais: uma frase curta, como você falaria.');
+  const captura = String(print || '').trim() ? salvarPrint(ws, leadId, print) : null;
   for (const p of ws.provas.filtrar((x) => x.leadId === leadId && x.codigo === 'elogio' && !x.obsoleta)) ws.provas.atualizar(p.id, { obsoleta: true });
-  ws.provas.inserir({ leadId, codigo: 'elogio', tipo: 'conferencia', url: lead.site, data: new Date(ws.relogio()).toISOString(), conferida: true, valor: { texto: limpo }, rotulo: `Você anotou o que chamou sua atenção: "${limpo}"` });
+  ws.provas.inserir({ leadId, codigo: 'elogio', tipo: 'conferencia', url: lead.site, data: new Date(ws.relogio()).toISOString(), conferida: true, valor: { texto: limpo, opcoes: [...new Set(opcoes)] }, captura, rotulo: `Você anotou o que chamou sua atenção${captura ? ' (com print)' : ''}: "${limpo}"` });
   ws.leads.atualizar(leadId, { elogio: limpo });
   ws.registro.anotar({ acao: 'elogio-anotado', regra: 'conferencia-manual', ator, alvo: leadId });
   const r = lead.rascunhoId ? ws.rascunhos.obter(lead.rascunhoId) : null;
