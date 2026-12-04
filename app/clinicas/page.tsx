@@ -31,14 +31,13 @@ export default function ClinicsPage() {
   const talk = (place: string, label: string, primary = true) => <a className={primary ? styles.primary : styles.secondary} href={clinicsContact} target="_blank" rel="noopener noreferrer" data-track-place={place}>{label} <Arrow size={16} /></a>;
   return <div className={`${editorial.page} ${styles.page} ${display.variable}`} data-editorial data-editorial-motion="on" data-editorial-theme="paper">
     <ContactTracking />
-    {/* Waits for half a screen of scroll, as on the homepage (27/11/2026): on arrival it covered the main button for
-        people coming from the ad. */}
-    <ConsentBanner copy={legal} afterHero />
     <a className={styles.skip} href="#clinicas-conteudo">Pular para o conteúdo</a>
     <header className={styles.header}>
       <Link className={styles.logo} href="/">Gabriel<span aria-hidden="true">•</span>Batista</Link>
       <a className={styles.headerCall} href={clinicsContact} target="_blank" rel="noopener noreferrer" data-track-place="clinicas-menu">Conversar <Arrow size={14} /></a>
     </header>
+    {/* In the page flow: consent never overlays the contact buttons. Google still loads only after acceptance. */}
+    <ConsentBanner copy={legal} inline />
     <main id="clinicas-conteudo">
       {/* On computers the promise and the proof share the first screen; a compact portrait sits with the line about
           who does the work (27/11/2026: a large portrait pushed the projects out of the first screen). */}

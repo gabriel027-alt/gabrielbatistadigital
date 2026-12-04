@@ -1,3 +1,7 @@
+## Revisão de consentimento — 03/12/2026
+
+Leia [a revisão e os limites dos testes](docs/campanhas/clinicas/REVISAO-CONSENTIMENTO-2026-12-03.md). Ads consolidado: **13 cliques, 72 impressões, R$83,64 gastos, saldoR$16,36 dosR$100depositados; zero conversas confirmadas**. GA4 identifica apenas2sessões google/cpc em /clinicas; fluxo correto G-WRGB672YF4, sem alerta de diagnóstico. Tags carregam só após aceitar; aviso anterior esperava scroll/25s. Ajuste /clinicas: aviso inline ao entrar, sem cobrirCTA, mesma exigência de aceite. Build/lint/dois testes390/1440 passaram comIDsfictícios e redeGoogleinterceptada; isso não valida atribuição real nem explica quantitativamente toda discrepância. Capturas em docs/preview/consentimento-clinicas/. Versionamento autorizado na revisao-site, sem main/deploy. Não publicar build local de teste: produção deve reconstruir com variáveis reais.
+
 ## Passagem do Claude para o Codex — 02/12/2026, por volta das 23h45
 
 O usuário vai continuar no Codex por limite de uso do Claude. Estado:
