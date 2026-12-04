@@ -96,12 +96,16 @@ export function gravarAnalise(ws, leadId, analise, { titulo = '', nomeDiretorio 
   salvarProvas(ws, lead, analise);
   const sinais = { ...analise.sinais, anunciaGoogle: lead.sinais?.anunciaGoogle || 'nao-conferido' };
   const { nota, motivos } = pontuar({ achados: analise.achados, sinais: { ...sinais, instagram: lead.instagram }, emails, dominio: lead.dominio, nicho: lead.nicho, anuncio: lead.anuncio });
-  const nome = escolherNome({ ...(analise.medicoes.celular?.nomes || {}), titulo: analise.medicoes.celular?.titulo || titulo, nomeDiretorio, dominio: lead.dominio, cidade: lead.cidade, regiao: lead.regiao });
+  // Sem site visitado (perfil do Instagram, wa.me): o nome vem do perfil. Nome já confirmado pelo Gabriel não muda.
+  const semSite = !analise.medicoes.celular?.titulo;
+  const nome = lead.empresaConferida
+    ? { nome: lead.empresa, fonte: lead.empresaFonte, confianca: lead.empresaConfianca }
+    : escolherNome({ ...(analise.medicoes.celular?.nomes || {}), nomePerfil: semSite ? lead.instagram?.nomePerfil : null, titulo: analise.medicoes.celular?.titulo || titulo, nomeDiretorio, dominio: lead.dominio, cidade: lead.cidade, regiao: lead.regiao });
   const whatsapp = whatsappPublico(analise.medicoes.celular || {});
   const outro = whatsapp ? acharExistente(ws, { numero: whatsapp.numero }, leadId) : null;
   const abordar = analise.veredito.abordar;
   ws.leads.atualizar(leadId, {
-    empresa: nome.nome, empresaFonte: nome.fonte, empresaConfianca: nome.confianca, empresaConferida: false,
+    empresa: nome.nome, empresaFonte: nome.fonte, empresaConfianca: nome.confianca, empresaConferida: Boolean(lead.empresaConferida),
     emails, whatsapp, analiseId: registroAnalise.id, nota, motivos, sinais,
     ...(outro
       ? { estado: 'descartado', unidoA: outro.id, descarte: { motivo: `mesmo WhatsApp do lead ${outro.empresa} (${outro.dominio}): unido a ele` } }
@@ -114,11 +118,11 @@ export function gravarAnalise(ws, leadId, analise, { titulo = '', nomeDiretorio 
 /** Perfil do Instagram achado no buscador: lead "conferir" (ninguém abre o perfil por automação). */
 export function criarLeadInstagram(ws, c, pedido) {
   const { nota, motivos } = pontuar({ achados: [], sinais: { instagram: c.instagram }, nicho: pedido.nicho });
-  const nome = escolherNome({ titulo: c.titulo, dominio: c.dominio, cidade: pedido.cidade, regiao: pedido.regiao });
+  const nome = escolherNome({ nomePerfil: c.titulo, titulo: c.titulo, dominio: c.dominio, cidade: pedido.cidade, regiao: pedido.regiao });
   const lead = ws.leads.inserir({
-    empresa: nome.nome, empresaFonte: 'título do resultado do buscador', empresaConfianca: nome.confianca, empresaConferida: false,
+    empresa: nome.nome, empresaFonte: nome.fonte, empresaConfianca: nome.confianca, empresaConferida: false,
     site: c.url, dominio: c.dominio, cidade: pedido.cidade, regiao: (pedido.regiao || '').toUpperCase(), pais: pedido.pais, idioma: pedido.idioma, nicho: pedido.nicho,
-    fonte: c.fonte, emails: [], canal: pedido.canal, estado: 'conferir', instagram: c.instagram, nota, motivos, sinais: { anunciaGoogle: 'nao-conferido' },
+    fonte: c.fonte, emails: [], canal: pedido.canal, estado: 'conferir', instagram: { ...c.instagram, nomePerfil: c.titulo }, nota, motivos, sinais: { anunciaGoogle: 'nao-conferido' },
   });
   const t = c.instagram;
   ws.provas.inserir({

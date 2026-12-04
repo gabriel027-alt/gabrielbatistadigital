@@ -6,6 +6,7 @@ import { lerDuckDuckGo } from '../busca/fontes.js';
 import { analisarSite } from '../analise/analisar.js';
 import { executarBusca, conferirInstagram, acharExistente } from '../busca/buscar.js';
 import { pontuar } from '../busca/pontuacao.js';
+import { escolherNome } from '../busca/nome.js';
 import { lerRotacaoTexto, rotacaoParaTexto, fontesDaLinha } from '../rodada/rodada.js';
 import { criarRascunhoModelo } from '../escrita/rascunhos.js';
 import { criarWsTeste } from './ajuda.js';
@@ -201,6 +202,14 @@ test('rotação: fontes por linha; Maps e anúncios recusados com o motivo', () 
   assert.equal(lerRotacaoTexto('dentista | Montes Claros | MG | BR | pt-BR | whatsapp')[0].fontes, undefined);
   assert.throws(() => lerRotacaoTexto('dentista | BH | MG | BR | pt-BR | whatsapp | maps'), /aprovação do Gabriel/);
   assert.throws(() => lerRotacaoTexto('dentista | BH | MG | BR | pt-BR | whatsapp | anuncios'), /colando os links/);
+});
+
+test('nome do perfil do Instagram: a pessoa (começo), não a especialidade (fim)', () => {
+  const ctx = { cidade: 'Belo Horizonte', regiao: 'MG' };
+  assert.equal(escolherNome({ nomePerfil: 'Patrícia B. - Harmonização, Botox Facial', titulo: 'Patrícia B. - Harmonização, Botox Facial', ...ctx }).nome, 'Patrícia B.');
+  assert.equal(escolherNome({ nomePerfil: 'Clínica Bela', ...ctx }).nome, 'Clínica Bela');
+  // Título de site continua: nome no fim.
+  assert.equal(escolherNome({ titulo: 'Harmonização facial em BH | Clínica Bela', ...ctx }).nome, 'Clínica Bela');
 });
 
 test('prioridade sem site: Brasil busca Instagram por padrão; quem só tem WhatsApp entra antes dos sites', async () => {

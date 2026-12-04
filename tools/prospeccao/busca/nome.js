@@ -54,6 +54,13 @@ export function escolherNome(f) {
       if (trecho) return { nome: trecho, fonte: `${fonte} (trecho)`, confianca: 'media' };
     }
   }
+  // Nome do perfil no Instagram: ao contrário do título de site, o nome vem no começo
+  // ("Patrícia B. - Harmonização, Botox Facial"); a especialidade vem depois.
+  if (f.nomePerfil) {
+    const v = limparNome(f.nomePerfil);
+    const doPerfil = pareceTitulo(v, ctx) ? v.split(/\s*[|–—·]\s*|\s+-\s+/).map(limparNome).find((t) => !pareceTitulo(t, ctx)) : v;
+    if (doPerfil) return { nome: doPerfil, fonte: 'nome do perfil no Instagram', confianca: 'media' };
+  }
   const trechos = limparNome(f.titulo).split(/\s*[|–—:·]\s*|\s+-\s+/).map(limparNome).filter(Boolean);
   // O nome costuma vir depois do "|"; o começo costuma ser a palavra-chave.
   const doTitulo = [...trechos].reverse().find((t) => !pareceTitulo(t, ctx));
