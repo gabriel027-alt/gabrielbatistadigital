@@ -194,13 +194,14 @@ export function paginaBuscar(ctx, { job = null, buscaId = null } = {}) {
     <div class="campo"><label for="pais">País</label><select id="pais" name="pais">${Object.entries(PAISES).map(([c, p]) => html`<option value="${c}" ${c === (ultimo.pais || 'US') ? cru('selected') : ''}>${p.nome}${config.regras.paisesLiberados.includes(c) ? '' : ' (bloqueado para envio)'}</option>`)}</select></div>
     <div class="campo"><label for="canal">Canal</label><select id="canal" name="canal"><option value="email" ${(ultimo.canal || 'email') === 'email' ? cru('selected') : ''}>E-mail</option><option value="whatsapp" ${ultimo.canal === 'whatsapp' ? cru('selected') : ''}>WhatsApp (precisa de número público no site)</option></select></div>
     <div class="campo"><label for="idioma">Idioma da mensagem</label><select id="idioma" name="idioma">${IDIOMAS.map((i) => html`<option value="${i}" ${i === (ultimo.idioma || 'en') ? cru('selected') : ''}>${i}</option>`)}</select></div>
-    <div class="campo"><label for="maximo">Máximo de sites</label><input id="maximo" name="maximo" type="number" min="1" max="25" value="10"></div>
+    <div class="campo"><label for="maximo">Máximo por fonte</label><input id="maximo" name="maximo" type="number" min="1" max="25" value="10"></div>
   </div>
   <fieldset><legend>Fontes</legend>
-    <label class="escolha"><input type="checkbox" name="fontes" value="duckduckgo" checked> DuckDuckGo (busca pública)</label>
-    <label class="escolha"><input type="checkbox" name="fontes" value="expertise" checked> Lista da Expertise.com</label>
+    <p class="ajuda">No Brasil a prioridade é quem não tem site: o Instagram vem marcado e roda primeiro. O buscador de sites fica em segundo plano e só qualifica site com problema grave.</p>
+    <label class="escolha"><input type="checkbox" name="fontes" value="instagram" data-padrao-br ${(ultimo.pais || 'US') === 'BR' ? cru('checked') : ''}> Instagram, pelo buscador (só lê o resultado da busca; nunca abre o Instagram; cada perfil vai para "Conferir à mão")</label>
+    <label class="escolha"><input type="checkbox" name="fontes" value="duckduckgo" checked> DuckDuckGo (sites; perfis de diretório só com WhatsApp entram antes)</label>
+    <label class="escolha"><input type="checkbox" name="fontes" value="expertise" data-padrao-us ${(ultimo.pais || 'US') === 'US' ? cru('checked') : ''}> Lista da Expertise.com (só EUA)</label>
     <div class="campo"><label for="expertiseUrl">Link da lista da Expertise.com (opcional)</label><input id="expertiseUrl" name="expertiseUrl" type="url" placeholder="https://www.expertise.com/nc/raleigh/house-cleaning-services"></div>
-    <label class="escolha"><input type="checkbox" name="fontes" value="instagram"> Instagram, pelo buscador (só lê o resultado da busca; nunca abre o Instagram; cada perfil vai para "Conferir à mão")</label>
     <label class="escolha"><input type="checkbox" name="fontes" value="maps" disabled> Google Maps: precisa da sua aprovação (API Places oficial, com chave e faturamento)</label>
     <div class="campo"><label for="urls">Sites colados (um por linha, opcional)</label><textarea id="urls" name="urls"></textarea></div>
   </fieldset>

@@ -6,7 +6,7 @@ import { lerDuckDuckGo } from '../busca/fontes.js';
 import { analisarSite } from '../analise/analisar.js';
 import { executarBusca, conferirInstagram, acharExistente } from '../busca/buscar.js';
 import { pontuar } from '../busca/pontuacao.js';
-import { lerRotacaoTexto, rotacaoParaTexto } from '../rodada/rodada.js';
+import { lerRotacaoTexto, rotacaoParaTexto, fontesDaLinha } from '../rodada/rodada.js';
 import { criarRascunhoModelo } from '../escrita/rascunhos.js';
 import { criarWsTeste } from './ajuda.js';
 
@@ -95,15 +95,18 @@ test('sem login e sem visita ao Meta: Instagram, WhatsApp e Facebook nunca são 
 test('intervalo entre consultas e nova tentativa no bloqueio (Instagram também)', async () => {
   const ws = criarWsTeste();
   const horas = [];
+  const urls = [];
   let n = 0;
   const falso = async (url) => {
     horas.push(Date.now());
+    urls.push(decodeURIComponent(url));
     n += 1;
-    if (n === 3) return { ok: true, text: async () => '<html>desafio</html>' }; // 1ª tentativa do Instagram bloqueada
+    if (n === 1) return { ok: true, text: async () => '<html>desafio</html>' }; // 1ª tentativa do Instagram bloqueada
     return { ok: true, text: async () => (/instagram/.test(decodeURIComponent(url)) ? ddg([['https://www.instagram.com/clinica.bela/', 'Clínica Bela', '']]) : ddg([['https://clinica.test/', 'Clínica']])) };
   };
   const busca = await executarBusca(ws, { nicho: 'dentista', cidade: 'Montes Claros', regiao: 'MG', pais: 'BR', canal: 'whatsapp', fontes: ['duckduckgo', 'instagram'] }, { buscar: falso, pausa: 40, navegador: navegadorProibido, analisar: async (url) => analiseFalsa(url, []) });
-  assert.equal(horas.length, 4); // 2 consultas + Instagram (bloqueado, depois ok)
+  assert.equal(horas.length, 4); // Instagram primeiro (bloqueado, depois ok) + 2 consultas de sites
+  assert.ok(/instagram/.test(urls[0]) && /instagram/.test(urls[1]) && !/instagram/.test(urls[2]), 'Instagram roda antes dos sites');
   for (let i = 1; i < horas.length; i += 1) assert.ok(horas[i] - horas[i - 1] >= 35, `pausa entre consultas (${horas[i] - horas[i - 1]} ms)`);
   assert.equal(busca.fontesInfo.instagram.tentativa, 2);
   const perfil = ws.leads.todos().find((l) => l.dominio === 'instagram.com/clinica.bela');
@@ -198,4 +201,17 @@ test('rotação: fontes por linha; Maps e anúncios recusados com o motivo', () 
   assert.equal(lerRotacaoTexto('dentista | Montes Claros | MG | BR | pt-BR | whatsapp')[0].fontes, undefined);
   assert.throws(() => lerRotacaoTexto('dentista | BH | MG | BR | pt-BR | whatsapp | maps'), /aprovação do Gabriel/);
   assert.throws(() => lerRotacaoTexto('dentista | BH | MG | BR | pt-BR | whatsapp | anuncios'), /colando os links/);
+});
+
+test('prioridade sem site: Brasil busca Instagram por padrão; quem só tem WhatsApp entra antes dos sites', async () => {
+  assert.deepEqual(fontesDaLinha({ pais: 'BR' }), ['instagram', 'duckduckgo']);
+  assert.deepEqual(fontesDaLinha({ pais: 'US' }), ['duckduckgo', 'expertise']);
+  assert.deepEqual(fontesDaLinha({ pais: 'BR', fontes: ['duckduckgo'] }), ['duckduckgo']);
+  const ws = criarWsTeste();
+  // Busca colada com dois sites e um wa.me (como o perfil de diretório sem site próprio).
+  const falso = async () => ({ ok: true, text: async () => '' });
+  const medidas = [];
+  const busca = await executarBusca(ws, { nicho: 'dentista', cidade: 'Montes Claros', regiao: 'MG', pais: 'BR', idioma: 'pt-BR', canal: 'whatsapp', fontes: [], urls: `https://clinica-a.test/\nhttps://clinica-b.test/\nhttps://wa.me/${NUM}`, maximo: 1 }, { buscar: falso, pausa: 0, navegador: navegadorProibido, analisar: async (url) => { medidas.push(url); return analiseFalsa(url, []); } });
+  assert.deepEqual(medidas, [`https://wa.me/${NUM}`], 'a vaga única foi para quem não tem site');
+  assert.ok(busca.descartados.filter((d) => d.motivo === 'acima do máximo desta busca').length >= 2);
 });

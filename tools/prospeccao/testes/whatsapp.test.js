@@ -161,7 +161,7 @@ test('rodada com item de WhatsApp: busca só fontes públicas brasileiras e nunc
   const r = await executarRodada(ws, { buscaFn: async (w, p) => { pedidos.push(p); return w.buscas.inserir({ ...p, encontrados: 0, leadIds: [], descartados: [], erros: [] }); }, reanalisarFn: async () => ({ mudou: false }) });
   assert.equal(r.estado, 'ok');
   assert.equal(pedidos[0].canal, 'whatsapp');
-  assert.deepEqual(pedidos[0].fontes, ['duckduckgo']);
+  assert.deepEqual(pedidos[0].fontes, ['instagram', 'duckduckgo']); // Brasil: quem não tem site primeiro (04/12/2026)
   assert.equal(ws.fila.todos().length, 0);
 });
 

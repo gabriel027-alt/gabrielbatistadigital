@@ -83,6 +83,15 @@
     atualizar();
   });
 
+  // Buscar: ao trocar o país, Brasil marca o Instagram (quem não tem site primeiro) e EUA marca a Expertise.
+  const pais = document.getElementById('pais');
+  if (pais) {
+    pais.addEventListener('change', () => {
+      document.querySelectorAll('[data-padrao-br]').forEach((c) => { c.checked = pais.value === 'BR'; });
+      document.querySelectorAll('[data-padrao-us]').forEach((c) => { c.checked = pais.value === 'US'; });
+    });
+  }
+
   // Progresso da busca/análise.
   const painel = document.querySelector('[data-job]');
   if (painel) {

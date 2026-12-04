@@ -170,9 +170,10 @@ function lerFontes(lista, erro = (m) => new Error(m)) {
   return saida;
 }
 
-/** Fontes de uma linha: as da linha, ou o padrão (EUA: busca + Expertise; resto: busca). */
+/** Fontes de uma linha: as da linha, ou o padrão (EUA: busca + Expertise; Brasil: Instagram primeiro, depois busca; resto: busca). */
 export function fontesDaLinha(item) {
-  return item.fontes?.length ? item.fontes : item.pais === 'US' ? ['duckduckgo', 'expertise'] : ['duckduckgo'];
+  if (item.fontes?.length) return item.fontes;
+  return item.pais === 'US' ? ['duckduckgo', 'expertise'] : item.pais === 'BR' ? ['instagram', 'duckduckgo'] : ['duckduckgo'];
 }
 
 /** Texto da rotação (uma linha por item: nicho | cidade | estado | país | idioma | canal). */

@@ -281,9 +281,26 @@ export async function executarBusca(ws, pedido, { progresso = () => {}, buscar =
 
   progresso({ etapa: 'fontes', texto: 'Consultando fontes públicas' });
   const fontesInfo = { consultas: [], diretorios: [] };
+  // Instagram primeiro: é onde está quem não tem site (prioridade do Gabriel, 04/12/2026).
+  if (fontes.includes('instagram')) {
+    for (let tentativa = 1; tentativa <= 2; tentativa += 1) {
+      if (tentativa > 1) await esperar(pausa * 5);
+      try {
+        const perfis = await buscarPerfisInstagram(pedido, buscar, ws.relogio);
+        candidatos.push(...perfis);
+        fontesInfo.instagram = { perfis: perfis.length, tentativa };
+        break;
+      } catch (e) {
+        if (e.bloqueio && tentativa === 1) continue;
+        fontesInfo.instagram = { perfis: 0, erro: e.message, bloqueio: Boolean(e.bloqueio) };
+        erros.push(`Instagram (busca): ${e.message}`);
+        break;
+      }
+    }
+  }
   if (fontes.includes('duckduckgo')) {
     for (const [i, consulta] of consultasDe(pedido).entries()) {
-      if (i) await esperar(pausa);
+      if (i || fontesInfo.instagram) await esperar(pausa);
       // Bloqueio temporário (página sem resultados): espera e tenta de novo uma vez.
       for (let tentativa = 1; tentativa <= 2; tentativa += 1) {
         try {
@@ -324,24 +341,6 @@ export async function executarBusca(ws, pedido, { progresso = () => {}, buscar =
     else if (!achou) erros.push(`Expertise.com: nenhuma lista encontrada para ${pedido.cidade}. Tentado: ${falhas.join('; ')}. Cole o link da lista, se existir.`);
   }
   candidatos.push(...lerUrlsColadas(pedido.urls));
-
-  // Instagram: perfis vindos do resultado do buscador (o instagram.com nunca é aberto).
-  if (fontes.includes('instagram')) {
-    for (let tentativa = 1; tentativa <= 2; tentativa += 1) {
-      if (fontesInfo.consultas.length || tentativa > 1) await esperar(tentativa > 1 ? pausa * 5 : pausa);
-      try {
-        const perfis = await buscarPerfisInstagram(pedido, buscar, ws.relogio);
-        candidatos.push(...perfis);
-        fontesInfo.instagram = { perfis: perfis.length, tentativa };
-        break;
-      } catch (e) {
-        if (e.bloqueio && tentativa === 1) continue;
-        fontesInfo.instagram = { perfis: 0, erro: e.message, bloqueio: Boolean(e.bloqueio) };
-        erros.push(`Instagram (busca): ${e.message}`);
-        break;
-      }
-    }
-  }
   // Anúncios colados (Biblioteca do Meta / Central do Google): vêm primeiro, são o sinal mais forte.
   if (fontes.includes('anuncios') || (pedido.anuncios || '').trim()) {
     const { itens, erros: errosColagem } = lerColagemAnuncios(pedido.anuncios);
@@ -380,7 +379,8 @@ export async function executarBusca(ws, pedido, { progresso = () => {}, buscar =
   }
   // Anúncios colados entram todos (o Gabriel escolheu cada um); sites e perfis do Instagram: o máximo vale para cada fonte.
   const maximo = pedido.maximo || 12;
-  const doBuscador = fila.filter((c) => !c.anuncio && !c.instagram);
+  // Do buscador, quem não tem site próprio (perfil de diretório só com WhatsApp, link na bio) entra antes dos sites.
+  const doBuscador = fila.filter((c) => !c.anuncio && !c.instagram).sort((a, b) => Number(Boolean(plataformaSemSite(b.url || ''))) - Number(Boolean(plataformaSemSite(a.url || ''))));
   const doInstagram = fila.filter((c) => c.instagram);
   const lote = [...fila.filter((c) => c.anuncio), ...doBuscador.slice(0, maximo), ...doInstagram.slice(0, maximo)];
   for (const c of [...doBuscador.slice(maximo), ...doInstagram.slice(maximo)]) descartados.push({ titulo: c.titulo, dominio: c.dominio, fonte: c.fonte, motivo: 'acima do máximo desta busca' });

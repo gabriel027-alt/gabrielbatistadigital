@@ -128,3 +128,8 @@ Pedido do Gabriel em 03/12, depois da amostra ao vivo em BH (22 encontrados, 8 a
 - **Google Maps.** Não iniciado: só pela API Places oficial, com chave e faturamento, depois da aprovação do Gabriel.
 - **Sem duplicar.** Site, anúncio e perfil do mesmo negócio (mesmo domínio, mesmo WhatsApp, mesmo perfil) viram um lead só. O Funil mostra a fonte de cada cartão.
 - **Rotação.** Fontes por linha (sétima coluna: `busca+instagram`); Maps e anúncios são recusados na rotação com o motivo. O resumo da rodada lista os perfis para conferir e o link da Biblioteca da linha.
+- **Prioridade "sem site" no Brasil (decisão do Gabriel, 04/12/2026).** O buscador de sites só traz quem já tem site; quem não tem está no Instagram e nos anúncios. Então, no Brasil:
+  - linha da rotação sem fontes próprias = `instagram+busca` (EUA continuam busca + Expertise);
+  - o Instagram roda antes dos sites; na tela Buscar ele vem marcado quando o país é Brasil, e a Expertise só nos EUA;
+  - entre os resultados do buscador, quem não tem site próprio (perfil de diretório só com WhatsApp, link na bio) ocupa as vagas antes dos sites;
+  - o buscador de sites continua, em segundo plano: só qualifica site com problema grave.
