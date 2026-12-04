@@ -1,3 +1,20 @@
+## Ferramenta de prospecção: fontes novas e próximos passos — 03/12/2026, noite (Claude)
+
+- **Commits da ferramenta na `revisao-site`:**
+  - `17cd190`: a busca no Brasil volta a achar clínicas (região pt-BR, nova tentativa em bloqueio, perfis de diretório); toda busca com zero resultado explica o porquê; o resumo da rodada mostra o estado real da aprovação.
+  - `00569be`: fontes novas e 179 testes.
+- **Regra das fontes da Meta:** os termos da Meta proíbem coleta automática. A ferramenta nunca abre sozinha páginas da Meta (Biblioteca de Anúncios, Instagram, Facebook).
+  - **Anúncios:** na tela Buscar ficam os links prontos da Biblioteca para cada linha da rotação. O Gabriel cola `link do anúncio | destino | página | ativo desde`; a ferramenta mede o destino, e anúncio com destino fraco vira o lead mais quente.
+  - **Instagram:** os perfis vêm do buscador e entram na coluna "Conferir à mão" do Funil. O Gabriel abre cada perfil e anota bio, link da bio, data do último post e seguidores.
+  - **Maps:** parado até aprovação, porque a API Places é paga.
+  - Duplicatas entre site, anúncio e Instagram são unidas.
+- **Amostra ao vivo (estética, BH):** 8 sites analisados, 0 qualificados (5 só com problemas de aparência, 2 bons, 1 sem WhatsApp). 10 perfis do Instagram aguardam a conferência do Gabriel. Nenhum anúncio colado ainda.
+- **Próximos passos do Gabriel:**
+  1. 04/12: conferir os 10 perfis e colar anúncios a partir dos links da tela Buscar.
+  2. 06–08/12, depois do aquecimento do chip: liberar o Brasil para WhatsApp nas Configurações e enviar as primeiras mensagens à mão.
+  3. Antes de religar Ads: publicar o aviso inline da /clinicas (Codex, `617d73f`), migrar o 7717 para o WhatsApp Business e revisar o anúncio junto com a /clinicas.
+- O ajuste do aviso de cookies **não está em produção**. Ainda nada foi enviado por WhatsApp.
+
 ## Revisão de consentimento — 03/12/2026
 
 Leia [a revisão e os limites dos testes](docs/campanhas/clinicas/REVISAO-CONSENTIMENTO-2026-12-03.md). Ads consolidado: **13 cliques, 72 impressões, R$83,64 gastos, saldoR$16,36 dosR$100depositados; zero conversas confirmadas**. GA4 identifica apenas2sessões google/cpc em /clinicas; fluxo correto G-WRGB672YF4, sem alerta de diagnóstico. Tags carregam só após aceitar; aviso anterior esperava scroll/25s. Ajuste /clinicas: aviso inline ao entrar, sem cobrirCTA, mesma exigência de aceite. Build/lint/dois testes390/1440 passaram comIDsfictícios e redeGoogleinterceptada; isso não valida atribuição real nem explica quantitativamente toda discrepância. Capturas em docs/preview/consentimento-clinicas/. Versionamento autorizado na revisao-site, sem main/deploy. Não publicar build local de teste: produção deve reconstruir com variáveis reais.
