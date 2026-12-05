@@ -23,7 +23,8 @@ export function comTrava(pasta, fn, { esperaMs = 15000 } = {}) {
       fs.writeFileSync(arquivo, `${process.pid} ${new Date().toISOString()}`, { flag: 'wx' });
       break;
     } catch (erro) {
-      if (erro.code !== 'EEXIST') throw erro;
+      // No Windows, criar a trava enquanto outro processo a apaga dá EPERM/EBUSY/EACCES: é só esperar a vez.
+      if (!['EEXIST', 'EPERM', 'EBUSY', 'EACCES'].includes(erro.code)) throw erro;
       try {
         if (Date.now() - fs.statSync(arquivo).mtimeMs > 30000) { fs.unlinkSync(arquivo); continue; }
       } catch { continue; }
@@ -62,7 +63,13 @@ export function gravarJSON(arquivo, dados) {
   fs.mkdirSync(path.dirname(arquivo), { recursive: true });
   const tmp = `${arquivo}.${process.pid}.tmp`;
   fs.writeFileSync(tmp, JSON.stringify(dados, null, 2));
-  fs.renameSync(tmp, arquivo);
+  // No Windows, renomear sobre um arquivo que outro processo está lendo dá EPERM por instantes: tenta de novo.
+  for (let tentativa = 0; ; tentativa += 1) {
+    try { fs.renameSync(tmp, arquivo); return; } catch (erro) {
+      if (!['EPERM', 'EBUSY', 'EACCES'].includes(erro.code) || tentativa >= 50) throw erro;
+      Atomics.wait(pausa, 0, 0, 20);
+    }
+  }
 }
 
 /**

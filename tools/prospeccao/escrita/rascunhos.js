@@ -76,6 +76,10 @@ export function anotarElogio(ws, leadId, texto, { opcoes = [], print = '' } = {}
     ws.rascunhos.atualizar(r.id, { estado: 'descartado' });
     return criarRascunhoModelo(ws, leadId, ator);
   }
+  // Lead pronto e ainda sem mensagem: o elogio era o que faltava; o modelo já escreve (sem tokens).
+  if ((!r || r.estado === 'descartado') && lead.estado === 'analisado') {
+    try { return criarRascunhoModelo(ws, leadId, ator); } catch { return null; }
+  }
   return null;
 }
 

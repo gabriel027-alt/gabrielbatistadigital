@@ -162,6 +162,33 @@ export function paginaLead(ctx, leadId, { editar = false, instrucao = null, erro
   const alvos = new Set([lead.id, ...ws.rascunhos.filtrar((r) => r.leadId === lead.id).map((r) => r.id), ...ws.fila.filtrar((f) => f.leadId === lead.id).map((f) => f.id)]);
   const historico = ws.registro.ler().filter((l) => alvos.has(l.alvo) || l.detalhe?.leadId === lead.id).reverse();
 
+  // Onde o lead está e o que vem agora: uma trilha de etapas e uma frase com o próximo passo.
+  const temElogio = provas.some((p) => p.codigo === 'elogio');
+  const aprovado = Boolean(filaItem) || ['aprovado', 'enviado', 'respondeu', 'yes', 'recusou'].includes(lead.estado);
+  const enviado = ['enviado', 'respondeu', 'yes', 'recusou'].includes(lead.estado);
+  const etapas = [
+    ...(lead.instagram ? [['Perfil conferido', Boolean(lead.instagram.conferidoEm) || lead.estado !== 'conferir']] : []),
+    ...(lead.canal === 'whatsapp' ? [['Elogio', temElogio]] : []),
+    ['Mensagem escrita', Boolean(rascunhoAtivo) || enviado],
+    ['Aprovado', aprovado],
+    ['Enviado', enviado],
+  ];
+  const proximo = (() => {
+    if (lead.estado === 'descartado') return null;
+    if (lead.estado === 'conferir') return html`Abra o perfil, anote a bio e o link na <a href="#instagram">seção Instagram</a> e salve. A ferramenta mede e dá a nota.`;
+    if (lead.estado === 'analisando') return 'A ferramenta ainda está analisando. Atualize em um minuto.';
+    if (enviado) return lead.estado === 'enviado' ? html`Enviado. Quando a pessoa responder, registre na <a href="#t-res">seção Resposta</a> e mande as mensagens 3 e 4.` : 'Conversa registrada.';
+    if (filaItem?.estado === 'agendado') return html`Aprovado. Envie pela <a href="/fila-do-dia">Fila do dia</a>, em Enviar (ou na <a href="#enviar">seção abaixo</a>), a partir de ${formatarHora(Date.parse(filaItem.agendadoPara), filaItem.fusoDestino)}.`;
+    if (!rascunhoAtivo) return lead.canal === 'whatsapp' && !temElogio
+      ? html`Marque o elogio e clique em <a href="#t-escrever">Salvar elogio</a>. A ferramenta já escreve as mensagens.`
+      : html`Clique em <a href="#t-escrever">Escrever com o modelo</a>.`;
+    if (rascunhoAtivo.estado === 'pronto' && lista) return lista.liberado
+      ? 'Tudo conferido. Leia as mensagens e clique em Aprovar, na barra do fim da tela. Aprovar não envia: o lead passa para a Fila do dia, em Enviar.'
+      : `Antes de aprovar, falta: ${lista.itens.filter((i) => !i.ok).map((i) => i.rotulo).join(', ')}. Veja a lista de verificação abaixo.`;
+    return null;
+  })();
+  const trilha = lead.estado === 'descartado' ? '' : html`<div class="cartao proximo-passo" role="status"><ol class="trilha">${etapas.map(([r, ok]) => html`<li class="${ok ? 'feito' : ''}"><span aria-hidden="true">${ok ? '✓' : '○'}</span> ${r}<span class="sr">${ok ? ' (feito)' : ' (falta)'}</span></li>`)}</ol>${proximo ? html`<p><strong>Próximo passo:</strong> ${proximo}</p>` : ''}</div>`;
+
   const secaoRascunho = (() => {
     if (lead.estado === 'descartado') return html`<div class="cartao"><h2>Rascunho</h2><p>${selo('bloqueado', 'Descartado')} ${lead.descarte?.motivo}</p></div>`;
     if (!rascunhoAtivo) {
@@ -248,6 +275,7 @@ export function paginaLead(ctx, leadId, { editar = false, instrucao = null, erro
 <div class="cabeca"><div><p class="suave"><a href="/buscar">Buscar</a> / lead</p><h1>${lead.empresa}</h1>
 <p>${seloLead(lead)} <span class="num">Nota ${lead.nota ?? '–'}</span> · ${lead.cidade}${lead.regiao ? `, ${lead.regiao}` : ''} · ${lead.pais} · ${lead.idioma} · <a href="${lead.site}" target="_blank" rel="noopener noreferrer">${lead.dominio}</a></p>
 <p class="suave">Canal: ${lead.canal === 'whatsapp' ? 'WhatsApp' : 'e-mail'} · contato público: ${lead.canal === 'whatsapp' ? (lead.whatsapp ? `WhatsApp ${formatarBR(lead.whatsapp.numero)} (${lead.whatsapp.origem === 'link' ? 'link' : 'texto'} no ${lead.whatsapp.onde})` : 'nenhum WhatsApp') : ((lead.emails || []).join(', ') || 'nenhum')} · fonte: ${lead.fonte}</p></div><div>${formDescartar(lead, ctx)}</div></div>
+${trilha}
 <form method="post" action="/lead/${lead.id}/nome" class="cartao linha-form">${campoCsrf(ctx.sessao)}
   <div class="campo"><label for="nome-empresa">Nome da empresa</label><input id="nome-empresa" name="empresa" type="text" value="${lead.empresa}">
   <p class="ajuda">Fonte: ${lead.empresaFonte || 'não registrada'}${lead.empresaConferida ? ' · conferido por você' : ` · confiança ${lead.empresaConfianca || '—'}. Confira no logo ou no rodapé do site.`}</p></div>

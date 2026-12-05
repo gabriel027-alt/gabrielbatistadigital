@@ -20,7 +20,8 @@ export function formElogio(ws, lead, ctx, { voltar = null } = {}) {
       <p class="ajuda">Marque até 3. A ferramenta monta a frase ("Vi seu Instagram e gostei de…"), sem IA.</p>` : ''}
     <div class="campo"><label for="elogio-${id}">Ou escreva a sua frase (opcional; vale no lugar das opções)</label>
       <input id="elogio-${id}" name="elogio" type="text" maxlength="220" value="${atual && !(atual.valor?.opcoes || []).length ? atual.valor.texto : ''}" placeholder="Vi seu trabalho de harmonização, resultado bem natural, gostei muito."></div>
-    <div class="campo"><span class="suave">Print (prova do elogio, opcional)</span>
+    <div class="campo"><span class="suave">Print (opcional): só guarda a prova do que você viu</span>
+      <p class="ajuda">A ferramenta não lê o print. Quem decide o elogio é você, nas opções acima; o print fica guardado no lead para você (ou outra pessoa) conferir depois que o elogio é verdadeiro.</p>
       <div class="colar-print" tabindex="0" data-colar-print role="group" aria-label="Área para colar o print">
         <p>Clique aqui e cole o print (Ctrl+V), ou <label class="botao pequeno">escolha o arquivo<input type="file" accept="image/*" data-arquivo-print class="sr"></label></p>
         <img data-previa-print alt="Prévia do print colado" hidden>
@@ -28,6 +29,7 @@ export function formElogio(ws, lead, ctx, { voltar = null } = {}) {
       <input type="hidden" name="print" data-campo-print></div>
     ${atual ? html`<p class="suave">Atual: "${atual.valor.texto}"${atual.captura ? ' (com print)' : ''}</p>` : ''}
     <button class="botao pequeno primario" type="submit">Salvar elogio</button>
+    <p class="ajuda">Salvar já escreve (ou reescreve) as mensagens com este elogio, sem IA.</p>
     </fieldset>
   </form>`;
 }

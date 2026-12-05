@@ -135,6 +135,26 @@ test('Fila do dia: enviar, aprovar com elogio e escrever numa tela só; as açõ
   assert.match(await (await cli.pedir(`/lead/${cru.lead.id}`)).text(), /name="motivo"/);
 });
 
+test('lead sem mensagem: salvar o elogio já escreve; o topo mostra a trilha e o próximo passo', async (t) => {
+  const ws = criarWsTeste();
+  prepararCanal(ws);
+  const { lead, rascunhoId } = leadWhatsapp(ws, { numero: celular('38', '9103', '4567'), dominio: 'd.test', elogio: false });
+  ws.rascunhos.atualizar(rascunhoId, { estado: 'descartado' });
+  ws.leads.atualizar(lead.id, { estado: 'analisado' });
+  const app = criarServidor({ ws, porta: 0 });
+  const { url } = await app.iniciar();
+  t.after(() => app.parar());
+  const cli = await entrar(url);
+  let pagina = await (await cli.pedir(`/lead/${lead.id}`)).text();
+  assert.match(pagina, /Próximo passo:<\/strong> Marque o elogio/);
+  await cli.pedir(`/lead/${lead.id}/elogio`, { metodo: 'POST', corpo: { _csrf: cli.csrf, opcoes: 'natural' } });
+  const novo = ws.rascunhos.obter(ws.leads.obter(lead.id).rascunhoId);
+  assert.equal(novo.estado, 'pronto');
+  pagina = await (await cli.pedir(`/lead/${lead.id}`)).text();
+  assert.match(pagina, /class="feito"><span aria-hidden="true">✓<\/span> Elogio/);
+  assert.match(pagina, /Próximo passo:<\/strong> (Tudo conferido|Antes de aprovar)/);
+});
+
 test('elogio sem IA: opções marcadas viram a frase; o print colado fica como prova; arquivo que não é PNG é recusado', () => {
   const ws = criarWsTeste();
   prepararCanal(ws);
