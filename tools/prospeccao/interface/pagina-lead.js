@@ -9,6 +9,7 @@ import { MARCADORES, montarCorpo, TIPOS_FRASE } from '../qualidade/texto.js';
 import { apiLigada } from '../escrita/escritor-api.js';
 import { APOS_RESPOSTA } from '../escrita/escritor-modelo.js';
 import { formElogio } from './form-elogio.js';
+import { formDescartar } from './form-descartar.js';
 import { linkWaMe, formatarBR, validarNumeroProspeccao } from '../regras/whatsapp.js';
 import { anuncioFraco, DESTINOS_ANUNCIO, PLATAFORMAS_ANUNCIO, ROTULO_NIVEL } from '../busca/pontuacao.js';
 import fs from 'node:fs';
@@ -245,7 +246,7 @@ export function paginaLead(ctx, leadId, { editar = false, instrucao = null, erro
   const corpo = html`
 <div class="cabeca"><div><p class="suave"><a href="/buscar">Buscar</a> / lead</p><h1>${lead.empresa}</h1>
 <p>${seloLead(lead)} <span class="num">Nota ${lead.nota ?? '–'}</span> · ${lead.cidade}${lead.regiao ? `, ${lead.regiao}` : ''} · ${lead.pais} · ${lead.idioma} · <a href="${lead.site}" target="_blank" rel="noopener noreferrer">${lead.dominio}</a></p>
-<p class="suave">Canal: ${lead.canal === 'whatsapp' ? 'WhatsApp' : 'e-mail'} · contato público: ${lead.canal === 'whatsapp' ? (lead.whatsapp ? `WhatsApp ${formatarBR(lead.whatsapp.numero)} (${lead.whatsapp.origem === 'link' ? 'link' : 'texto'} no ${lead.whatsapp.onde})` : 'nenhum WhatsApp') : ((lead.emails || []).join(', ') || 'nenhum')} · fonte: ${lead.fonte}</p></div></div>
+<p class="suave">Canal: ${lead.canal === 'whatsapp' ? 'WhatsApp' : 'e-mail'} · contato público: ${lead.canal === 'whatsapp' ? (lead.whatsapp ? `WhatsApp ${formatarBR(lead.whatsapp.numero)} (${lead.whatsapp.origem === 'link' ? 'link' : 'texto'} no ${lead.whatsapp.onde})` : 'nenhum WhatsApp') : ((lead.emails || []).join(', ') || 'nenhum')} · fonte: ${lead.fonte}</p></div><div>${formDescartar(lead, ctx)}</div></div>
 <form method="post" action="/lead/${lead.id}/nome" class="cartao linha-form">${campoCsrf(ctx.sessao)}
   <div class="campo"><label for="nome-empresa">Nome da empresa</label><input id="nome-empresa" name="empresa" type="text" value="${lead.empresa}">
   <p class="ajuda">Fonte: ${lead.empresaFonte || 'não registrada'}${lead.empresaConferida ? ' · conferido por você' : ` · confiança ${lead.empresaConfianca || '—'}. Confira no logo ou no rodapé do site.`}</p></div>

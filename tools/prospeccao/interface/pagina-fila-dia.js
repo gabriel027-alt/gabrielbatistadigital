@@ -7,6 +7,7 @@ import { linkWaMe, formatarBR } from '../regras/whatsapp.js';
 import { montarCorpo } from '../qualidade/texto.js';
 import { APOS_RESPOSTA } from '../escrita/escritor-modelo.js';
 import { formElogio } from './form-elogio.js';
+import { formDescartar } from './form-descartar.js';
 
 /**
  * Fila do dia: tudo o que a rodada deixou pronto, numa tela só, na ordem do que rende mais.
@@ -60,6 +61,7 @@ function cartaoAprovar(ws, ctx, r, agora) {
     ${lista.liberado
       ? html`<form method="post" action="/rascunho/${r.id}/aprovar" class="inline">${campoCsrf(ctx.sessao)}${campoVoltar}<button class="botao primario" type="submit">${lista.ensaio ? 'Aprovar (ensaio)' : 'Aprovar'}</button></form>`
       : html`<p>${selo('atencao', 'Falta')} ${faltam.map((i) => i.rotulo).join(', ')} · <a href="/lead/${lead.id}">resolver no lead</a></p>`}
+    <p>${formDescartar(lead, ctx, { voltar: VOLTAR, compacto: true })}</p>
   </article>`;
 }
 
@@ -93,12 +95,12 @@ ${prontos.length ? html`<section class="secao" aria-labelledby="t-fd-apr"><h2 id
 ${semRascunho.length ? html`<section class="secao" aria-labelledby="t-fd-esc"><h2 id="t-fd-esc">3. Escrever (${semRascunho.length})</h2>
   <p class="suave">Leads bons que ainda não têm mensagem. O modelo escreve na hora, sem gastar tokens.</p>
   <ul class="fila">${semRascunho.map((l) => html`<li><div><a href="/lead/${l.id}"><strong>${l.empresa}</strong></a> <span class="suave">nota ${l.nota ?? '–'} · ${(l.motivos || [])[0]?.motivo || ''}</span></div>
-    <div><form method="post" action="/lead/${l.id}/rascunho" class="inline">${campoCsrf(ctx.sessao)}${campoVoltar}<button class="botao pequeno" type="submit">Escrever com o modelo</button></form></div></li>`)}</ul></section>` : ''}
+    <div><form method="post" action="/lead/${l.id}/rascunho" class="inline">${campoCsrf(ctx.sessao)}${campoVoltar}<button class="botao pequeno" type="submit">Escrever com o modelo</button></form> ${formDescartar(l, ctx, { voltar: VOLTAR, compacto: true })}</div></li>`)}</ul></section>` : ''}
 
 ${conferir.length ? html`<section class="secao" aria-labelledby="t-fd-conf"><h2 id="t-fd-conf">4. Conferir perfis do Instagram (${conferir.length})</h2>
   <p class="suave">A ferramenta não abre o Instagram (termos do Meta). Abra o perfil, anote no lead bio e link; quem não tem site vira lead forte.</p>
   <ul class="fila">${conferir.slice(0, 15).map((l) => html`<li><div><strong>@${l.instagram?.usuario}</strong> <span class="suave">${l.instagram?.seguidores != null ? `${l.instagram.seguidores} seguidores · ` : ''}${l.cidade}</span></div>
-    <div><a class="botao pequeno" href="https://www.instagram.com/${l.instagram?.usuario}/" target="_blank" rel="noopener noreferrer">Abrir perfil</a> <a class="botao pequeno" href="/lead/${l.id}#instagram">Anotar</a></div></li>`)}</ul>
+    <div><a class="botao pequeno" href="https://www.instagram.com/${l.instagram?.usuario}/" target="_blank" rel="noopener noreferrer">Abrir perfil</a> <a class="botao pequeno" href="/lead/${l.id}#instagram">Anotar</a> ${formDescartar(l, ctx, { voltar: VOLTAR, compacto: true })}</div></li>`)}</ul>
   ${conferir.length > 15 ? html`<p class="suave">E mais ${conferir.length - 15} no <a href="/funil">Funil</a>.</p>` : ''}</section>` : ''}
 <p class="suave">Atualizado em ${dataHora(new Date(agora).toISOString(), config.fuso)}.</p>
 `;

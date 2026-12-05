@@ -286,7 +286,7 @@ export function criarServidor({ ws, porta = 4317, buscaFn = executarBusca, sessa
         if (acao === 'api') await criarRascunhoApi(ws, id);
         if (acao === 'pedir-claude') { sessao.ultimaInstrucao = pedirAoClaudeCode(ws, id).instrucao; return voltar(`/lead/${id}?instrucao=1`); }
         if (acao === 'importar-claude') importarDoClaudeCode(ws, id);
-        if (acao === 'descartar') { descartarLead(ws, id, corpo.get('motivo')); return voltar('/'); }
+        if (acao === 'descartar') { descartarLead(ws, id, corpo.get('motivo')); return voltar(retorno || '/fila-do-dia'); }
         if (acao === 'resultado') registrarResultado(ws, id, corpo.get('tipo'), corpo.get('nota') || '');
         if (acao === 'anuncios') {
           const lead = ws.leads.obter(id);

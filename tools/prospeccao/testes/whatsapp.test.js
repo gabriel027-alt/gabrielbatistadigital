@@ -121,6 +121,18 @@ test('Fila do dia: enviar, aprovar com elogio e escrever numa tela só; as açõ
   pagina = await (await cli.pedir('/fila-do-dia')).text();
   assert.match(pagina, />Aprovar</);
   assert.equal(ws.fila.filtrar((f) => f.leadId === semElogio.lead.id).length, 0, 'abrir a fila não aprova nem envia nada');
+  // Descartar de cara, com motivo, sem sair da fila.
+  assert.match(pagina, /action="\/lead\/[a-z0-9_]+\/descartar"/);
+  const d = await cli.pedir(`/lead/${semElogio.lead.id}/descartar`, { metodo: 'POST', corpo: { _csrf: cli.csrf, motivo: 'grande demais (influenciador, rede ou franquia)', voltar: '/fila-do-dia' } });
+  assert.equal(d.headers.get('location'), '/fila-do-dia');
+  assert.equal(ws.leads.obter(semElogio.lead.id).estado, 'descartado');
+  assert.equal(ws.leads.obter(semElogio.lead.id).descarte.motivo, 'grande demais (influenciador, rede ou franquia)');
+  pagina = await (await cli.pedir('/fila-do-dia')).text();
+  assert.doesNotMatch(pagina, /2\. Aprovar/);
+  // A página de um lead ainda sem rascunho também tem o descarte no topo.
+  const cru = leadWhatsapp(ws, { numero: celular('38', '9102', '4567'), dominio: 'c.test' });
+  ws.leads.atualizar(cru.lead.id, { estado: 'conferir' });
+  assert.match(await (await cli.pedir(`/lead/${cru.lead.id}`)).text(), /name="motivo"/);
 });
 
 test('elogio sem IA: opções marcadas viram a frase; o print colado fica como prova; arquivo que não é PNG é recusado', () => {
