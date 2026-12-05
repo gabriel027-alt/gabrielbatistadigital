@@ -184,6 +184,23 @@ test('conferência do Instagram sem site: prova conferida, WhatsApp da bio e "se
   assert.match(texto, /Peguei seu número no perfil do Instagram \(link do WhatsApp na bio\)\./);
 });
 
+test('link curto do WhatsApp Business na bio (…/message/…): pede o número em vez de descartar; com o número, o lead volta a valer', async () => {
+  const ws = criarWsTeste();
+  const falso = async () => ({ ok: true, text: async () => ddg([['https://www.instagram.com/dra.lua/', 'Dra Lua | Harmonização em BH (@dra.lua)', '9.900 seguidores - Harmonização facial em Belo Horizonte']]) });
+  const busca = await executarBusca(ws, { nicho: 'harmonização facial', cidade: 'Belo Horizonte', regiao: 'MG', pais: 'BR', idioma: 'pt-BR', canal: 'whatsapp', fontes: ['instagram'] }, { buscar: falso, pausa: 0 });
+  const id = busca.leadIds[0];
+  const nunca = { analisar: async () => { throw new Error('não deveria abrir'); } };
+  const dados = { linkBio: 'https://api.whatsapp.com/message/ABCDEF123?autoload=1&app_absent=0&utm_source=ig', bioTexto: 'Especialista em Harmonização Facial. Agende sua consulta', bioTemAgendar: 'sim' };
+  await assert.rejects(conferirInstagram(ws, id, dados, nunca), /link curto do WhatsApp Business/);
+  assert.equal(ws.leads.obter(id).estado, 'conferir', 'não descarta: espera o número');
+  await assert.rejects(conferirInstagram(ws, id, { ...dados, whatsappNumero: '3199' }, nunca), /inválido/);
+  ws.leads.atualizar(id, { estado: 'descartado', descarte: { motivo: 'sem WhatsApp público na página' } }); // como ficou antes da correção
+  await conferirInstagram(ws, id, { ...dados, whatsappNumero: NUM2 }, nunca);
+  const lead = ws.leads.obter(id);
+  assert.equal(lead.estado, 'analisado');
+  assert.equal(lead.whatsapp.numero, NUM2);
+});
+
 test('nota: anúncio com destino fraco vem antes de tudo; Instagram é só sinal', () => {
   const r = pontuar({ achados: [{ codigo: 'sem-site', rotulo: 'Sem site' }], sinais: { instagram: { seguidores: 20000, fonteNumeros: 'conferido à mão no perfil' } }, nicho: 'clínica de estética', anuncio: { plataforma: 'meta', destino: 'instagram' } });
   assert.equal(r.motivos[0].nivel, 'muito-alto');

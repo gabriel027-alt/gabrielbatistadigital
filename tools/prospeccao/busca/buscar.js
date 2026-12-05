@@ -134,6 +134,8 @@ export function criarLeadInstagram(ws, c, pedido) {
 }
 
 const TEL_NA_BIO = /(?:whats|wpp|zap)[^\d+]{0,20}((?:\+?55\s*)?\(?\d{2}\)?\s*9?\s?\d{4}[-.\s]?\d{4})/i;
+// api.whatsapp.com/message/XXXX ou wa.me/message/XXXX: link curto do WhatsApp Business, sem o número à vista.
+export const LINK_CURTO_WHATS = /(?:api\.whatsapp\.com|wa\.me)\/message\//i;
 
 /**
  * Conferência à mão do perfil do Instagram (o Gabriel abre o perfil no navegador dele e anota).
@@ -151,6 +153,12 @@ export async function conferirInstagram(ws, leadId, dados, { navegador = null, a
   const ultimaPublicacao = (dados.ultimaPublicacao || '').trim() || null;
   if (ultimaPublicacao && !/^\d{4}-\d{2}-\d{2}$/.test(ultimaPublicacao)) throw new Error('Data da última publicação inválida.');
   const seguidores = dados.seguidores === undefined || dados.seguidores === '' ? null : lerNumeroAbreviado(String(dados.seguidores));
+  // Número que o Gabriel viu ao tocar no link (o link curto do WhatsApp Business esconde o número).
+  const whatsappDigitado = (dados.whatsappNumero || '').replace(/\D/g, '') || null;
+  if (whatsappDigitado && !normalizarBR(whatsappDigitado).ok) throw new Error('Número do WhatsApp inválido: use DDD + número de celular, com o 9.');
+  if (linkBio && LINK_CURTO_WHATS.test(linkBio) && !whatsappDigitado && !TEL_NA_BIO.test(bioTexto)) {
+    throw new Error('O link da bio é um link curto do WhatsApp Business (…/message/…), que esconde o número. Toque nele no celular: o WhatsApp abre a conversa e mostra o número. Digite esse número no campo "WhatsApp do link" e salve de novo.');
+  }
   const agora = ws.relogio();
   const ig = {
     ...lead.instagram,
@@ -158,8 +166,10 @@ export async function conferirInstagram(ws, leadId, dados, { navegador = null, a
     fonteNumeros: seguidores != null ? 'conferido à mão no perfil' : lead.instagram.fonteNumeros,
     linkBio, ultimaPublicacao, parado: Boolean(ultimaPublicacao && agora - Date.parse(ultimaPublicacao) > 180 * 86400000),
     bioTexto: bioTexto.slice(0, 500), bioTemAgendar: dados.bioTemAgendar === 'sim' ? 'sim' : dados.bioTemAgendar === 'nao' ? 'nao' : null,
+    whatsappDigitado,
     conferidoEm: new Date(agora).toISOString(),
   };
+  const zapDigitado = whatsappDigitado ? { bruto: whatsappDigitado, onde: 'bio do Instagram', ondeTexto: 'link do WhatsApp na bio', fonteNumero: 'instagram', href: linkBio || lead.site } : null;
   for (const p of ws.provas.filtrar((x) => x.leadId === leadId && x.codigo === 'instagram-perfil' && !x.obsoleta)) ws.provas.atualizar(p.id, { obsoleta: true });
   ws.provas.inserir({
     leadId, codigo: 'instagram-perfil', tipo: 'conferencia', url: lead.site, data: ig.conferidoEm, conferida: true, valor: ig,
@@ -182,14 +192,14 @@ export async function conferirInstagram(ws, leadId, dados, { navegador = null, a
       return { unidoA: outro.id };
     }
     ws.leads.atualizar(leadId, { site: linkBio, dominio });
-    analise = await analisar(linkBio, op);
+    analise = await analisar(linkBio, { ...op, whatsapp: zapDigitado });
   } else if (linkBio && !plataformaMeta(linkBio)) {
-    analise = await analisar(linkBio, op); // Linktree e afins: página pública fora do Meta, mede normalmente.
+    analise = await analisar(linkBio, { ...op, whatsapp: zapDigitado }); // Linktree e afins: página pública fora do Meta, mede normalmente.
   } else {
-    const doLink = linkBio ? (/(\d{10,13})/.exec(linkBio) || [])[1] : null;
+    const doLink = linkBio && !LINK_CURTO_WHATS.test(linkBio) ? (/(\d{10,13})/.exec(linkBio) || [])[1] : null;
     const doTexto = !doLink ? (TEL_NA_BIO.exec(bioTexto) || [])[1] : null;
     const bruto = doLink || doTexto;
-    const whatsapp = bruto ? { bruto, onde: 'bio do Instagram', ondeTexto: doLink ? 'link do WhatsApp na bio' : 'número na bio', fonteNumero: 'instagram', href: linkBio || lead.site } : null;
+    const whatsapp = zapDigitado || (bruto ? { bruto, onde: 'bio do Instagram', ondeTexto: doLink ? 'link do WhatsApp na bio' : 'número na bio', fonteNumero: 'instagram', href: linkBio || lead.site } : null);
     analise = analiseSemVisita(lead.site, { relogio: ws.relogio, canal: op.canal, whatsapp });
   }
   return gravarAnalise(ws, leadId, analise, { titulo: lead.empresa });
