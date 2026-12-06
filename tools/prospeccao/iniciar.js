@@ -39,3 +39,12 @@ console.log(`Modo de ensaio: ${ws.config().regras.ensaio ? 'ligado' : 'desligado
 console.log('Para parar: Ctrl+C\n');
 
 abrir(url);
+
+// Pulso: enquanto a ferramenta estiver aberta, confere a cada 5 minutos se há aviso para mandar
+// (manhã, fim do dia, urgências). Cada aviso sai uma vez só, mesmo com a tarefa do Windows rodando junto.
+const { verificarAvisos } = await import('./pulso/avisos.js');
+const conferirAvisos = () => verificarAvisos(ws)
+  .then((r) => r.forEach((x) => console.log(`Aviso (${x.tipo}): ${x.titulo} · ok: ${x.ok.join(', ') || '—'}${x.erros.length ? ` · falhou: ${x.erros.map((e) => e.erro).join(' · ')}` : ''}`)))
+  .catch((e) => console.error(`Avisos: ${e.message}`));
+setTimeout(conferirAvisos, 20000).unref();
+setInterval(conferirAvisos, 5 * 60000).unref();

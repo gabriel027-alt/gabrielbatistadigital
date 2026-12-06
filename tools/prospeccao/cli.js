@@ -94,19 +94,39 @@ const comandos = {
     const i = args.indexOf('--maximo');
     const maximo = i >= 0 ? Number(args[i + 1]) : undefined;
     if (maximo !== undefined && !(Number.isInteger(maximo) && maximo >= 1 && maximo <= 25)) throw new Error('--maximo precisa ser um número de 1 a 25');
+    const { verificarAvisos } = await import('./pulso/avisos.js');
+    // Depois da rodada (deu certo ou não), o Pulso confere se há aviso novo: rodada que falhou é urgência.
+    const avisar = () => verificarAvisos(w).then((r) => r.forEach((x) => log(`Aviso (${x.tipo}): ${x.titulo}`))).catch((e) => log(`Avisos: ${e.message}`));
     try {
       const r = await executarRodada(w, { maximo, forcar: args.includes('--forcar'), log });
       if (r.estado === 'ok') log(textoResumo(r.resumo));
       log(`Fim: ${r.estado} (${r.chave}). Nada foi enviado nem agendado.`);
+      await avisar();
     } catch (e) {
       log(`FALHOU: ${e.stack || e.message}`);
+      await avisar();
       throw new Error(`Rodada falhou: ${e.message} (detalhes em ${arquivoLog})`);
     }
+  },
+  /** Pulso: manda o aviso que estiver na hora (manhã, fim do dia, urgências). --teste, --manha ou --fim forçam um. */
+  async avisos() {
+    const { verificarAvisos } = await import('./pulso/avisos.js');
+    const forcar = args.includes('--teste') ? 'teste' : args.includes('--manha') ? 'manha' : args.includes('--fim') ? 'fim' : undefined;
+    const r = await verificarAvisos(ws(), { forcar });
+    if (!r.length) console.log('Nenhum aviso na hora agora.');
+    for (const x of r) console.log(`${x.tipo}: ${x.titulo} · ok: ${x.ok.join(', ') || '—'}${x.erros.length ? ` · falhou: ${x.erros.map((e) => e.erro).join(' · ')}` : ''}`);
+  },
+  /** Mostra o Pulso no terminal (o mesmo texto do resumo da manhã). */
+  async pulso() {
+    const { montarPulso } = await import('./pulso/pulso.js');
+    const { textoManha } = await import('./pulso/texto.js');
+    const t = textoManha(montarPulso(ws()));
+    console.log(`${t.titulo}\n\n${t.corpo}`);
   },
 };
 
 if (!comandos[comando]) {
-  console.log('Comandos: rodada [--maximo N] [--forcar] · backup [destino] · restaurar <arquivo> <pasta> · verificar-segredos [--preparados] · instalar-hook · resumo · pedir <leadId> · importar <leadId> · registro');
+  console.log('Comandos: rodada [--maximo N] [--forcar] · backup [destino] · restaurar <arquivo> <pasta> · verificar-segredos [--preparados] · instalar-hook · resumo · pulso · avisos [--teste|--manha|--fim] · pedir <leadId> · importar <leadId> · registro');
   process.exitCode = comando ? 1 : 0;
 } else {
   try {

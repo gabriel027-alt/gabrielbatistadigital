@@ -15,6 +15,9 @@ import { executarBusca, reanalisarLead, conferirInstagram } from '../busca/busca
 import { lerPerfil } from '../busca/ler-perfil.js';
 import { PONTOS } from '../diagnostico/especialista.js';
 import { paginaDiagnostico } from './pagina-diagnostico.js';
+import { paginaPulso } from './pagina-pulso.js';
+import { verificarAvisos } from '../pulso/avisos.js';
+import { descobrirConversaTelegram } from '../pulso/canais.js';
 import { lerTextoDaImagem, imagemDeDataUrl } from '../nucleo/ocr-windows.js';
 import { lerRotacaoTexto, configRodada, migrarRotacao, aprovarProposta, alternarBloco } from '../rodada/rodada.js';
 import { validarNumeroProspeccao } from '../regras/whatsapp.js';
@@ -70,7 +73,7 @@ const CABECALHOS = {
  * Servidor local: escuta só em 127.0.0.1, exige PIN, confere Host/Origin e token CSRF em todo POST.
  * @param {{ws:any, porta?:number, buscaFn?:Function, sessaoHoras?:number}} opcoes
  */
-export function criarServidor({ ws, porta = 4317, buscaFn = executarBusca, sessaoHoras = 12, ocrFn = lerTextoDaImagem }) {
+export function criarServidor({ ws, porta = 4317, buscaFn = executarBusca, sessaoHoras = 12, ocrFn = lerTextoDaImagem, avisosFn = verificarAvisos, telegramFn = descobrirConversaTelegram }) {
   // Workspace antigo: limpeza residencial sai da rotação e a proposta nova fica aguardando aprovação.
   migrarRotacao(ws);
   const pin = new Pin(ws.pasta, ws.relogio);
@@ -174,6 +177,7 @@ export function criarServidor({ ws, porta = 4317, buscaFn = executarBusca, sessa
       if (rota === '/buscar') return enviar(res, 200, String(paginaBuscar(ctx, { job: url.searchParams.get('job'), buscaId: url.searchParams.get('busca') })));
       if (rota === '/numeros') return enviar(res, 200, String(paginaNumeros(ctx)));
       if (rota === '/fila-do-dia') return enviar(res, 200, String(paginaFilaDia(ctx)));
+      if (rota === '/pulso') return enviar(res, 200, String(paginaPulso(ctx, { aviso: url.searchParams.get('ok'), erro: url.searchParams.get('erro') })));
       if (rota === '/funil') {
         const q = url.searchParams;
         const filtros = { canal: q.get('canal') || '', nicho: q.get('nicho') || '', cidade: q.get('cidade') || '', idioma: q.get('idioma') || '', precisa: q.get('precisa') === '1' };
@@ -266,6 +270,45 @@ export function criarServidor({ ws, porta = 4317, buscaFn = executarBusca, sessa
       ws.salvarPrivado({ emailRemetente: (corpo.get('emailRemetente') || '').trim(), enderecoPostal: (corpo.get('enderecoPostal') || '').replace(/\s*\n\s*/g, ', ').trim(), ...(numeroProspeccao ? { numeroProspeccao } : {}) });
       ws.registro.anotar({ acao: 'assinatura-alterada', regra: 'configuracoes', ator: 'usuario' });
       return voltar('/configuracoes#assinatura');
+    }
+    if (rota.startsWith('/pulso/')) {
+      const pulso = (chave, texto) => voltar(`/pulso?${chave}=${encodeURIComponent(texto)}#como-avisar`);
+      try {
+        if (rota === '/pulso/config') {
+          const hora = (v, padrao) => (/^([01]\d|2[0-3]):[0-5]\d$/.test(v || '') ? v : padrao);
+          const num = (v, max) => Math.max(0, Math.min(max, Math.floor(Number(v) || 0)));
+          const canais = new Set(corpo.getAll('canais'));
+          ws.alterarConfig((c) => {
+            c.avisos = { manha: hora(corpo.get('manha'), '08:30'), fimDoDia: hora(corpo.get('fimDoDia'), '18:00'), diasUteis: corpo.get('diasUteis') === '1', urgencias: corpo.get('urgencias') === '1', canais: { windows: canais.has('windows'), email: canais.has('email'), telegram: canais.has('telegram') } };
+            c.metas = { enviosWhatsapp: num(corpo.get('enviosWhatsapp'), 20), perfisConferidos: num(corpo.get('perfisConferidos'), 50), aprovacaoZerada: corpo.get('aprovacaoZerada') === '1' };
+          });
+          // Segredos: vazio = mantém o que está guardado (cifrado com DPAPI, fora do Git).
+          const novo = { avisoEmail: (corpo.get('avisoEmail') || '').trim(), avisoEmailPara: (corpo.get('avisoEmailPara') || '').trim() };
+          if ((corpo.get('avisoSenhaApp') || '').trim()) novo.avisoSenhaApp = corpo.get('avisoSenhaApp').replace(/\s+/g, '');
+          const token = (corpo.get('telegramToken') || '').trim();
+          if (token) {
+            if (!/^\d{5,}:[\w-]{20,}$/.test(token)) throw new Error('O token do Telegram tem o formato 123456789:ABC… (copie inteiro do @BotFather).');
+            if (token !== ws.privado().telegramToken) { novo.telegramToken = token; novo.telegramChatId = ''; }
+          }
+          ws.salvarPrivado(novo);
+          ws.registro.anotar({ acao: 'avisos-configurados', regra: 'pulso', ator: 'usuario', detalhe: { canais: [...canais] } });
+          return pulso('ok', 'Salvo.');
+        }
+        if (rota === '/pulso/telegram') {
+          const r = await telegramFn(ws.privado().telegramToken);
+          ws.salvarPrivado({ telegramChatId: r.chatId });
+          ws.registro.anotar({ acao: 'telegram-conectado', regra: 'pulso', ator: 'usuario' });
+          return pulso('ok', `Telegram conectado${r.nome ? ` (${r.nome})` : ''}. Ligue o canal e use "Enviar um teste agora".`);
+        }
+        if (rota === '/pulso/enviar') {
+          const tipo = ['teste', 'manha', 'fim'].includes(corpo.get('tipo')) ? corpo.get('tipo') : 'teste';
+          const r = await avisosFn(ws, { forcar: tipo });
+          if (!r.length) return pulso('erro', 'Nenhum canal ligado: marque pelo menos um e salve.');
+          const { ok, erros } = r[0];
+          if (erros.length) return pulso('erro', `${ok.length ? `Chegou por: ${ok.join(', ')}. ` : ''}Falhou: ${erros.map((e) => e.erro).join(' · ')}`);
+          return pulso('ok', `Enviado por: ${ok.join(', ')}.`);
+        }
+      } catch (e) { return pulso('erro', e.message); }
     }
     if (rota === '/supressao') {
       new Supressao(ws.pasta, ws.relogio).adicionar(corpo.get('valor'), corpo.get('motivo') || 'manual');

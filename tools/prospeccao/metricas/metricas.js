@@ -24,14 +24,19 @@ export function calcularMetricas(ws, periodo = {}) {
   const ate = periodo.ate ?? Infinity;
   const leads = new Map(ws.leads.todos().map((l) => [l.id, l]));
   const rascunhos = new Map(ws.rascunhos.todos().map((r) => [r.id, r]));
-  const enviados = ws.fila.filtrar((f) => f.estado === 'enviado' && !f.ensaio)
-    .filter((f) => { const t = Date.parse(f.enviadoEm); return t >= desde && t < ate; })
-    .map((f) => {
+  const daFila = ws.fila.filtrar((f) => f.estado === 'enviado' && !f.ensaio);
+  const naFila = new Set(daFila.map((f) => f.leadId));
+  const dentro = (iso) => { const t = Date.parse(iso); return t >= desde && t < ate; };
+  const linha = (l, r, canal, enviadoEm) => ({ nicho: l.nicho, cidade: l.cidade, idioma: l.idioma, variante: r.variante, dominio: l.dominio, empresa: l.empresa, canal, enviadoEm, resultado: l.resultado?.tipo || null });
+  const enviados = [
+    ...daFila.filter((f) => dentro(f.enviadoEm)).map((f) => {
       const l = leads.get(f.leadId) || {};
-      const r = rascunhos.get(f.rascunhoId) || {};
-      return { nicho: l.nicho, cidade: l.cidade, idioma: l.idioma, variante: r.variante, dominio: l.dominio, empresa: l.empresa, canal: f.canal || l.canal || 'email', enviadoEm: f.enviadoEm, resultado: l.resultado?.tipo || null };
-    })
-    .sort((a, b) => Date.parse(a.enviadoEm) - Date.parse(b.enviadoEm));
+      return linha(l, rascunhos.get(f.rascunhoId) || {}, f.canal || l.canal || 'email', f.enviadoEm);
+    }),
+    // Envios anteriores à fila (importados à mão): contam também, senão os Números mostram menos do que houve.
+    ...[...leads.values()].filter((l) => l.enviadoEm && !naFila.has(l.id) && dentro(l.enviadoEm))
+      .map((l) => linha(l, rascunhos.get(l.rascunhoId) || {}, l.canal || 'email', l.enviadoEm)),
+  ].sort((a, b) => Date.parse(a.enviadoEm) - Date.parse(b.enviadoEm));
   const total = grupo(enviados.map((e) => ({ ...e, todos: 'total' })), 'todos')[0] || { envios: 0, respostas: 0, yes: 0, no: 0, devolvidos: 0, taxaResposta: 0, taxaYes: 0 };
   const rs = [...rascunhos.values()].filter((r) => { const t = Date.parse(r.criadoEm); return t >= desde && t < ate; });
   const edicoesMedias = rs.length ? rs.reduce((s, r) => s + (r.edicoes || 0), 0) / rs.length : 0;

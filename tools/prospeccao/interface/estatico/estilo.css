@@ -291,3 +291,10 @@ main.largo { max-width: 1640px; }
 .trilha { display: flex; flex-wrap: wrap; gap: 6px 18px; list-style: none; margin: 0; padding: 0; color: var(--suave, inherit); }
 .trilha li.feito { color: inherit; font-weight: 600; }
 .trilha li.feito span[aria-hidden] { color: var(--verde, #3c9a5f); }
+
+/* Pulso */
+.acoes { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.secao progress { width: 120px; height: 8px; accent-color: var(--copper); vertical-align: middle; margin-left: 8px; }
+.secao dl.num { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; }
+.secao dl.num dt { font-weight: 600; }
+.secao dl.num dd { margin: 0; }

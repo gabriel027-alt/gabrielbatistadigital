@@ -140,3 +140,29 @@ Todas entram por `executarBusca` (`busca/buscar.js`) como `fontes` e seguem o me
 | Dados fora do Git | `.gitignore`, `seguranca/verificar-segredos.js` | `segredos.test.js` |
 | Servidor só local e com PIN | `interface/servidor.js` | `interface.test.js` |
 | Contraste AA nos dois temas | `interface/estatico/estilo.css` | `axe.test.js` |
+
+## Pulso: metas, alertas e avisos (06/12/2026)
+
+- `pulso/pulso.js` só lê. A partir de leads, fila, rascunhos, rodadas e registro, monta:
+  - **metas do dia:** envios pelo chip (nunca acima do limite do WhatsApp; zero enquanto o Brasil não estiver liberado), perfis conferidos e fila de aprovação zerada;
+  - **alertas por prioridade de dor:**
+    - 1 agora: respondeu, lembrete vencido, envio atrasado, rodada que falhou;
+    - 2 hoje: aprovar, conferir, escrever, rotação, pausa, rodada que não rodou;
+    - 3 melhorar: descarte alto com o motivo dominante, envios sem resposta, muitas edições, gargalo na aprovação;
+  - **operação:** funil, semana, total, rodadas de 14 dias, motivos de descarte.
+- `pulso/avisos.js` (`verificarAvisos`) pode ser chamado a qualquer hora; cada aviso sai uma vez (estado em `avisos-estado.json`, sob trava).
+  - **Resumos:** manhã e fim do dia, só em dias úteis se configurado.
+  - **Urgências:** saem na hora.
+  - **Silêncio:** no horário de silêncio, nada sai.
+- **Quem chama `verificarAvisos`:**
+  - o servidor, a cada 5 minutos;
+  - o fim de cada rodada;
+  - `npm run prospeccao:avisos`, que serve para uma tarefa do Windows.
+- `pulso/canais.js`: nenhuma dependência nova.
+  - **Windows:** notificação WinRT pelo PowerShell.
+  - **Gmail:** SMTP 465 com senha de app.
+  - **Telegram:** bot do @BotFather.
+  - Segredos ficam em `privado.dpapi` e nunca voltam para a tela.
+  - Não há canal de WhatsApp para o próprio Gabriel, porque exigiria automação do WhatsApp Web ou a API paga da Meta.
+- **Tela `/pulso`:** metas, as três prioridades, a operação e "Como avisar" (canais, horários, metas, teste e conexão do Telegram).
+- **Métricas:** envios anteriores à fila (importados à mão) agora contam nos Números.
