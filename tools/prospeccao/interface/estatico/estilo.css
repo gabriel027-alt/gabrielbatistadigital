@@ -277,6 +277,9 @@ main.largo { max-width: 1640px; }
 .colar-print[data-tem-print="sim"] { border-style: solid; }
 .colar-print img { display: block; max-width: 100%; max-height: 260px; margin-top: 8px; border-radius: 6px; }
 .colar-print img[hidden], [hidden] { display: none !important; }
+.ponto { border-left: 4px solid var(--copper); padding: 4px 0 4px 14px; margin-block: 14px; }
+.ponto h4 { margin: 0 0 6px; }
+.ponto p { margin: 4px 0; }
 .ler-perfil { margin-block: 12px; }
 .ler-perfil .colar-print p { margin: 0; }
 .ler-perfil pre { white-space: pre-wrap; max-height: 240px; overflow: auto; font-size: 0.85em; }

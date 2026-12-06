@@ -10,6 +10,7 @@ import { apiLigada } from '../escrita/escritor-api.js';
 import { APOS_RESPOSTA } from '../escrita/escritor-modelo.js';
 import { formElogio } from './form-elogio.js';
 import { formDescartar } from './form-descartar.js';
+import { diagnosticar } from '../diagnostico/especialista.js';
 import { linkWaMe, formatarBR, validarNumeroProspeccao } from '../regras/whatsapp.js';
 import { anuncioFraco, DESTINOS_ANUNCIO, PLATAFORMAS_ANUNCIO, ROTULO_NIVEL } from '../busca/pontuacao.js';
 import fs from 'node:fs';
@@ -196,7 +197,8 @@ export function paginaLead(ctx, leadId, { editar = false, instrucao = null, erro
       : `Antes de aprovar, falta: ${lista.itens.filter((i) => !i.ok).map((i) => i.rotulo).join(', ')}. Veja a lista de verificação abaixo.`;
     return null;
   })();
-  const trilha = lead.estado === 'descartado' ? '' : html`<div class="cartao proximo-passo" role="status"><ol class="trilha">${etapas.map(([r, ok]) => html`<li class="${ok ? 'feito' : ''}"><span aria-hidden="true">${ok ? '✓' : '○'}</span> ${r}<span class="sr">${ok ? ' (feito)' : ' (falta)'}</span></li>`)}</ol>${proximo ? html`<p><strong>Próximo passo:</strong> ${proximo}</p>` : ''}</div>`;
+  const trilha = lead.estado === 'descartado' ? '' : html`<div class="cartao proximo-passo" role="status"><ol class="trilha">${etapas.map(([r, ok]) => html`<li class="${ok ? 'feito' : ''}"><span aria-hidden="true">${ok ? '✓' : '○'}</span> ${r}<span class="sr">${ok ? ' (feito)' : ' (falta)'}</span></li>`)}</ol>${proximo ? html`<p><strong>Próximo passo:</strong> ${proximo}</p>` : ''}
+    <p>${(() => { const n = diagnosticar(ws, lead).achados.length; return html`<a href="/lead/${lead.id}/diagnostico">Diagnóstico do especialista</a> <span class="suave">${n ? `(${n} ponto(s) de perda: o que a clínica perde, como resolver e o roteiro da conversa)` : '(pontos de perda, como resolver e o roteiro da conversa)'}</span>`; })()}</p></div>`;
 
   const secaoRascunho = (() => {
     if (lead.estado === 'descartado') return html`<div class="cartao"><h2>Rascunho</h2><p>${selo('bloqueado', 'Descartado')} ${lead.descarte?.motivo}</p></div>`;

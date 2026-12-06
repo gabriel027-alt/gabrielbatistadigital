@@ -13,6 +13,8 @@ import { paginaFunil } from './pagina-funil.js';
 import { paginaFilaDia } from './pagina-fila-dia.js';
 import { executarBusca, reanalisarLead, conferirInstagram } from '../busca/buscar.js';
 import { lerPerfil } from '../busca/ler-perfil.js';
+import { PONTOS } from '../diagnostico/especialista.js';
+import { paginaDiagnostico } from './pagina-diagnostico.js';
 import { lerTextoDaImagem, imagemDeDataUrl } from '../nucleo/ocr-windows.js';
 import { lerRotacaoTexto, configRodada, migrarRotacao, aprovarProposta, alternarBloco } from '../rodada/rodada.js';
 import { validarNumeroProspeccao } from '../regras/whatsapp.js';
@@ -184,6 +186,10 @@ export function criarServidor({ ws, porta = 4317, buscaFn = executarBusca, sessa
         const p = paginaLead(ctx, m[1], { editar: url.searchParams.get('editar') === '1', instrucao: url.searchParams.get('instrucao') === '1' ? sessao.ultimaInstrucao : null, erro: url.searchParams.get('erro') });
         return p ? enviar(res, 200, String(p)) : enviar(res, 404, 'Lead não encontrado', 'text/plain');
       }
+      if ((m = rota.match(/^\/lead\/([a-z0-9_]+)\/diagnostico$/))) {
+        const p = paginaDiagnostico(ctx, m[1], url.searchParams);
+        return p ? enviar(res, 200, String(p)) : enviar(res, 404, 'Lead não encontrado', 'text/plain');
+      }
       if ((m = rota.match(/^\/capturas\/([^/]+)\/([^/]+)$/))) return servirCaptura(res, m[1], m[2]);
       if ((m = rota.match(/^\/api\/job\/([a-f0-9]+)$/))) return enviar(res, 200, JSON.stringify(jobs.get(m[1]) || { etapa: 'erro', texto: 'busca não encontrada' }), 'application/json');
       return enviar(res, 404, 'Página não encontrada', 'text/plain');
@@ -280,6 +286,16 @@ export function criarServidor({ ws, porta = 4317, buscaFn = executarBusca, sessa
         const r = lerPerfil(texto, { usuario: lead?.instagram?.usuario || '', origem, hoje: new Date(ws.relogio ? ws.relogio() : Date.now()) });
         return json(200, { ...r, origem, texto: texto.slice(0, 4000) });
       } catch (e) { return json(400, { erro: e.message }); }
+    }
+    if ((m = rota.match(/^\/lead\/([a-z0-9_]+)\/diagnostico$/))) {
+      // Só os pontos que existem no catálogo e que você marca à mão.
+      const lead = ws.leads.obter(m[1]);
+      if (!lead) return enviar(res, 404, '', 'text/plain');
+      const validos = new Set(PONTOS.filter((p) => p.deteccao === 'manual').map((p) => p.id));
+      const marcados = corpo.getAll('marcados').filter((x) => validos.has(x));
+      ws.leads.atualizar(lead.id, { diagnostico: { ...(lead.diagnostico || {}), marcados, atualizadoEm: new Date(ws.relogio()).toISOString() } });
+      ws.registro.anotar({ acao: 'diagnostico-marcado', regra: 'conferencia-manual', ator: 'usuario', alvo: lead.id, detalhe: { marcados } });
+      return voltar(`/lead/${lead.id}/diagnostico`);
     }
     if ((m = rota.match(/^\/prova\/([a-z0-9_]+)\/conferir$/))) {
       const p = ws.provas.obter(m[1]);
