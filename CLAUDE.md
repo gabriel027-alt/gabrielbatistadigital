@@ -1,6 +1,13 @@
+## Regra do Gabriel (06/12/2026): sempre salvar para o Codex ler
+
+O Codex lê o repositório no GitHub, então commit local não basta. Depois de cada commit importante, e sempre depois de atualizar este arquivo ou o `AGENTS.md`:
+1. Rode `npm.cmd run prospeccao:segredos`.
+2. Se estiver limpo, faça push da `revisao-site`. O repositório é público.
+3. Nunca faça push da `main` nem deploy sem ordem explícita.
+
 ## Ferramenta de prospecção: o que mudou de 04 a 06/12/2026 (Claude)
 
-Tudo está na `revisao-site`, sem push e sem deploy. São 205 testes (`npm.cmd run prospeccao:test`), e a verificação de segredos está limpa. Detalhe técnico em `tools/prospeccao/ARQUITETURA.md`.
+Tudo está na `revisao-site`, sem deploy. São 205 testes (`npm.cmd run prospeccao:test`), e a verificação de segredos está limpa. Detalhe técnico em `tools/prospeccao/ARQUITETURA.md`.
 
 **Decisões do Gabriel nesse período**
 - **04/12:**
