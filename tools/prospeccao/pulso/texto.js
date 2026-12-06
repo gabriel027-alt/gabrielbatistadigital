@@ -8,6 +8,7 @@ const pct = (x) => `${Math.round(x * 100)}%`;
 
 function linhaMeta(m) {
   if (!m.meta) return `- ${m.rotulo}: ${m.nota}`;
+  if (m.id === 'aprovar') return `- ${m.ok ? '[ok]' : '[  ]'} ${m.rotulo}: ${m.ok ? 'feito' : `pendente (${m.nota})`}`;
   return `- ${m.ok ? '[ok]' : '[  ]'} ${m.rotulo}: ${m.feito}/${m.meta}${m.nota ? ` (${m.nota})` : ''}`;
 }
 
