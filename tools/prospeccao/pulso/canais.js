@@ -117,7 +117,7 @@ export async function descobrirConversaTelegram(token, { buscar = fetch } = {}) 
   const j = await r.json().catch(() => ({}));
   if (!j.ok) throw new Error(`Telegram: ${j.description || `HTTP ${r.status}`}`);
   const ultima = [...(j.result || [])].reverse().find((u) => u.message?.chat?.id);
-  if (!ultima) throw new Error('Telegram: nenhuma mensagem encontrada. Abra o seu bot no Telegram, toque em Começar (ou mande "oi") e tente de novo.');
+  if (!ultima) throw new Error('Telegram: nenhuma mensagem encontrada. Abra o seu bot no Telegram, toque em Começar (ou mande "oi") e tente de novo. Se você trocou o token, o Telegram apaga as mensagens anteriores: mande um "oi" novo.');
   return { chatId: String(ultima.message.chat.id), nome: ultima.message.chat.first_name || ultima.message.chat.username || '' };
 }
 
