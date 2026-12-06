@@ -12,6 +12,8 @@ import { paginaConfiguracoes } from './pagina-config.js';
 import { paginaFunil } from './pagina-funil.js';
 import { paginaFilaDia } from './pagina-fila-dia.js';
 import { executarBusca, reanalisarLead, conferirInstagram } from '../busca/buscar.js';
+import { lerPerfil } from '../busca/ler-perfil.js';
+import { lerTextoDaImagem, imagemDeDataUrl } from '../nucleo/ocr-windows.js';
 import { lerRotacaoTexto, configRodada, migrarRotacao, aprovarProposta, alternarBloco } from '../rodada/rodada.js';
 import { validarNumeroProspeccao } from '../regras/whatsapp.js';
 import { salvarAnuncio, recalcularNota } from '../busca/anuncio.js';
@@ -66,7 +68,7 @@ const CABECALHOS = {
  * Servidor local: escuta só em 127.0.0.1, exige PIN, confere Host/Origin e token CSRF em todo POST.
  * @param {{ws:any, porta?:number, buscaFn?:Function, sessaoHoras?:number}} opcoes
  */
-export function criarServidor({ ws, porta = 4317, buscaFn = executarBusca, sessaoHoras = 12 }) {
+export function criarServidor({ ws, porta = 4317, buscaFn = executarBusca, sessaoHoras = 12, ocrFn = lerTextoDaImagem }) {
   // Workspace antigo: limpeza residencial sai da rotação e a proposta nova fica aguardando aprovação.
   migrarRotacao(ws);
   const pin = new Pin(ws.pasta, ws.relogio);
@@ -263,6 +265,21 @@ export function criarServidor({ ws, porta = 4317, buscaFn = executarBusca, sessa
       new Supressao(ws.pasta, ws.relogio).adicionar(corpo.get('valor'), corpo.get('motivo') || 'manual');
       ws.registro.anotar({ acao: 'suprimido', regra: 'quem-disse-no-nunca-mais', ator: 'usuario' });
       return voltar('/configuracoes');
+    }
+    if (rota === '/api/ler-perfil') {
+      // Lê o que o Gabriel colou (texto do perfil ou print). Não salva nada: só devolve os campos para ele conferir.
+      const json = (status, dados) => enviar(res, status, JSON.stringify(dados), 'application/json; charset=utf-8');
+      try {
+        const lead = ws.leads.obter(corpo.get('lead') || '');
+        let texto = (corpo.get('texto') || '').slice(0, 20000);
+        let origem = 'texto';
+        if (!texto.trim() && corpo.get('print')) {
+          texto = await ocrFn(imagemDeDataUrl(corpo.get('print')), { pastaTemp: path.join(ws.pasta, 'tmp') });
+          origem = 'print';
+        }
+        const r = lerPerfil(texto, { usuario: lead?.instagram?.usuario || '', origem, hoje: new Date(ws.relogio ? ws.relogio() : Date.now()) });
+        return json(200, { ...r, origem, texto: texto.slice(0, 4000) });
+      } catch (e) { return json(400, { erro: e.message }); }
     }
     if ((m = rota.match(/^\/prova\/([a-z0-9_]+)\/conferir$/))) {
       const p = ws.provas.obter(m[1]);

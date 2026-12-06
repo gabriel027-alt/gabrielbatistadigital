@@ -122,6 +122,77 @@
     zona.addEventListener('click', () => zona.focus());
     zona.querySelector('[data-arquivo-print]')?.addEventListener('change', (e) => usar(e.target.files[0]));
   });
+  // Instagram: colar o texto ou o print do perfil; o servidor lê (texto ou OCR do Windows) e os campos são preenchidos para conferir.
+  document.querySelectorAll('[data-ler-perfil]').forEach((caixa) => {
+    const leadId = caixa.getAttribute('data-ler-perfil');
+    const form = document.querySelector('[data-form-instagram]');
+    const zona = caixa.querySelector('[data-zona-perfil]');
+    const status = caixa.querySelector('[data-status-perfil]');
+    const lido = caixa.querySelector('[data-lido-perfil]');
+    const NOMES = { seguidores: 'seguidores', linkBio: 'link da bio', bioTexto: 'bio', bioTemAgendar: 'chamada para agendar', whatsappNumero: 'WhatsApp', ultimaPublicacao: 'último post' };
+    const mostrar = (texto, itens = []) => {
+      status.textContent = texto;
+      if (itens.length) {
+        const ul = document.createElement('ul');
+        itens.forEach((t) => { const li = document.createElement('li'); li.textContent = t; ul.append(li); });
+        status.append(ul);
+      }
+    };
+    const enviar = async (dados) => {
+      mostrar(dados.print ? 'Lendo o print com o OCR do Windows…' : 'Lendo o texto…');
+      const corpo = new URLSearchParams({ _csrf: form.querySelector('[name=_csrf]').value, lead: leadId, ...dados });
+      try {
+        const r = await fetch('/api/ler-perfil', { method: 'POST', body: corpo, headers: { Accept: 'application/json' } });
+        const j = await r.json();
+        if (!r.ok) return mostrar(j.erro || 'Não consegui ler.');
+        const preenchidos = [];
+        for (const [nome, valor] of Object.entries(j.campos)) {
+          const campo = form.querySelector(`[name="${nome}"]`);
+          if (!campo || valor === '') continue;
+          // Data do post e bio colados em partes: o segundo colar não apaga o que o primeiro achou.
+          campo.value = valor;
+          campo.classList.add('preenchido-agora');
+          preenchidos.push(NOMES[nome] || nome);
+        }
+        mostrar(preenchidos.length ? `Preenchi: ${preenchidos.join(', ')}. Confira e clique em "Salvar conferência e medir".` : 'Não achei nada para preencher.', [...(j.registro ? [`Registro no conselho: ${j.registro}`] : []), ...j.avisos]);
+        lido.hidden = false;
+        lido.querySelector('pre').textContent = j.texto;
+      } catch {
+        mostrar('Não consegui falar com a ferramenta. O servidor está ligado?');
+      }
+    };
+    const usarImagem = (arquivo) => {
+      if (!arquivo || !arquivo.type.startsWith('image/')) return;
+      const leitor = new FileReader();
+      leitor.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          // Tamanho original (o OCR amplia no servidor); se ficar grande demais, vai em JPEG.
+          const escala = Math.min(1, 2600 / img.naturalWidth);
+          const tela = document.createElement('canvas');
+          tela.width = Math.round(img.naturalWidth * escala);
+          tela.height = Math.round(img.naturalHeight * escala);
+          tela.getContext('2d').drawImage(img, 0, 0, tela.width, tela.height);
+          let url = tela.toDataURL('image/png');
+          if (url.length > 5_000_000) url = tela.toDataURL('image/jpeg', 0.92);
+          enviar({ print: url });
+        };
+        img.src = leitor.result;
+      };
+      leitor.readAsDataURL(arquivo);
+    };
+    zona.addEventListener('paste', (e) => {
+      const itens = [...(e.clipboardData?.items || [])];
+      const imagem = itens.find((i) => i.type.startsWith('image/'));
+      e.preventDefault();
+      if (imagem) return usarImagem(imagem.getAsFile());
+      const texto = e.clipboardData?.getData('text/plain') || '';
+      if (texto.trim()) enviar({ texto });
+    });
+    zona.addEventListener('click', () => zona.focus());
+    caixa.querySelector('[data-arquivo-perfil]')?.addEventListener('change', (e) => usarImagem(e.target.files[0]));
+  });
+
   // Até 3 opções de elogio marcadas.
   document.querySelectorAll('.opcoes-elogio').forEach((grupo) => {
     grupo.addEventListener('change', () => {

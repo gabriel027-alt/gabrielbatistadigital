@@ -43,7 +43,16 @@ function secaoInstagram(lead, config, ctx) {
   <p class="suave">A ferramenta não abre o Instagram (os termos do Meta proíbem coleta automática). Abra o perfil no seu navegador, sem seguir nem curtir, e anote aqui o que vê. Cada dado vira prova conferida por você.
   <a href="https://www.instagram.com/${ig.usuario}/" target="_blank" rel="noopener noreferrer">Abrir @${ig.usuario}</a></p>
   <p class="suave">Do buscador: ${ig.trechoBusca ? `"${ig.trechoBusca}"` : 'sem trecho'}${ig.seguidores != null ? ` · ${ig.seguidores} seguidores (${ig.fonteNumeros})` : ''}${ig.conferidoEm ? ` · conferido em ${dataHora(ig.conferidoEm, config.fuso)}` : ''}</p>
-  <form method="post" action="/lead/${lead.id}/instagram" class="linha-form">${campoCsrf(ctx.sessao)}
+  <div class="ler-perfil" data-ler-perfil="${lead.id}">
+    <p><strong>Preencher sozinho:</strong> com o perfil aberto no navegador, copie o texto da página (Ctrl+A, Ctrl+C) ou tire um print só do topo do perfil (Win+Shift+S). Clique no quadro abaixo e cole (Ctrl+V). A ferramenta preenche os campos; você confere e salva.</p>
+    <div class="colar-print" tabindex="0" data-zona-perfil role="group" aria-label="Área para colar o texto ou o print do perfil">
+      <p>Clique aqui e cole o texto ou o print (Ctrl+V), ou <label class="botao pequeno">escolha o print<input type="file" accept="image/*" data-arquivo-perfil class="sr"></label></p>
+    </div>
+    <p class="ajuda">O texto copiado sai exato. O print é lido pelo OCR do próprio Windows, sem internet e sem custo, mas pode trocar letras: confira o link. A data do último post não está no topo: cole também o texto ou o print do primeiro post que não esteja fixado.</p>
+    <p class="status-perfil" data-status-perfil role="status" aria-live="polite"></p>
+    <details data-lido-perfil hidden><summary>O que a ferramenta leu</summary><pre></pre></details>
+  </div>
+  <form method="post" action="/lead/${lead.id}/instagram" class="linha-form" data-form-instagram>${campoCsrf(ctx.sessao)}
     <div class="campo"><label for="ig-link">Link na bio (vazio se não tiver)</label><input id="ig-link" name="linkBio" type="url" inputmode="url" value="${ig.linkBio || ''}" placeholder="https://… ou wa.me/…"></div>
     <div class="campo"><label for="ig-zap">WhatsApp do link (se não aparece o número)</label><input id="ig-zap" name="whatsappNumero" type="tel" inputmode="tel" value="${ig.whatsappDigitado ? formatarBR(ig.whatsappDigitado) : ''}" placeholder="DDD + número, com o 9"><p class="ajuda">Link do tipo api.whatsapp.com/message/… esconde o número: toque nele no celular, veja o número na conversa e digite aqui (com o 9).</p></div>
     <div class="campo"><label for="ig-ultima">Última publicação</label><input id="ig-ultima" name="ultimaPublicacao" type="date" value="${ig.ultimaPublicacao || ''}"></div>

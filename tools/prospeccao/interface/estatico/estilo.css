@@ -277,6 +277,12 @@ main.largo { max-width: 1640px; }
 .colar-print[data-tem-print="sim"] { border-style: solid; }
 .colar-print img { display: block; max-width: 100%; max-height: 260px; margin-top: 8px; border-radius: 6px; }
 .colar-print img[hidden], [hidden] { display: none !important; }
+.ler-perfil { margin-block: 12px; }
+.ler-perfil .colar-print p { margin: 0; }
+.ler-perfil pre { white-space: pre-wrap; max-height: 240px; overflow: auto; font-size: 0.85em; }
+.status-perfil:empty { display: none; }
+.status-perfil ul { margin: 4px 0 0; padding-left: 20px; }
+.preenchido-agora { outline: 2px solid var(--copper); outline-offset: 1px; }
 .proximo-passo { margin-block: 12px; }
 .proximo-passo p { margin: 8px 0 0; }
 .trilha { display: flex; flex-wrap: wrap; gap: 6px 18px; list-style: none; margin: 0; padding: 0; color: var(--suave, inherit); }
