@@ -1,3 +1,78 @@
+## Ferramenta de prospecção: o que mudou de 04 a 06/12/2026 (Claude)
+
+Tudo está na `revisao-site`, sem push e sem deploy. São 205 testes (`npm.cmd run prospeccao:test`), e a verificação de segredos está limpa. Detalhe técnico em `tools/prospeccao/ARQUITETURA.md`.
+
+**Decisões do Gabriel nesse período**
+- **04/12:**
+  - a ferramenta deve automatizar ao máximo a conversa, e o tempo dele vai para a criação;
+  - pode "arriscar mais" na prospecção;
+  - os pacotes de preço ficam para depois do teste.
+- **05/12:** o agente de IA da Meta no chip de prospecção passa a responder os prospects. Kit em `docs/comercial/AGENTE-CHIP.md` e `agente-chip-base.txt`, com placar de teste de duas semanas. Isso substitui a nota de 02/12 que mandava deixar o agente desligado no chip.
+- **06/12:**
+  - quer notificações constantes de metas, diagnóstico e rendimento, por prioridade de dor;
+  - escolheu Windows, e-mail (Gmail) e Telegram; WhatsApp para ele mesmo exigiria automação do WhatsApp Web ou a API paga;
+  - frequência: manhã, fim do dia e urgências;
+  - usar as metas sugeridas.
+
+**O que foi construído (commits)**
+- **04–05/12**, de `e5da69b` a `40cf7af`:
+  - Brasil prioriza clínicas sem site (Instagram primeiro);
+  - primeiro contato no WhatsApp como sequência curta (elogio e curiosidade agora; a dor com prova só depois que a pessoa responde);
+  - tela **Fila do dia** (enviar, aprovar, escrever, conferir);
+  - elogio sem IA, marcando o que ele viu, com print como prova;
+  - descarte do lead com motivo;
+  - a página do lead mostra as etapas e o próximo passo.
+  - Documento `docs/comercial` com o sistema de comunicação comercial (`7c65fd0`).
+- **`f75e688`:** leitura do perfil do Instagram ao colar o texto (Ctrl+A, Ctrl+C) ou um print. O print é lido pelo OCR do próprio Windows (pt-BR, grátis, offline, `nucleo/ocr-windows.js`). Os campos só são preenchidos para ele conferir e salvar.
+- **`7f7afbb`:** **Diagnóstico do especialista** por lead (`/lead/<id>/diagnostico`, `diagnostico/especialista.js`).
+  - 27 pontos de perda em 5 etapas: ser encontrada, primeira impressão no Instagram, caminho até o contato, conversa no WhatsApp, depois do contato. O commit diz 26; são 27.
+  - Cada ponto traz o que a clínica perde, como resolver, qual serviço, a frase para a conversa e a pergunta que confirma.
+  - Cada ponto é medido, marcado à mão ou perguntado à clínica.
+  - Inclui um roteiro, um resumo para o cliente e a conta da perda, que usa só os números da própria clínica (nunca inventa número nem promete resultado).
+- **`70fe712`:**
+  - página de construtor (Canva, Wix grátis, Carrd, Google Sites, Notion), conferida no endereço final depois do bit.ly, virou **dor alta**;
+  - janela que cobre 60% ou mais da primeira tela no celular também, com aviso quando está em inglês;
+  - o nome do construtor nunca vira nome do lead;
+  - textos v9.
+  - Motivo: um lead real com link da bio num design do Canva, coberto por um aviso de cookies em inglês, tinha sido descartado como "só detalhe".
+- **`247e2f8` e ajustes até `377c976`:** **Pulso** (tela `/pulso`, pasta `pulso/`).
+  - **Metas do dia:**
+    - envios pelo chip, nunca acima do limite do WhatsApp; zero enquanto o Brasil não estiver liberado;
+    - perfis conferidos;
+    - fila de aprovação zerada.
+  - **Alertas:**
+    - 1 agora: respondeu, lembrete vencido, envio atrasado, rodada falhou;
+    - 2 hoje: trabalho parado;
+    - 3 melhorar: o que os números indicam.
+  - **Rendimento:** funil, semana, total e rodadas.
+  - **Avisos:** às 8h30 (plano), às 18h (resultado) e nas urgências; cada um sai uma vez, nunca no horário de silêncio (21h–8h), e os resumos só em dias úteis.
+  - Os Números passaram a contar os envios importados à mão; antes mostravam 1 de 3.
+
+**Estado em 06/12, à noite**
+- **Canais de aviso:**
+  - Windows e Telegram funcionando, com teste recebido.
+  - O bot do Telegram foi criado pelo Gabriel. Token e conversa ficam só em `privado.dpapi`, nunca no Git. O token foi trocado duas vezes porque apareceu em print; se aparecer de novo, `/revoke` no BotFather.
+  - E-mail desligado até ele criar uma senha de app do Gmail.
+- **Tarefa do Windows** "GB Prospeccao - Avisos do Pulso", criada com autorização dele:
+  - roda a cada 15 minutos e ao entrar no Windows: `conhost --headless node tools/prospeccao/cli.js avisos`, na cópia principal (`gabrielbatistadigital-clone`, branch `revisao-site`);
+  - o servidor da ferramenta e o fim de cada rodada também conferem os avisos.
+  - Se a pasta mudar de lugar, recriar a tarefa.
+- **Dados reais:**
+  - 123 leads, 104 descartados (85%; o motivo mais comum é "site bom").
+  - 3 e-mails enviados aos EUA, nenhuma resposta. Os lembretes de 7 dias vencem em 07/12.
+  - 5 mensagens prontas esperam aprovação; 10 perfis esperam conferência.
+  - Nenhum WhatsApp enviado. **O Brasil ainda não está liberado para WhatsApp nas Configurações.**
+- **Próximos passos do Gabriel:**
+  1. 07/12: liberar o Brasil para WhatsApp nas Configurações e fazer os 3 primeiros envios pela Fila do dia.
+  2. Entrar na lista de espera do agente da Meta.
+  3. 11/12: trazer os números da semana.
+- **Regras que continuam valendo:**
+  - nada é enviado sozinho; a ferramenta nunca abre páginas da Meta;
+  - sem automação do WhatsApp Web; API do Claude desligada;
+  - nada pago sem aprovação;
+  - preço, contrato e prazo são sempre do Gabriel;
+  - o número do chip e os segredos ficam fora do Git e da memória.
+
 ## Ferramenta de prospecção: fontes novas e próximos passos — 03/12/2026, noite (Claude)
 
 - **Commits da ferramenta na `revisao-site`:**

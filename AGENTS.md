@@ -8,6 +8,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
+> **Retomada mais recente (06/12/2026):** antes de mexer na ferramenta de prospecção ou na operação, leia a primeira seção do `CLAUDE.md`. Ela cobre o Diagnóstico do especialista, a leitura de perfil por texto ou print, a regra do Canva, o Pulso com avisos no Windows e no Telegram, a tarefa do Windows e os próximos passos do Gabriel.
+
 ## Contexto desta revisão
 
 - Leia README.md antes de alterar a estrutura. Esta pasta já contém a implementação revisada.
