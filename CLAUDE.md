@@ -1,3 +1,7 @@
+## Sugestão do Codex para avaliação — 06/12/2026
+
+A pedido do Gabriel, ler [a proposta de rota](docs/comercial/SUGESTAO-ROTA-CODEX-2026-12-06.md) junto ao handoff de 04–06/12 abaixo. Manter clínicas nos EUA por e-mail; LinkedIn gratuito como apoio manual opcional; validar seleção/mensagem com respostas reais antes de novos custos ou expansão. Comparar com fila/Pulso e automação já autorizada, sem substituir a arquitetura nem executar mudanças por esta nota. Não houve envio, gasto ou publicação. Atualização do Claude recebida até `f709ffb`; workspace privado do Windows não foi acessado.
+
 ## Regra do Gabriel (06/12/2026): sempre salvar para o Codex ler
 
 O Codex lê o repositório no GitHub, então commit local não basta. Depois de cada commit importante, e sempre depois de atualizar este arquivo ou o `AGENTS.md`:
