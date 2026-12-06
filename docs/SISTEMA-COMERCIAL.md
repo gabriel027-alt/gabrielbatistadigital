@@ -95,7 +95,7 @@ Estrutura calma, em cinco passos: **concordar → isolar → relembrar a dor que
 
 **Saudação e ausência:** curtas, sem preço, com o horário (seg–sex, 9h–18h) e a promessa de resposta pessoal do Gabriel.
 
-**Agente de IA da Meta:** desligado no chip de prospecção (a primeira resposta a quem foi abordado é sempre pessoal). No número principal, depois da migração, segue as regras do `CLAUDE.md`: nunca preço, prazo ou desconto; passa para o Gabriel quando perguntarem isso, contrato, ou houver reclamação; sem promessa de resultado. A base de conhecimento dele pode usar as seções 1, 3 e 4 deste guia.
+**Agente de IA da Meta:** decisão do Gabriel em 05/12/2026, que substitui a regra antiga de "primeira resposta sempre pessoal": ligado no chip de prospecção para responder e qualificar quem respondeu, passando a conversa ao Gabriel quando ela esquenta. O kit para colar, os testes e o placar estão em [`docs/comercial/AGENTE-CHIP.md`](comercial/AGENTE-CHIP.md). No número principal, depois da migração, segue as regras do `CLAUDE.md`: nunca preço, prazo ou desconto; passa para o Gabriel quando perguntarem isso, contrato, ou houver reclamação; sem promessa de resultado. A base de conhecimento dele pode usar as seções 1, 3 e 4 deste guia.
 
 ## 9. Descartado das anotações antigas, e por quê
 
