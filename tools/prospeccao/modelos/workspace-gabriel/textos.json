@@ -1,5 +1,5 @@
 {
-  "versao": 8,
+  "versao": 9,
   "observacao": "Modelos por lacunas (escritor padrão e reserva). Cada frase de fato só entra quando existe a prova do código indicado. Sem preço, sem promessa de resultado. {botao} vira o texto do botão entre aspas (sem caixa alta) ou uma descrição genérica. Versão 5 (02/12/2026): ângulo da perda concreta (anúncio com destino fraco, sem site, certificado inválido, link de agendamento quebrado), linguagem de clínica (agendar, sem promessa de resultado, sem antes e depois) e origem do número no WhatsApp.",
   "en": {
     "assunto": {
@@ -67,6 +67,14 @@
         "fato": "The browser shows a \"not secure\" warning before the page loads (the security certificate isn't valid).",
         "sugestao": "Fixing that takes the warning out of the way of people who arrive from Google."
       },
+      "pagina-construtor": {
+        "fato": "The link opens {plataforma} instead of a page of your own.",
+        "sugestao": "A page of your own, with your treatments and a clear contact button, can show up on Google and tell you where each inquiry comes from."
+      },
+      "tela-bloqueada": {
+        "fato": "On a phone, a pop-up covers the whole first screen before anything of yours shows up.",
+        "sugestao": "A first screen that's all yours, with the contact button in view, keeps people from leaving before they start."
+      },
       "link-pedido-quebrado": {
         "fato": "{Botao} leads to a page that doesn't exist (a 404 error).",
         "sugestao": "With that link fixed, people who try to book reach the booking page."
@@ -122,7 +130,13 @@
       "linkbio": "a link-in-bio page",
       "whatsapp": "a WhatsApp link",
       "instagram": "your Instagram profile",
-      "facebook": "your Facebook page"
+      "facebook": "your Facebook page",
+      "canva": "a Canva design",
+      "wix": "a free Wix site (on a Wix address)",
+      "carrd": "a Carrd page",
+      "google-sites": "a Google Sites page",
+      "notion": "a Notion page",
+      "construtor": "a free website-builder page"
     },
     "clinica": {
       "botao": {
@@ -302,6 +316,14 @@
         "fato": "O navegador mostra um aviso de conexão não segura antes de abrir a página (o certificado de segurança está inválido).",
         "sugestao": "Corrigir isso tira esse aviso da frente de quem chega pelo Google."
       },
+      "pagina-construtor": {
+        "fato": "O link abre {plataforma}, no lugar de uma página própria.",
+        "sugestao": "Uma página própria, com os tratamentos e o botão do WhatsApp, pode aparecer no Google e mostrar de onde vem cada contato."
+      },
+      "tela-bloqueada": {
+        "fato": "No celular, uma janela cobre a primeira tela inteira antes de qualquer coisa de vocês aparecer.",
+        "sugestao": "Uma primeira tela só de vocês, com o botão do WhatsApp à vista, evita que quem chega desista antes de começar."
+      },
       "link-pedido-quebrado": {
         "fato": "{Botao} leva para uma página que não existe (erro 404).",
         "sugestao": "Com o link corrigido, quem tenta agendar chega ao agendamento."
@@ -415,7 +437,13 @@
       "linkbio": "uma página de link na bio",
       "whatsapp": "só um link do WhatsApp",
       "instagram": "o perfil do Instagram",
-      "facebook": "a página do Facebook"
+      "facebook": "a página do Facebook",
+      "canva": "um design do Canva",
+      "wix": "um site grátis do Wix (com endereço do Wix)",
+      "carrd": "uma página do Carrd",
+      "google-sites": "uma página do Google Sites",
+      "notion": "uma página do Notion",
+      "construtor": "uma página grátis de construtor de sites"
     },
     "clinica": {
       "botao": {

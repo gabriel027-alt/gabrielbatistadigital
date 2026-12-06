@@ -22,6 +22,8 @@ export const AFIRMACOES = [
   { codigo: 'anuncio-ativo', re: /\bad (?:sends|takes|leads)|running ads|ad library|ads transparency|anúncio leva|vocês anunciam|biblioteca de anúncios|transparência de anúncios|anuncio lleva/i },
   { codigo: 'sem-site', re: /website of your own|no website|sem site próprio|não (?:tem|encontrei) (?:um )?site|sin sitio propio/i },
   { codigo: 'ssl-invalido', re: /not secure|certificate|certificado|conexão não segura|no es segur/i },
+  { codigo: 'pagina-construtor', re: /\bcanva\b|\bwix\b|\bcarrd\b|google sites|website-builder|construtor de sites/i },
+  { codigo: ['tela-bloqueada', 'sobreposicao'], re: /pop-up covers|janela cobre|ventana cubre/i },
   { codigo: 'link-pedido-quebrado', re: /page that doesn(?:'|’)t exist|página que não existe|página que no existe|\b404\b/i },
   { codigo: 'anos-no-mercado', re: /\bsince \d{4}|\bdesde \d{4}|\bover \d+ years|\b\d+\+? years|\bhá \d+ anos|\b\d+ años|\b\d+ anos/i },
   { codigo: 'avaliacoes', re: /\b\d+(?:[.,]\d)? stars?\b|\b\d+ (?:reviews|reseñas|avaliações|opiniones)\b/i },

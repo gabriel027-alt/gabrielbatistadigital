@@ -84,6 +84,8 @@ Só problema que aparece na página renderizada (Chrome, 375x812, identificaçã
 | `site-abandonado` | 3 | rodapé © de 4+ anos **e** outro achado de severidade 2+ |
 | `sem-viewport` | 3 | viewport ausente ou de largura fixa **e** a página aparece reduzida |
 | `overflow-horizontal` | 3 | `device-width`, mas a página é mais larga que o aparelho |
+| `pagina-construtor` | 3 (alta) | o endereço final, depois dos redirecionamentos (bit.ly), é um design do Canva, Wix grátis, Carrd, Google Sites, Notion etc. (`plataformaConstrutor`); a página é medida mesmo quase vazia; o nome do construtor nunca vira o nome do lead |
+| `tela-bloqueada` | 3 (alta) | janela (cookies, chat, pop-up) cobre 60% ou mais da primeira tela no celular; diz quando está em inglês. Abaixo de 60% continua `sobreposicao` (detalhe) |
 | `sem-cta`, `menu-cortado`, `texto-pequeno` | 2 (médio) | ajudam, não qualificam sozinhos; "não existe" só depois de medir duas vezes e cruzar com o PC |
 | `cta-abaixo-da-dobra`, `cta-so-no-menu`, `cta-outra-pagina`, `sem-telefone-clicavel`, `sobreposicao`, `overflow-leve` | 1 (detalhe) | apoiam a mensagem; nunca qualificam sozinhos |
 | `copyright-antigo`, `medicao-incerta` | 0 | registro; não entra no texto |

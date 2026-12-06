@@ -25,6 +25,8 @@ export function pareceTitulo(nome, { cidade = '', regiao = '' } = {}) {
   if (!n || n.length < 3) return true;
   if (n.length > 45 || /[|–—]|\s-\s/.test(n)) return true;
   if (/^(home|welcome|homepage|página inicial|inicio)\b/i.test(n)) return true;
+  // Nome do construtor da página (og:site_name "Canva"), nunca o da clínica.
+  if (/^(canva|wix(\.com)?|linktree|carrd|google sites|notion|beacons|taplink|webnode|godaddy|weebly|wordpress(\.com)?|blogger|site123|jimdo|squarespace)$/i.test(n)) return true;
   const palavras = n.toLowerCase().replace(/[,.:;!?()]/g, ' ').split(/\s+/).filter(Boolean);
   const cid = cidade.toLowerCase().split(/\s+/).filter(Boolean);
   const distintas = palavras.filter((p) => !GENERICAS.has(p) && !cid.includes(p) && p !== regiao.toLowerCase());

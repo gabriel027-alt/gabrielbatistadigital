@@ -97,6 +97,27 @@ test('análise (regras, nota 2): sinais novos de dor forte', () => {
   assert.match(dobra.veredito.motivo, /sem dor forte/);
 });
 
+test('análise (06/12): design do Canva com aviso de cookies cobrindo a tela é dor alta, não detalhe', () => {
+  const wa = [{ bruto: ['55', '31', '9', '8888', '7777'].join(''), onde: 'corpo da página', tipo: 'link', texto: 'Agendar' }];
+  const canva = { ...base, url: 'https://www.canva.com/design/DAXXXX/abc/view?utm_source=x', caracteres: 600, emails: [], whatsapps: wa, sobreposicoes: [{ fracao: 100, texto: 'But first, cookies 🍪 We use essential cookies to make Canva work.', chat: false }] };
+  const r = interpretar({ celular: canva, canal: 'whatsapp' }, 2026);
+  assert.deepEqual(codigos(r).sort(), ['pagina-construtor', 'tela-bloqueada']);
+  assert.equal(r.veredito.abordar, true);
+  assert.match(r.achados.find((a) => a.codigo === 'tela-bloqueada').rotulo, /Aviso de cookies em inglês cobre 100% da primeira tela no celular/);
+  assert.match(r.achados.find((a) => a.codigo === 'pagina-construtor').rotulo, /um design do Canva \(https:\/\/www\.canva\.com\/design\/DAXXXX\/abc\/view\)/);
+  // Janela pequena continua detalhe; canva.com fora de /design/ não é página de construtor.
+  assert.deepEqual(codigos(interpretar({ celular: { ...base, sobreposicoes: [{ fracao: 30, texto: 'Aceitar cookies', chat: false }] } })), ['sobreposicao']);
+  assert.deepEqual(codigos(interpretar({ celular: { ...base, url: 'https://www.canva.com/pt_br/' } })), []);
+  assert.ok(codigos(interpretar({ celular: { ...base, url: 'https://clinicax.wixsite.com/home' } })).includes('pagina-construtor'));
+  // Página de construtor quase vazia (só imagem) não é descartada como "vazia".
+  assert.ok(codigos(interpretar({ celular: { ...canva, caracteres: 80, sobreposicoes: [] }, canal: 'whatsapp' })).includes('pagina-construtor'));
+});
+
+test('nome: o construtor da página nunca vira o nome da clínica', async () => {
+  const { escolherNome } = await import('../busca/nome.js');
+  assert.equal(escolherNome({ ogSiteName: 'Canva', titulo: 'AGENDA - Dra. Exemplo' }).nome, 'Dra. Exemplo');
+});
+
 test('busca: link na bio vira lead próprio (chave com o perfil); diretórios do Brasil ficam de fora', async () => {
   const { chaveDoEndereco } = await import('../busca/fontes.js');
   const { plataformaSemSite } = await import('../analise/analisar.js');

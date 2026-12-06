@@ -23,6 +23,8 @@ const SINAIS = {
   'ssl-invalido': { codigo: 'ssl-invalido', tipo: 'medicao', rotulo: 'Certificado inválido', valor: { erro: 'net::ERR_CERT_DATE_INVALID' } },
   'link-pedido-quebrado': { codigo: 'link-pedido-quebrado', tipo: 'medicao', rotulo: 'O link "Agendar" leva a uma página que não existe (HTTP 404)', valor: { href: 'https://x.test/agendar', ctaTexto: 'Agendar', status: 404 } },
   'site-abandonado': { codigo: 'site-abandonado', tipo: 'medicao', rotulo: 'Rodapé com © 2019 e outros sinais', valor: { copyright: 2019, outros: ['sem-viewport'] } },
+  'pagina-construtor': { codigo: 'pagina-construtor', tipo: 'medicao', rotulo: 'No lugar de um site próprio, o endereço abre um design do Canva', valor: { plataforma: 'um design do Canva', id: 'canva', url: 'https://www.canva.com/design/X/view' } },
+  'tela-bloqueada': { codigo: 'tela-bloqueada', tipo: 'medicao', rotulo: 'Aviso de cookies em inglês cobre 100% da primeira tela no celular', valor: { fracao: 100, tipo: 'aviso de cookies', ingles: true } },
 };
 const PERDA = {
   'anuncio-ativo': { en: /ad sends people to a page with no booking button/, 'pt-BR': /anúncio leva para uma página sem botão de agendar/ },
@@ -30,6 +32,8 @@ const PERDA = {
   'ssl-invalido': { en: /"not secure" warning/, 'pt-BR': /conexão não segura/ },
   'link-pedido-quebrado': { en: /page that doesn't exist \(a 404 error\)/, 'pt-BR': /página que não existe \(erro 404\)/ },
   'site-abandonado': { en: /© 2019/, 'pt-BR': /© 2019/ },
+  'pagina-construtor': { en: /opens a Canva design instead of a page of your own/, 'pt-BR': /abre um design do Canva, no lugar de uma página própria/ },
+  'tela-bloqueada': { en: /pop-up covers the whole first screen/, 'pt-BR': /janela cobre a primeira tela inteira/ },
 };
 
 for (const [codigo, base] of Object.entries(SINAIS)) {

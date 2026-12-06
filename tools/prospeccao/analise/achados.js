@@ -15,6 +15,8 @@ export const SEVERIDADE = {
   'site-abandonado': 3,
   'sem-viewport': 3,
   'overflow-horizontal': 3,
+  'pagina-construtor': 3,
+  'tela-bloqueada': 3,
   'sem-cta': 2,
   'menu-cortado': 2,
   'texto-pequeno': 2,
@@ -37,7 +39,32 @@ export const ALVO_CAPTURA = {
   'sem-telefone-clicavel': 'tel',
   'menu-cortado': 'nav',
   sobreposicao: 'sobreposicao',
+  'tela-bloqueada': 'sobreposicao',
 };
+
+/**
+ * Páginas montadas num construtor (Canva, Wix grátis, Carrd, Google Sites…) no lugar de um site próprio.
+ * Confere o endereço final, depois dos redirecionamentos (um bit.ly pode levar a um design do Canva).
+ */
+export const PLATAFORMAS_CONSTRUTOR = [
+  { re: /(^|\.)canva\.com$/i, caminho: /^\/design\//i, nome: 'um design do Canva', id: 'canva' },
+  { re: /(^|\.)(canva\.site|my\.canva\.site)$/i, nome: 'uma página do Canva', id: 'canva' },
+  { re: /(^|\.)(wixsite\.com|wix\.com)$/i, nome: 'um site grátis do Wix (endereço do Wix)', id: 'wix' },
+  { re: /(^|\.)carrd\.co$/i, nome: 'uma página do Carrd', id: 'carrd' },
+  { re: /^sites\.google\.com$/i, nome: 'uma página do Google Sites', id: 'google-sites' },
+  { re: /(^|\.)(notion\.site|notion\.so)$/i, nome: 'uma página do Notion', id: 'notion' },
+  { re: /(^|\.)(webnode\.page|webnode\.com\.br|godaddysites\.com|weebly\.com|wordpress\.com|blogspot\.com|site123\.me|jimdosite\.com)$/i, nome: 'uma página grátis de construtor de sites', id: 'construtor' },
+];
+export function plataformaConstrutor(url) {
+  try {
+    const u = new URL(url);
+    return PLATAFORMAS_CONSTRUTOR.find((p) => p.re.test(u.hostname) && (!p.caminho || p.caminho.test(u.pathname))) || null;
+  } catch { return null; }
+}
+
+/** Janela que cobre a maior parte da primeira tela no celular: quem chega precisa fechar antes de ver a clínica. */
+export const FRACAO_TELA_BLOQUEADA = 60;
+const EM_INGLES = /\b(we use|we'd like|accept all|our partners|your experience|first, cookies|manage cookies)\b/i;
 
 /** Texto de botão em CAIXA ALTA vira "Título" (não citar caixa alta literal). */
 export function textoBotao(t) {
@@ -68,7 +95,10 @@ export function interpretar(m, anoAtual = new Date().getFullYear()) {
     const sinais = sinaisDe(c, anoAtual);
     return { achados, sinais, veredito: vereditoDe(m, c, achados, sinais) };
   }
-  if (c.caracteres < 200) return { achados, sinais: {}, veredito: { abordar: false, motivo: 'página praticamente vazia' } };
+  // Construtor: medido como página (pode ter o WhatsApp), mas não é site próprio.
+  const construtor = plataformaConstrutor(c.url || m.url || '');
+  if (construtor) add('pagina-construtor', `No lugar de um site próprio, o endereço abre ${construtor.nome} (${(c.url || '').replace(/[?#].*$/, '')})`, { plataforma: construtor.nome, id: construtor.id, url: c.url });
+  if (c.caracteres < 200 && !construtor) return { achados, sinais: {}, veredito: { abordar: false, motivo: 'página praticamente vazia' } };
   if (c.ssl?.invalido) add('ssl-invalido', `Certificado de segurança inválido: o navegador mostra um aviso antes de abrir o site (${c.ssl.erro})`, { erro: c.ssl.erro });
 
   const tipo = c.tipoViewport || (!c.viewportMeta ? 'ausente' : /device-width/i.test(c.viewportMeta) ? 'device-width' : 'largura-fixa');
@@ -127,7 +157,11 @@ export function interpretar(m, anoAtual = new Date().getFullYear()) {
   const sob = c.sobreposicoes?.[0];
   if (sob) {
     const tipoSob = /cookie/i.test(sob.texto) ? 'aviso de cookies' : sob.chat ? 'janela de chat' : 'janela sobreposta';
-    add('sobreposicao', `${tipoSob[0].toUpperCase()}${tipoSob.slice(1)} cobre ${sob.fracao}% da primeira tela${sob.texto ? `: "${sob.texto.slice(0, 50)}"` : ''}`, { fracao: sob.fracao, tipo: tipoSob });
+    const ingles = EM_INGLES.test(sob.texto || '');
+    const Tipo = `${tipoSob[0].toUpperCase()}${tipoSob.slice(1)}${ingles ? ' em inglês' : ''}`;
+    if (sob.fracao >= FRACAO_TELA_BLOQUEADA) {
+      add('tela-bloqueada', `${Tipo} cobre ${sob.fracao}% da primeira tela no celular: quem chega precisa fechar a janela antes de ver a clínica${sob.texto ? ` ("${sob.texto.slice(0, 50)}")` : ''}`, { fracao: sob.fracao, tipo: tipoSob, ingles });
+    } else add('sobreposicao', `${Tipo} cobre ${sob.fracao}% da primeira tela${sob.texto ? `: "${sob.texto.slice(0, 50)}"` : ''}`, { fracao: sob.fracao, tipo: tipoSob, ingles });
   }
   // Link de pedido/agendamento que responde "página não encontrada" (conferido com uma visita simples, sem enviar nada).
   const quebrado = (c.linksQuebrados || [])[0];
