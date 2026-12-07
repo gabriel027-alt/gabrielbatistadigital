@@ -1,3 +1,23 @@
+## Primeiro dia de prospecção pelo WhatsApp — 07/12/2026 (Claude)
+
+- **Meta do dia batida:** 3 de 3 primeiras mensagens, enviadas à mão pelo chip de prospecção, entre 9h31 e 11h34. Foram para três clínicas de harmonização facial em BH, todas achadas pelo Instagram, sem site próprio e com o WhatsApp no link da bio. Nomes e números ficam só na ferramenta, porque o repositório é público.
+- **Sequência que funcionou:**
+  1. Abertura com o nome da pessoa: "Oi, Dra. X, tudo bem? Aqui é o Gabriel. Vi seu WhatsApp no link da bio do Instagram."
+  2. Elogio específico, a partir do que o Gabriel viu no perfil.
+  3. "Você mesma cuida do Instagram? Se não for o momento, é só me dizer que eu não escrevo mais."
+- **Respostas:**
+  - Uma clínica respondeu em 1 minuto, com respostas prontas da secretária, tratando o Gabriel como paciente. Ele respondeu que não é paciente e perguntou quem cuida da divulgação; a secretária vai passar para a doutora.
+  - As outras duas ainda não responderam.
+  - Quando a doutora escrever, entra a dor comprovada: quem pesquisa o procedimento em BH só encontra o perfil do Instagram, sem site próprio. Nada de preço antes disso.
+- **Ferramenta:**
+  - Os rascunhos foram editados pelo Claude (`editarRascunho`, ator `claude-code`) para bater com o que foi enviado, e os nomes foram confirmados (`confirmarNome`).
+  - A nova conversa da ferramenta publicou os ajustes `fee3069`, `1d23c2a` e `d8081bd`: abertura com o nome, elogio gramatical, recusa "é só me dizer" aceita e "!" só como aviso no WhatsApp.
+  - **Não usar "Salvar elogio"** num rascunho já enviado: o botão reescreve as mensagens.
+- **Pendências do Gabriel na ferramenta:**
+  - marcar as três como enviadas (estão em "Aprovado");
+  - registrar a resposta da clínica que respondeu;
+  - decidir o lembrete único por e-mail de Pro Cleaning e Green Alternative, que estão em "Lembrete devido".
+
 ## Retomada do Codex: Higgsfield e experiência de scroll — 07/12/2026 UTC
 
 Gabriel pediu salvar tudo para o Claude prosseguir. Leia [o handoff completo](docs/research/higgsfield-2026-12-06/RETOMADA-CLAUDE.md): recarga de US$5, preços reais, três vídeos originais, testes Seedance/Seedream/Grok/Wan Prime, limites da análise e experiência estática em `docs/preview/sala-scroll/`. **Prioridade: conseguir mostrar a experiência ao Gabriel**, que não conseguiu baixar o ZIP nem ter player no chat. Não houve prévia acessível: Cloud sem portas HTTP configuradas, servidor3099 encerrado. Não há deploy, alteração da main, licença comercial confirmada ou gasto adicional autorizado. Não confundir MP4 original com gravação do scroll.
