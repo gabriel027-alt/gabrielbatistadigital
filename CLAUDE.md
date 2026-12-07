@@ -73,6 +73,13 @@ Tudo está na `revisao-site`, sem deploy. São 205 testes (`npm.cmd run prospecc
   - nome de pessoa sem conferência vira "Oi, tudo bem?";
   - a origem do número fica sem parênteses: "Vi seu WhatsApp no link da bio do Instagram.";
   - os 6 rascunhos prontos foram reescritos, e os enviados não foram tocados. 210 testes.
+- **Elogio, textos v11:**
+  - a frase passa a ser "Gostei muito do seu perfil: os procedimentos bem organizados, o consultório lindo e o jeito próximo como você fala com os pacientes.";
+  - não repete a origem do número;
+  - cada opção é um trecho com artigo, e o teste cobre as 41 combinações;
+  - elogios salvos por opções são remontados com os textos atuais;
+  - os 6 rascunhos prontos foram reescritos de novo. 212 testes.
+- A pergunta extra de curiosidade ficou de fora: a 2ª mensagem já é uma ("hoje os pacientes chegam mais pelo direct ou pelo WhatsApp?").
 
 **Estado em 06/12, à noite**
 - **Canais de aviso:**
