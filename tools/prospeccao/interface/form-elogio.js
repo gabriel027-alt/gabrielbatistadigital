@@ -17,7 +17,7 @@ export function formElogio(ws, lead, ctx, { voltar = null } = {}) {
     <fieldset><legend>Elogio da 1ª mensagem: o que chamou sua atenção em ${onde}</legend>
     ${abrir ? html`<p class="ajuda"><a href="${abrir}" target="_blank" rel="noopener noreferrer">Abrir ${onde}</a> no seu navegador (sem seguir nem curtir), tire um print e cole abaixo.</p>` : ''}
     ${e ? html`<div class="opcoes-elogio">${Object.entries(e.opcoes).map(([k, o]) => html`<label class="escolha"><input type="checkbox" name="opcoes" value="${k}" ${marcadas.has(k) ? cru('checked') : ''}> ${o.rotulo}</label>`)}</div>
-      <p class="ajuda">Marque até 3. A ferramenta monta a frase ("Vi seu Instagram e gostei de…"), sem IA.</p>` : ''}
+      <p class="ajuda">Marque até 3. A ferramenta monta a frase ("Gostei muito do seu perfil: o consultório lindo e…"), sem IA.</p>` : ''}
     <div class="campo"><label for="elogio-${id}">Ou escreva a sua frase (opcional; vale no lugar das opções)</label>
       <input id="elogio-${id}" name="elogio" type="text" maxlength="220" value="${atual && !(atual.valor?.opcoes || []).length ? atual.valor.texto : ''}" placeholder="Vi seu trabalho de harmonização, resultado bem natural, gostei muito."></div>
     <div class="campo"><span class="suave">Print do perfil ou do site: a ferramenta lê e sugere as opções</span>

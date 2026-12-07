@@ -8,7 +8,7 @@ import { registrarResultado, salvarRegras, marcarEnviado } from '../regras/opera
 import { Supressao } from '../regras/supressao.js';
 import { situacaoPais } from '../regras/paises.js';
 import { escreverComModelo, nomeDePessoa } from '../escrita/escritor-modelo.js';
-import { anotarElogio, montarElogio } from '../escrita/rascunhos.js';
+import { anotarElogio, montarElogio, opcoesElogio, criarRascunhoModelo } from '../escrita/rascunhos.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { avaliarRascunho } from '../qualidade/pipeline.js';
@@ -177,8 +177,8 @@ test('elogio sem IA: opções marcadas viram a frase; o print colado fica como p
   const ws = criarWsTeste();
   prepararCanal(ws);
   const { lead } = leadWhatsapp(ws, { elogio: false });
-  assert.equal(montarElogio(ws.textos(), lead, ['explica', 'natural']), 'Vi o site de vocês e gostei de como você explica os procedimentos e do cuidado com o resultado natural.');
-  assert.equal(montarElogio(ws.textos(), { ...lead, instagram: { usuario: 'x' } }, ['explica', 'natural', 'proximo', 'consultorio']), 'Vi seu Instagram e gostei de como você explica os procedimentos, do cuidado com o resultado natural e do jeito próximo como você fala com os pacientes.', 'no máximo 3');
+  assert.equal(montarElogio(ws.textos(), lead, ['explica', 'natural']), 'Gostei muito do site de vocês: a forma como você explica os procedimentos e o cuidado com o resultado natural.');
+  assert.equal(montarElogio(ws.textos(), { ...lead, instagram: { usuario: 'x' } }, ['explica', 'natural', 'proximo', 'consultorio']), 'Gostei muito do seu perfil: a forma como você explica os procedimentos, o cuidado com o resultado natural e o jeito próximo como você fala com os pacientes.', 'no máximo 3');
   assert.throws(() => anotarElogio(ws, lead.id, '', {}), /Marque o que chamou sua atenção/);
   assert.throws(() => anotarElogio(ws, lead.id, '', { opcoes: ['natural'], print: 'data:image/png;base64,AAAA' }), /PNG válida/);
   // PNG mínimo de 1x1.
@@ -188,7 +188,46 @@ test('elogio sem IA: opções marcadas viram a frase; o print colado fica como p
   assert.match(prova.captura, /^elogio-\d+\.png$/);
   assert.ok(fs.existsSync(path.join(ws.pastaCapturas, lead.id, prova.captura)));
   assert.match(prova.rotulo, /com print/);
-  assert.ok(novo.frases.some((f) => f.paragrafo === 0 && f.texto === 'Vi o site de vocês e gostei do cuidado com o resultado natural.'));
+  assert.ok(novo.frases.some((f) => f.paragrafo === 0 && f.texto === 'Gostei muito do site de vocês: o cuidado com o resultado natural.'));
+});
+
+test('elogio: qualquer combinação de 1, 2 ou 3 opções sai gramatical e não repete a origem', () => {
+  const ws = criarWsTeste();
+  const lead = { idioma: 'pt-BR', nicho: 'harmonização facial', instagram: { usuario: 'x' } };
+  assert.equal(montarElogio(ws.textos(), lead, ['organizado', 'consultorio', 'proximo']),
+    'Gostei muito do seu perfil: os procedimentos bem organizados, o consultório lindo e o jeito próximo como você fala com os pacientes.');
+  const chaves = Object.keys(opcoesElogio(ws.textos(), lead).opcoes);
+  const combinacoes = [];
+  const montar = (inicio, atual) => {
+    if (atual.length) combinacoes.push([...atual]);
+    if (atual.length === 3) return;
+    for (let i = inicio; i < chaves.length; i += 1) montar(i + 1, [...atual, chaves[i]]);
+  };
+  montar(0, []);
+  assert.equal(combinacoes.length, 6 + 15 + 20);
+  for (const c of combinacoes) {
+    for (const comInstagram of [true, false]) {
+      const frase = montarElogio(ws.textos(), comInstagram ? lead : { ...lead, instagram: null }, c);
+      const lista = frase.replace(/^Gostei muito do (seu perfil|site de vocês): /, '');
+      assert.notEqual(lista, frase, `abertura: ${frase}`);
+      assert.doesNotMatch(frase, /Vi seu|Instagram|WhatsApp|\{|,\s*muito|\bdo jeito\b|\bde ver\b/, frase);
+      const partes = lista.replace(/\.$/, '').split(/, | e (?=(?:o|a|os|as) )/);
+      assert.equal(partes.length, c.length, frase);
+      assert.ok(partes.every((p) => /^(o|a|os|as) /.test(p)), `cada trecho começa com artigo: ${frase}`);
+      assert.equal((lista.match(/ e (?=(?:o|a|os|as) )/g) || []).length, c.length > 1 ? 1 : 0, `"e" só antes do último: ${frase}`);
+    }
+  }
+});
+
+test('elogio salvo antes da mudança é remontado com os textos atuais; frase escrita à mão fica igual', () => {
+  const ws = criarWsTeste();
+  const { lead } = leadWhatsapp(ws, { elogio: false });
+  ws.provas.inserir({ leadId: lead.id, codigo: 'elogio', tipo: 'conferencia', rotulo: 'elogio', valor: { texto: 'Vi o site de vocês e gostei do consultório, muito bonito.', opcoes: ['consultorio'] }, conferida: true });
+  const novo = criarRascunhoModelo(ws, lead.id);
+  assert.ok(novo.frases.some((f) => f.texto === 'Gostei muito do site de vocês: o consultório lindo.'));
+  const ws2 = criarWsTeste();
+  const { rascunho } = leadWhatsapp(ws2);
+  assert.ok(rascunho.frases.some((f) => f.texto === 'Vi os sorrisos que vocês postam, trabalho caprichado.'));
 });
 
 test('sequência sem elogio anotado: a aprovação não acende; anotar o elogio refaz o rascunho com ele', () => {

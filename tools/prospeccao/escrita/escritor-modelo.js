@@ -23,6 +23,27 @@ export function nomeConfiavel(lead) {
   return lead.empresaConferida === true || lead.empresaConfianca === 'alta' || lead.empresaConfianca === undefined;
 }
 
+/** Opções de elogio do idioma do lead (o que dá para ver num perfil ou num site), ou null. */
+export function opcoesElogio(textos, lead) {
+  return textos[lead.idioma]?.whatsapp?.sequencia?.elogio || null;
+}
+
+/**
+ * Frase do elogio a partir do que o Gabriel marcou (até 3 opções), sem IA. Cada opção é um trecho
+ * no mesmo formato ("o consultório lindo"), juntado com vírgulas e "e" no último:
+ * "Gostei muito do seu perfil: os procedimentos bem organizados, o consultório lindo e o jeito próximo como você fala com os pacientes."
+ * Não repete a origem do número ("Vi seu WhatsApp no link da bio do Instagram").
+ */
+export function montarElogio(textos, lead, chaves = []) {
+  const e = opcoesElogio(textos, lead);
+  if (!e) return '';
+  const publico = /est[eé]tic|odont|dent|harmoniza|cirurg|psic|cl[ií]nica|spa/i.test(lead.nicho || '') ? 'pacientes' : 'clientes';
+  const partes = [...new Set(chaves)].filter((k) => e.opcoes[k]).slice(0, 3).map((k) => e.opcoes[k].texto.replace('{publico}', publico));
+  if (!partes.length) return '';
+  const lista = partes.length === 1 ? partes[0] : `${partes.slice(0, -1).join(', ')} e ${partes.at(-1)}`;
+  return `${lead.instagram ? e.abertura.instagram : e.abertura.site} ${lista}.`;
+}
+
 /** "Dra. Patrícia Lima Odontologia" → "Dra. Patrícia"; nome de clínica ("Clínica Sorriso") → null. */
 export function nomeDePessoa(nome) {
   const m = /^\s*(Dra?\.?)\s+([A-ZÁÉÍÓÚÂÊÔÃÕÇ][a-záéíóúâêôãõç]+)/.exec(String(nome || ''));
@@ -60,7 +81,7 @@ const minusculaInicial = (s) => (/^[A-ZÁÉÍÓÚÂÊÔÃÕÇ][a-záéíóúâê
  * Sequência do WhatsApp (docs/SISTEMA-COMERCIAL.md): 1 elogio (anotado pelo Gabriel), 2 curiosidade e recusa,
  * agora; 3 a dor com prova e 4 como resolver, só depois que a pessoa responder.
  */
-function escreverSequencia({ lead, m, dados, escolhidos, achados, chave, porCodigo, numero, clinica, prefs, frasesFato }) {
+function escreverSequencia({ lead, m, textosAtuais, dados, escolhidos, achados, chave, porCodigo, numero, clinica, prefs, frasesFato }) {
   const s = m.sequencia;
   const frases = [];
   // Nome só quando confirmado: o contato anotado, ou o nome conferido por você quando é de uma pessoa ("Dra. Patrícia").
@@ -79,7 +100,9 @@ function escreverSequencia({ lead, m, dados, escolhidos, achados, chave, porCodi
   // Elogio: o que o Gabriel anotou. Sem anotação, o ponto forte medido (anos, avaliações); sem nenhum, a lista de verificação pede.
   const elogio = porCodigo('elogio');
   const forca = frasesFato.find((f) => f.tipo === 'forca');
-  if (elogio?.valor?.texto) frases.push({ paragrafo: 0, tipo: 'forca', texto: elogio.valor.texto, provaIds: [elogio.id] });
+  // Elogio de opções marcadas é remontado com os textos atuais; frase escrita por você fica como está.
+  const textoElogio = elogio?.valor?.opcoes?.length ? (montarElogio(textosAtuais, lead, elogio.valor.opcoes) || elogio.valor.texto) : elogio?.valor?.texto;
+  if (textoElogio) frases.push({ paragrafo: 0, tipo: 'forca', texto: textoElogio, provaIds: [elogio.id] });
   else if (forca) frases.push({ ...forca, paragrafo: 0 });
 
   const doSite = escolhidos.some((a) => !['sem-site', 'anuncio-ativo'].includes(a.codigo));
@@ -184,7 +207,7 @@ export function escreverComModelo({ lead, provas, config, textos, variante = var
 
   // WhatsApp em sequência (pt-BR, 04/12/2026): mensagens curtas, a dor só depois que a pessoa responde.
   if (whats && m.sequencia) {
-    return escreverSequencia({ lead, m, t, dados: { ...dados, variante }, escolhidos, achados, chave, porCodigo, numero, origem, clinica, prefs: preferencias(aprendizado, lead.idioma), frasesFato: frases.filter((f) => f.paragrafo === 2) });
+    return escreverSequencia({ lead, m, t, textosAtuais: textos, dados: { ...dados, variante }, escolhidos, achados, chave, porCodigo, numero, origem, clinica, prefs: preferencias(aprendizado, lead.idioma), frasesFato: frases.filter((f) => f.paragrafo === 2) });
   }
 
   frases.push({ paragrafo: 3, tipo: 'oferta', texto: whats ? m.oferta : config.remetente.servico[lead.idioma] });

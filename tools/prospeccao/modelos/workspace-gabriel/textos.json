@@ -1,5 +1,5 @@
 {
-  "versao": 10,
+  "versao": 11,
   "observacao": "Modelos por lacunas (escritor padrão e reserva). Cada frase de fato só entra quando existe a prova do código indicado. Sem preço, sem promessa de resultado. {botao} vira o texto do botão entre aspas (sem caixa alta) ou uma descrição genérica. Versão 5 (02/12/2026): ângulo da perda concreta (anúncio com destino fraco, sem site, certificado inválido, link de agendamento quebrado), linguagem de clínica (agendar, sem promessa de resultado, sem antes e depois) e origem do número no WhatsApp.",
   "en": {
     "assunto": {
@@ -418,14 +418,14 @@
         },
         "pergunta": "Quer que eu te mostre um exemplo?",
         "elogio": {
-          "abertura": { "instagram": "Vi seu Instagram e gostei", "site": "Vi o site de vocês e gostei" },
+          "abertura": { "instagram": "Gostei muito do seu perfil:", "site": "Gostei muito do site de vocês:" },
           "opcoes": {
-            "explica": { "rotulo": "Explica os procedimentos", "texto": "de como você explica os procedimentos" },
-            "natural": { "rotulo": "Foco em resultado natural", "texto": "do cuidado com o resultado natural" },
-            "organizado": { "rotulo": "Perfil organizado por procedimento", "texto": "de ver tudo organizado por procedimento" },
-            "consultorio": { "rotulo": "Consultório bonito", "texto": "do consultório, muito bonito" },
-            "proximo": { "rotulo": "Fala de perto com o público", "texto": "do jeito próximo como você fala com os {publico}" },
-            "constancia": { "rotulo": "Publica com constância", "texto": "da constância das publicações" }
+            "explica": { "rotulo": "Explica os procedimentos", "texto": "a forma como você explica os procedimentos" },
+            "natural": { "rotulo": "Foco em resultado natural", "texto": "o cuidado com o resultado natural" },
+            "organizado": { "rotulo": "Perfil organizado por procedimento", "texto": "os procedimentos bem organizados" },
+            "consultorio": { "rotulo": "Consultório bonito", "texto": "o consultório lindo" },
+            "proximo": { "rotulo": "Fala de perto com o público", "texto": "o jeito próximo como você fala com os {publico}" },
+            "constancia": { "rotulo": "Publica com constância", "texto": "a constância das publicações" }
           }
         }
       }

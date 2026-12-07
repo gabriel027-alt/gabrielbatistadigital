@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { escreverComModelo, assinatura } from './escritor-modelo.js';
+import { escreverComModelo, assinatura, montarElogio } from './escritor-modelo.js';
 import { escreverComApi } from './escritor-api.js';
 import { montarBrief } from './brief.js';
 import { registrarEdicao } from '../qualidade/aprendizado.js';
@@ -22,24 +22,7 @@ export function criarRascunhoModelo(ws, leadId, ator = 'usuario') {
   return guardar(ws, lead, dados, ator);
 }
 
-/** Opções de elogio do idioma do lead (o que dá para ver num perfil ou num site), ou null. */
-export function opcoesElogio(textos, lead) {
-  return textos[lead.idioma]?.whatsapp?.sequencia?.elogio || null;
-}
-
-/**
- * Frase do elogio a partir do que o Gabriel marcou (até 3 opções), sem IA:
- * "Vi seu Instagram e gostei de como você explica os procedimentos e do cuidado com o resultado natural."
- */
-export function montarElogio(textos, lead, chaves = []) {
-  const e = opcoesElogio(textos, lead);
-  if (!e) return '';
-  const publico = /est[eé]tic|odont|dent|harmoniza|cirurg|psic|cl[ií]nica|spa/i.test(lead.nicho || '') ? 'pacientes' : 'clientes';
-  const partes = [...new Set(chaves)].filter((k) => e.opcoes[k]).slice(0, 3).map((k) => e.opcoes[k].texto.replace('{publico}', publico));
-  if (!partes.length) return '';
-  const lista = partes.length === 1 ? partes[0] : `${partes.slice(0, -1).join(', ')} e ${partes.at(-1)}`;
-  return `${lead.instagram ? e.abertura.instagram : e.abertura.site} ${lista}.`;
-}
+export { opcoesElogio, montarElogio } from './escritor-modelo.js';
 
 /** Print colado (data URL PNG, já reduzido no navegador) vira arquivo da pasta de capturas do lead. */
 function salvarPrint(ws, leadId, dataUrl) {
