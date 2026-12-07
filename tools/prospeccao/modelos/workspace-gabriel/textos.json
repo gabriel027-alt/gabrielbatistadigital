@@ -1,5 +1,5 @@
 {
-  "versao": 11,
+  "versao": 12,
   "observacao": "Modelos por lacunas (escritor padrão e reserva). Cada frase de fato só entra quando existe a prova do código indicado. Sem preço, sem promessa de resultado. {botao} vira o texto do botão entre aspas (sem caixa alta) ou uma descrição genérica. Versão 5 (02/12/2026): ângulo da perda concreta (anúncio com destino fraco, sem site, certificado inválido, link de agendamento quebrado), linguagem de clínica (agendar, sem promessa de resultado, sem antes e depois) e origem do número no WhatsApp.",
   "en": {
     "assunto": {
@@ -410,7 +410,7 @@
           "semSite": "Fiquei curioso: hoje os {publico} chegam mais pelo direct ou pelo WhatsApp?",
           "comSite": "Fiquei curioso: hoje os {publico} marcam mais pelo site ou direto pelo WhatsApp?"
         },
-        "recusa": "Se não for com você, é só responder \"não\" que eu não escrevo mais.",
+        "recusa": "Se não for o momento, é só me dizer que eu não escrevo mais.",
         "ponte": "Pergunto porque",
         "oferta": {
           "semSite": "Eu monto essa página pra você, sem dar trabalho pra equipe.",

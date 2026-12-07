@@ -43,7 +43,8 @@ export const GUIAS = {
     saudacao: /^(?:Hola|Estimad[oa]s?|Buenos días)\b/,
   },
   'pt-BR': {
-    recusa: /respond\w*\s+"?não"?.*não (?:entro mais em contato|volto a escrever|escrevo mais)/i,
+    // "Se não quiser, responda não e não escrevo mais." ou "Se não for o momento, é só me dizer que eu não escrevo mais."
+    recusa: /(?:respond\w*\s+"?não"?|(?:é só|basta) me (?:dizer|avisar|falar)|me (?:diga|avise|fale))\b.*não (?:entro mais em contato|volto a (?:escrever|te escrever|entrar em contato)|(?:te )?escrevo mais|(?:te )?mando mais mensagens?)/i,
     proibidos: [
       { re: /\b(?:telemóvel|ecrã|contacto|sítio|equipa|registo|utilizador)\b/i, msg: 'palavra de Portugal em texto do Brasil' },
       { re: /\bestá a \w+r\b|\bestou a \w+r\b/i, msg: 'construção "estar a + infinitivo" (Portugal) em texto do Brasil' },

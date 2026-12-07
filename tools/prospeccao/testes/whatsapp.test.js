@@ -106,7 +106,7 @@ test('mensagem pt-BR do WhatsApp em sequência: elogio e pergunta agora; dor com
   assert.match(msg(0), /^Oi, pessoal da Clínica Sorriso, tudo bem\? Aqui é o Gabriel\. Vi seu WhatsApp no site da clínica\. Vi os sorrisos/);
   assert.doesNotMatch(msg(0) + msg(1), /versão de computador|web designer|Faço sites/, 'a dor e a oferta não vão no primeiro contato');
   assert.match(msg(1), /^Fiquei curioso: hoje os pacientes marcam mais pelo site ou direto pelo WhatsApp\?/);
-  assert.match(msg(1), /responder "não" que eu não escrevo mais\.$/);
+  assert.match(msg(1), /é só me dizer que eu não escrevo mais\.$/);
   assert.match(msg(2), /^Pergunto porque abri o site clinica\.test no celular\. Ele abre a versão de computador reduzida/);
   assert.match(msg(3), /Quer que eu te mostre um exemplo\?$/);
   const texto = montarCorpo(rascunho.frases);

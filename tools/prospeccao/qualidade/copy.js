@@ -5,8 +5,9 @@ import { contarPalavras } from './texto.js';
  * mais as regras do projeto (PROSPECCAO-2026-11-29.md): sem preço, sem promessa de resultado,
  * sem projeto de graça, só o que foi visto.
  */
+const EXCLAMACAO = { re: /!/, msg: 'ponto de exclamação (copywriting: remover)' };
 const BLOQUEIOS = [
-  { re: /!/, msg: 'ponto de exclamação (copywriting: remover)' },
+  EXCLAMACAO,
   { re: /\b(?:it'?s not (?:just )?\w+[^.]*,\s*it'?s|not just [^.]+,? but)\b/i, msg: 'contraste "not X, but Y" (copywriting: dizer Y direto)' },
   { re: /\b(?:no solo|no sólo) [^.]+ sino\b|\bnão (?:é )?só [^.]+ mas\b|\bnão apenas [^.]+ mas\b/i, msg: 'contraste "não só X, mas Y" (dizer Y direto)' },
   { re: /in today'?s (?:fast-paced|digital) world|whether you'?re|here'?s the thing|say goodbye to|unlock the power|take (?:it|your \w+) to the next level|game[- ]changer/i, msg: 'abertura ou frase feita de anúncio' },
@@ -42,7 +43,12 @@ export function revisarCopy(rascunho) {
 
   rascunho.frases.forEach((f, frase) => {
     if (f.tipo === 'assinatura') return;
-    for (const b of BLOQUEIOS) if (b.re.test(f.texto)) problemas.push({ severidade: 'bloqueio', frase, mensagem: b.msg });
+    for (const b of BLOQUEIOS) {
+      if (!b.re.test(f.texto)) continue;
+      // No WhatsApp, "!" de conversa ("Oi, Bruna! Tudo ótimo.") é natural: vira aviso. No e-mail segue bloqueio.
+      const severidade = whats && b === EXCLAMACAO ? 'aviso' : 'bloqueio';
+      problemas.push({ severidade, frase, mensagem: severidade === 'aviso' ? 'ponto de exclamação (no WhatsApp vale em conversa; reler se soa forçado)' : b.msg });
+    }
     for (const a of AVISOS_TEXTO) if (a.re.test(f.texto)) problemas.push({ severidade: 'aviso', frase, mensagem: a.msg });
     const n = contarPalavras(f.texto);
     if (n > 40) problemas.push({ severidade: 'aviso', frase, mensagem: `frase com ${n} palavras (reler: está fazendo coisa demais?)` });
