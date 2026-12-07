@@ -68,6 +68,11 @@ Tudo está na `revisao-site`, sem deploy. São 205 testes (`npm.cmd run prospecc
 **07/12 (Claude):**
 - A pedido do Gabriel, o Brasil foi liberado para WhatsApp com limite 3 e ensaio desligado (`salvarRegras`, no Registro).
 - O campo Elogio lê o print colado (OCR do Windows, `escrita/sugerir-elogio.js`, rota `/api/sugerir-elogio`) e marca as opções que o texto sustenta, com o motivo. Ele confere e salva. "Consultório bonito" nunca é sugerido, porque depende da foto. 209 testes.
+- **Primeira mensagem do WhatsApp, textos v10 (`67f8510`):**
+  - a saudação usa o nome só quando confirmado: "Oi, Dra. Patrícia, tudo bem?";
+  - nome de pessoa sem conferência vira "Oi, tudo bem?";
+  - a origem do número fica sem parênteses: "Vi seu WhatsApp no link da bio do Instagram.";
+  - os 6 rascunhos prontos foram reescritos, e os enviados não foram tocados. 210 testes.
 
 **Estado em 06/12, à noite**
 - **Canais de aviso:**
