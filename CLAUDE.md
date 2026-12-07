@@ -2,6 +2,8 @@
 
 Gabriel pediu salvar tudo para o Claude prosseguir. Leia [o handoff completo](docs/research/higgsfield-2026-12-06/RETOMADA-CLAUDE.md): recarga de US$5, preços reais, três vídeos originais, testes Seedance/Seedream/Grok/Wan Prime, limites da análise e experiência estática em `docs/preview/sala-scroll/`. **Prioridade: conseguir mostrar a experiência ao Gabriel**, que não conseguiu baixar o ZIP nem ter player no chat. Não houve prévia acessível: Cloud sem portas HTTP configuradas, servidor3099 encerrado. Não há deploy, alteração da main, licença comercial confirmada ou gasto adicional autorizado. Não confundir MP4 original com gravação do scroll.
 
+**Atualização do Claude, 07/12:** o bloqueio de visualização foi resolvido. O Claude serviu `docs/` só em 127.0.0.1:4390 e abriu `preview/sala-scroll/` no navegador do app. Gabriel viu, **aprovou a qualidade** e quer continuar com a Higgsfield. Ainda não houve teste em celular físico nem nova geração. A licença comercial segue pendente.
+
 ## Sugestão do Codex para avaliação — 06/12/2026
 
 A pedido do Gabriel, ler [a proposta de rota](docs/comercial/SUGESTAO-ROTA-CODEX-2026-12-06.md) junto ao handoff de 04–06/12 abaixo. Manter clínicas nos EUA por e-mail; LinkedIn gratuito como apoio manual opcional; validar seleção/mensagem com respostas reais antes de novos custos ou expansão. Comparar com fila/Pulso e automação já autorizada, sem substituir a arquitetura nem executar mudanças por esta nota. Não houve envio, gasto ou publicação. Atualização do Claude recebida até `f709ffb`; workspace privado do Windows não foi acessado.
