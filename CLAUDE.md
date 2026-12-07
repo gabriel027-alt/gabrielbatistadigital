@@ -65,6 +65,10 @@ Tudo está na `revisao-site`, sem deploy. São 205 testes (`npm.cmd run prospecc
   - **Avisos:** às 8h30 (plano), às 18h (resultado) e nas urgências; cada um sai uma vez, nunca no horário de silêncio (21h–8h), e os resumos só em dias úteis.
   - Os Números passaram a contar os envios importados à mão; antes mostravam 1 de 3.
 
+**07/12 (Claude):**
+- A pedido do Gabriel, o Brasil foi liberado para WhatsApp com limite 3 e ensaio desligado (`salvarRegras`, no Registro).
+- O campo Elogio lê o print colado (OCR do Windows, `escrita/sugerir-elogio.js`, rota `/api/sugerir-elogio`) e marca as opções que o texto sustenta, com o motivo. Ele confere e salva. "Consultório bonito" nunca é sugerido, porque depende da foto. 209 testes.
+
 **Estado em 06/12, à noite**
 - **Canais de aviso:**
   - Windows e Telegram funcionando, com teste recebido.

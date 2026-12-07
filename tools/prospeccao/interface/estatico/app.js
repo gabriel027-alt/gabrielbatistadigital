@@ -97,21 +97,59 @@
     const form = zona.closest('form');
     const campo = form.querySelector('[data-campo-print]');
     const previa = zona.querySelector('[data-previa-print]');
+    const status = form.querySelector('[data-status-elogio]');
+    const reduzir = (img, largura, tipo = 'image/png') => {
+      const escala = Math.min(1, largura / img.naturalWidth);
+      const tela = document.createElement('canvas');
+      tela.width = Math.round(img.naturalWidth * escala);
+      tela.height = Math.round(img.naturalHeight * escala);
+      tela.getContext('2d').drawImage(img, 0, 0, tela.width, tela.height);
+      return tela.toDataURL(tipo, 0.92);
+    };
+    // Lê o print (OCR do Windows, no servidor) e marca as opções que o texto sustenta; o Gabriel confere e salva.
+    const sugerir = async (img) => {
+      const leadId = zona.getAttribute('data-sugerir-elogio');
+      if (!leadId || !status) return;
+      status.textContent = 'Lendo o print com o OCR do Windows…';
+      let print = reduzir(img, 2600);
+      if (print.length > 5_000_000) print = reduzir(img, 2600, 'image/jpeg');
+      const corpo = new URLSearchParams({ _csrf: form.querySelector('[name=_csrf]').value, lead: leadId, print });
+      try {
+        const r = await fetch('/api/sugerir-elogio', { method: 'POST', body: corpo, headers: { Accept: 'application/json' } });
+        const j = await r.json();
+        if (!r.ok) { status.textContent = j.erro || 'Não consegui ler o print.'; return; }
+        if (!j.sugestoes.length) {
+          status.textContent = j.lido ? 'Li o print, mas o texto não sustenta nenhuma opção. Marque o que você viu.' : 'O OCR não achou texto no print. Marque o que você viu.';
+          return;
+        }
+        const marcadas = form.querySelectorAll('[name=opcoes]:checked').length;
+        let vagas = Math.max(0, 3 - marcadas);
+        for (const s of j.sugestoes) {
+          const caixa = form.querySelector(`[name=opcoes][value="${s.chave}"]`);
+          if (!caixa || caixa.checked || !vagas) continue;
+          caixa.checked = true;
+          caixa.closest('label')?.classList.add('preenchido-agora');
+          vagas -= 1;
+        }
+        status.textContent = 'Sugeri pelo print (confira antes de salvar):';
+        const ul = document.createElement('ul');
+        j.sugestoes.forEach((s) => { const li = document.createElement('li'); li.textContent = `${s.rotulo}: ${s.motivo}`; ul.append(li); });
+        status.append(ul);
+      } catch {
+        status.textContent = 'Não consegui falar com a ferramenta. O servidor está ligado?';
+      }
+    };
     const usar = (arquivo) => {
       if (!arquivo || !arquivo.type.startsWith('image/')) return;
       const img = new Image();
       const leitor = new FileReader();
       leitor.onload = () => { img.src = leitor.result; }; // data: (o CSP não libera blob:)
       img.onload = () => {
-        const escala = Math.min(1, 1100 / img.naturalWidth);
-        const tela = document.createElement('canvas');
-        tela.width = Math.round(img.naturalWidth * escala);
-        tela.height = Math.round(img.naturalHeight * escala);
-        tela.getContext('2d').drawImage(img, 0, 0, tela.width, tela.height);
-        campo.value = tela.toDataURL('image/png');
+        campo.value = reduzir(img, 1100);
         previa.src = campo.value;
         previa.hidden = false;
         zona.dataset.temPrint = 'sim';
+        sugerir(img);
       };
       leitor.readAsDataURL(arquivo);
     };

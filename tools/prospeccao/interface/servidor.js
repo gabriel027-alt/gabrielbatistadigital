@@ -25,7 +25,8 @@ import { salvarAnuncio, recalcularNota } from '../busca/anuncio.js';
 import { aprovar } from '../regras/checklist.js';
 import { pausar, retomar, cancelarFila, marcarEnviado, registrarResultado, salvarRegras, conferirProva, confirmarNome } from '../regras/operacoes.js';
 import { Supressao } from '../regras/supressao.js';
-import { criarRascunhoModelo, anotarElogio, criarRascunhoApi, pedirAoClaudeCode, importarDoClaudeCode, editarRascunho, descartarLead } from '../escrita/rascunhos.js';
+import { sugerirElogio } from '../escrita/sugerir-elogio.js';
+import { criarRascunhoModelo, anotarElogio, opcoesElogio, criarRascunhoApi, pedirAoClaudeCode, importarDoClaudeCode, editarRascunho, descartarLead } from '../escrita/rascunhos.js';
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 const ESTATICO = path.join(AQUI, 'estatico');
@@ -328,6 +329,19 @@ export function criarServidor({ ws, porta = 4317, buscaFn = executarBusca, sessa
         }
         const r = lerPerfil(texto, { usuario: lead?.instagram?.usuario || '', origem, hoje: new Date(ws.relogio ? ws.relogio() : Date.now()) });
         return json(200, { ...r, origem, texto: texto.slice(0, 4000) });
+      } catch (e) { return json(400, { erro: e.message }); }
+    }
+    if (rota === '/api/sugerir-elogio') {
+      // Lê o print do elogio (OCR do Windows) e devolve as opções que o texto sustenta. Não salva nada.
+      const json = (status, dados) => enviar(res, status, JSON.stringify(dados), 'application/json; charset=utf-8');
+      try {
+        const lead = ws.leads.obter(corpo.get('lead') || '');
+        if (!lead) return json(404, { erro: 'Lead não encontrado.' });
+        if (!corpo.get('print')) return json(400, { erro: 'Cole um print primeiro.' });
+        const texto = await ocrFn(imagemDeDataUrl(corpo.get('print')), { pastaTemp: path.join(ws.pasta, 'tmp') });
+        const opcoes = opcoesElogio(ws.textos(), lead)?.opcoes || {};
+        const sugestoes = sugerirElogio(texto, { hoje: new Date(ws.relogio ? ws.relogio() : Date.now()), opcoes });
+        return json(200, { sugestoes: sugestoes.map((s) => ({ ...s, rotulo: opcoes[s.chave].rotulo })), lido: Boolean(texto.trim()) });
       } catch (e) { return json(400, { erro: e.message }); }
     }
     if ((m = rota.match(/^\/lead\/([a-z0-9_]+)\/diagnostico$/))) {
