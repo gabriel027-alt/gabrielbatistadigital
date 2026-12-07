@@ -51,7 +51,7 @@ for (const [codigo, base] of Object.entries(SINAIS)) {
       // Sem promessa de resultado, sem preço.
       assert.ok(!/garant|guarantee|\$|R\$|resultado garantido|more patients|mais pacientes/i.test(todo), todo);
       if (canal === 'whatsapp') {
-        assert.match(todo, /Peguei seu número no site de vocês \(link do WhatsApp no topo\)/, 'origem do número');
+        assert.match(todo, /Vi seu WhatsApp no site da clínica/, 'origem do número');
         assert.match(r.frases.find((f) => f.tipo === 'recusa').texto, /responder "não"/, 'linha de recusa na 2ª mensagem');
         assert.ok(r.frases.filter((f) => f.provaIds?.includes(prova.id)).every((f) => f.paragrafo >= 2 || f.paragrafo === 0), 'a dor fica para depois da resposta');
         assert.equal(r.assunto, '');

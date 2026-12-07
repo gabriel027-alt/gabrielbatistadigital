@@ -23,6 +23,13 @@ export function nomeConfiavel(lead) {
   return lead.empresaConferida === true || lead.empresaConfianca === 'alta' || lead.empresaConfianca === undefined;
 }
 
+/** "Dra. Patrícia Lima Odontologia" → "Dra. Patrícia"; nome de clínica ("Clínica Sorriso") → null. */
+export function nomeDePessoa(nome) {
+  const m = /^\s*(Dra?\.?)\s+([A-ZÁÉÍÓÚÂÊÔÃÕÇ][a-záéíóúâêôãõç]+)/.exec(String(nome || ''));
+  if (!m) return null;
+  return `${m[1].replace(/\.?$/, '.')} ${m[2]}`;
+}
+
 /** Botão citado sem caixa alta; texto longo, com números ou de formulário vira descrição genérica. */
 export function descreverBotao(t, valor = {}) {
   const b = t.botao || { comTexto: 'the "{texto}" button', semTexto: 'the quote button', formulario: 'the quote form' };
@@ -56,11 +63,19 @@ const minusculaInicial = (s) => (/^[A-ZÁÉÍÓÚÂÊÔÃÕÇ][a-záéíóúâê
 function escreverSequencia({ lead, m, dados, escolhidos, achados, chave, porCodigo, numero, clinica, prefs, frasesFato }) {
   const s = m.sequencia;
   const frases = [];
-  const saud = lead.contatoNome ? s.saudacao.comNome : nomeConfiavel(lead) ? s.saudacao.semNome : s.saudacao.neutra;
-  frases.push({ paragrafo: 0, tipo: 'saudacao', texto: preencher(saud, dados) });
+  // Nome só quando confirmado: o contato anotado, ou o nome conferido por você quando é de uma pessoa ("Dra. Patrícia").
+  // Nome de clínica confiável vira "pessoal da …"; nome de pessoa sem conferência ("pessoal da Dr. Fernando") ou nada confiável, "Oi, tudo bem?".
+  const pessoa = lead.contatoNome || (lead.empresaConferida === true ? nomeDePessoa(lead.empresa) : null);
+  const clinicaComNome = nomeConfiavel(lead) && !nomeDePessoa(lead.empresa);
+  const saud = pessoa ? s.saudacao.comNome : clinicaComNome ? s.saudacao.semNome : s.saudacao.neutra;
+  frases.push({ paragrafo: 0, tipo: 'saudacao', texto: preencher(saud, { ...dados, nome: pessoa || dados.nome }) });
   frases.push({ paragrafo: 0, tipo: 'apresentacao', texto: preencher(s.apresentacao, dados) });
   const fonte = numero?.valor?.fonteNumero;
-  if (numero?.valor?.ondeTexto) frases.push({ paragrafo: 0, tipo: 'fato', texto: preencher(s.origem[fonte] || s.origem.site, { ondeNumero: numero.valor.ondeTexto }), provaIds: [numero.id] });
+  if (numero?.valor?.ondeTexto) {
+    const chaveOrigem = fonte === 'instagram' && !/link/i.test(numero.valor.ondeTexto) && s.origem.instagramBio ? 'instagramBio' : fonte;
+    const doNegocio = s.origem.doNegocio ? (clinica ? s.origem.doNegocio.clinica : s.origem.doNegocio.outro) : '';
+    frases.push({ paragrafo: 0, tipo: 'fato', texto: preencher(s.origem[chaveOrigem] || s.origem.site, { ondeNumero: numero.valor.ondeTexto, doNegocio }), provaIds: [numero.id] });
+  }
   // Elogio: o que o Gabriel anotou. Sem anotação, o ponto forte medido (anos, avaliações); sem nenhum, a lista de verificação pede.
   const elogio = porCodigo('elogio');
   const forca = frasesFato.find((f) => f.tipo === 'forca');

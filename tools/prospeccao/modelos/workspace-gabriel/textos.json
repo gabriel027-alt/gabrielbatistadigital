@@ -1,5 +1,5 @@
 {
-  "versao": 9,
+  "versao": 10,
   "observacao": "Modelos por lacunas (escritor padrão e reserva). Cada frase de fato só entra quando existe a prova do código indicado. Sem preço, sem promessa de resultado. {botao} vira o texto do botão entre aspas (sem caixa alta) ou uma descrição genérica. Versão 5 (02/12/2026): ângulo da perda concreta (anúncio com destino fraco, sem site, certificado inválido, link de agendamento quebrado), linguagem de clínica (agendar, sem promessa de resultado, sem antes e depois) e origem do número no WhatsApp.",
   "en": {
     "assunto": {
@@ -399,9 +399,11 @@
         },
         "apresentacao": "Aqui é o {primeiroNome}.",
         "origem": {
-          "site": "Peguei seu número no site de vocês ({ondeNumero}).",
-          "anuncio": "Peguei seu número no anúncio de vocês ({ondeNumero}).",
-          "instagram": "Peguei seu número no perfil do Instagram ({ondeNumero})."
+          "site": "Vi seu WhatsApp no site {doNegocio}.",
+          "anuncio": "Vi seu WhatsApp no anúncio de vocês.",
+          "instagram": "Vi seu WhatsApp no link da bio do Instagram.",
+          "instagramBio": "Vi seu WhatsApp na bio do Instagram.",
+          "doNegocio": { "clinica": "da clínica", "outro": "de vocês" }
         },
         "publico": { "clinica": "pacientes", "outro": "clientes" },
         "curiosidade": {

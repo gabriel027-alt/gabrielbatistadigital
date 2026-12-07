@@ -7,7 +7,7 @@ import { listaDeVerificacao, aprovar } from '../regras/checklist.js';
 import { registrarResultado, salvarRegras, marcarEnviado } from '../regras/operacoes.js';
 import { Supressao } from '../regras/supressao.js';
 import { situacaoPais } from '../regras/paises.js';
-import { escreverComModelo } from '../escrita/escritor-modelo.js';
+import { escreverComModelo, nomeDePessoa } from '../escrita/escritor-modelo.js';
 import { anotarElogio, montarElogio } from '../escrita/rascunhos.js';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -78,6 +78,24 @@ test('país por canal: Brasil liberável para WhatsApp (LGPD), não para e-mail;
   assert.equal(ws.config().regras.ensaio, true, 'regra nova religa o ensaio');
 });
 
+test('saudação: nome de pessoa só quando conferido; origem do Instagram sem parênteses', () => {
+  const ws = criarWsTeste();
+  const abrir = (extra, ondeTexto = 'link do WhatsApp na bio') => {
+    const lead = ws.leads.inserir({ empresa: 'Dra. Patrícia Lima Harmonização', empresaConfianca: 'alta', cidade: 'Belo Horizonte', regiao: 'MG', pais: 'BR', idioma: 'pt-BR', nicho: 'harmonização facial', canal: 'whatsapp', emails: [], estado: 'analisado', nota: 50, motivos: [], fonte: 'instagram', instagram: { usuario: 'clinica.exemplo' }, ...extra });
+    const w = ws.provas.inserir({ leadId: lead.id, codigo: 'whatsapp-publico', tipo: 'contato', rotulo: 'WhatsApp na bio', valor: { numero: DA_EMPRESA, ondeTexto, fonteNumero: 'instagram' }, conferida: true });
+    const sem = ws.provas.inserir({ leadId: lead.id, codigo: 'sem-site', tipo: 'medicao', rotulo: 'Sem site', valor: {}, conferida: true });
+    const cap = ws.provas.inserir({ leadId: lead.id, codigo: 'captura-celular', tipo: 'captura', rotulo: 'Captura no celular', valor: {} });
+    const dados = escreverComModelo({ lead, provas: [cap, w, sem], config: ws.config(), textos: ws.textos(), variante: 'A' });
+    return montarCorpo(dados.frases.filter((f) => f.paragrafo === 0));
+  };
+  assert.match(abrir({ empresaConferida: true }), /^Oi, Dra\. Patrícia, tudo bem\? Aqui é o Gabriel\. Vi seu WhatsApp no link da bio do Instagram\./);
+  assert.match(abrir({}), /^Oi, tudo bem\? Aqui é o Gabriel\./, 'nome de pessoa não conferido: sem nome e sem "pessoal da"');
+  assert.match(abrir({ contatoNome: 'Patrícia' }), /^Oi, Patrícia, tudo bem\?/);
+  assert.match(abrir({}, 'número na bio'), /Vi seu WhatsApp na bio do Instagram\./);
+  assert.equal(nomeDePessoa('Clínica Sorriso'), null);
+  assert.equal(nomeDePessoa('Dr Fernando Rodrigues'), 'Dr. Fernando');
+});
+
 test('mensagem pt-BR do WhatsApp em sequência: elogio e pergunta agora; dor com prova e solução só depois da resposta', () => {
   const ws = criarWsTeste();
   const { rascunho, provas, lead } = leadWhatsapp(ws);
@@ -85,7 +103,7 @@ test('mensagem pt-BR do WhatsApp em sequência: elogio e pergunta agora; dor com
   assert.equal(rascunho.assunto, '');
   assert.equal(rascunho.sequencia, true);
   const msg = (i) => montarCorpo(rascunho.frases.filter((f) => f.paragrafo === i));
-  assert.match(msg(0), /^Oi, pessoal da Clínica Sorriso, tudo bem\? Aqui é o Gabriel\. Peguei seu número no site de vocês \(link do WhatsApp no rodapé\)\. Vi os sorrisos/);
+  assert.match(msg(0), /^Oi, pessoal da Clínica Sorriso, tudo bem\? Aqui é o Gabriel\. Vi seu WhatsApp no site da clínica\. Vi os sorrisos/);
   assert.doesNotMatch(msg(0) + msg(1), /versão de computador|web designer|Faço sites/, 'a dor e a oferta não vão no primeiro contato');
   assert.match(msg(1), /^Fiquei curioso: hoje os pacientes marcam mais pelo site ou direto pelo WhatsApp\?/);
   assert.match(msg(1), /responder "não" que eu não escrevo mais\.$/);

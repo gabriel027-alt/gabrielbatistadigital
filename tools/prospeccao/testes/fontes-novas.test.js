@@ -132,7 +132,7 @@ test('anúncio colado com wa.me: lead sem site, número do anúncio, prova e tex
   assert.equal(zap.valor.fonteNumero, 'anuncio');
   const r = criarRascunhoModelo(ws, lead.id);
   const texto = r.frases.map((f) => f.texto).join(' ');
-  assert.match(texto, /Peguei seu número no anúncio de vocês \(Biblioteca de Anúncios do Meta\)\./);
+  assert.match(texto, /Vi seu WhatsApp no anúncio de vocês\./);
   assert.match(texto, /anúncio leva direto para o WhatsApp/);
 });
 
@@ -181,7 +181,7 @@ test('conferência do Instagram sem site: prova conferida, WhatsApp da bio e "se
   assert.match(perfil.rotulo, /bio "Estética em Montes Claros/);
   assert.ok(lead.motivos.some((m) => /1\.800 seguidores no Instagram \(trecho do resultado do DuckDuckGo\)/.test(m.motivo)));
   const texto = criarRascunhoModelo(ws, id).frases.map((f) => f.texto).join(' ');
-  assert.match(texto, /Peguei seu número no perfil do Instagram \(link do WhatsApp na bio\)\./);
+  assert.match(texto, /Vi seu WhatsApp no link da bio do Instagram\./);
 });
 
 test('link curto do WhatsApp Business na bio (…/message/…): pede o número em vez de descartar; com o número, o lead volta a valer', async () => {
