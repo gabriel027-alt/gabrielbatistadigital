@@ -99,6 +99,12 @@ Tudo está na `revisao-site`, sem deploy. São 205 testes (`npm.cmd run prospecc
   - cada opção é um trecho com artigo, e o teste cobre as 41 combinações;
   - elogios salvos por opções são remontados com os textos atuais;
   - os 6 rascunhos prontos foram reescritos de novo. 212 testes.
+- **09/12, por pedido do Gabriel:** seguir o link da bio até o site final passou a ser **obrigatório** na conferência do Instagram (`busca/seguir-link.js`):
+  - bit.ly é seguido até o destino; o Linktree, o pink.med e afins são lidos em busca do site próprio, e é o site achado que é medido;
+  - endereço do Meta nunca é aberto;
+  - sem conseguir abrir, ou numa bio com "e mais 1" que só tem o WhatsApp anotado, a ferramenta pede o campo "Site do link" (site ou "nenhum").
+
+  Motivo: a Dra. Marcela tinha pink.med e um site de venda completo, e a abordagem saiu sem saber disso. 220 testes.
 - A pergunta extra de curiosidade ficou de fora: a 2ª mensagem já é uma ("hoje os pacientes chegam mais pelo direct ou pelo WhatsApp?").
 
 **Estado em 06/12, à noite**

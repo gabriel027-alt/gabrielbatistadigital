@@ -146,7 +146,7 @@ export const ERRO_SSL = /ERR_CERT|ERR_SSL|SSL_ERROR|certificate|CERT_/i;
 /** Endereços que não são site próprio: link na bio, WhatsApp, rede social. */
 export const PLATAFORMAS_SEM_SITE = [
   { re: /(^|\.)linktr\.ee$/i, nome: 'uma página do Linktree', id: 'linktree' },
-  { re: /(^|\.)(beacons\.ai|bio\.link|linkbio\.co|campsite\.bio|taplink\.(?:cc|at)|lnk\.bio)$/i, nome: 'uma página de link na bio', id: 'linkbio' },
+  { re: /(^|\.)(beacons\.ai|bio\.link|linkbio\.co|campsite\.bio|taplink\.(?:cc|at)|lnk\.bio|pink\.med|linkin\.bio|solo\.to|linkme\.bio|allmylinks\.com)$/i, nome: 'uma página de link na bio', id: 'linkbio' },
   { re: /(^|\.)(wa\.me|api\.whatsapp\.com|whatsapp\.com)$/i, nome: 'um link do WhatsApp', id: 'whatsapp' },
   { re: /(^|\.)instagram\.com$/i, nome: 'o perfil do Instagram', id: 'instagram' },
   { re: /(^|\.)(facebook\.com|fb\.com)$/i, nome: 'a página do Facebook', id: 'facebook' },

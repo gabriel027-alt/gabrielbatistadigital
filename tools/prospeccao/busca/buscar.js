@@ -10,6 +10,7 @@ import { salvarAnuncio, recalcularNota } from './anuncio.js';
 import { lerColagemAnuncios, candidatosDeAnuncios, destinoPeloLink, destinoPelaAnalise } from './anunciantes.js';
 import { buscarPerfisInstagram, usuarioInstagram, chaveInstagram, lerNumeroAbreviado } from './instagram.js';
 import { MAPS_PENDENTE } from './maps.js';
+import { seguirLinkDaBio, ehEncurtador, ehPaginaDeLinks } from './seguir-link.js';
 
 const esperar = (ms) => new Promise((ok) => setTimeout(ok, ms));
 import { Supressao } from '../regras/supressao.js';
@@ -142,7 +143,7 @@ export const LINK_CURTO_WHATS = /(?:api\.whatsapp\.com|wa\.me)\/message\//i;
  * Cada dado vira prova conferida. Link na bio com site próprio: mede o site (ou une ao lead que já tem esse site).
  * Sem site (nenhum link, wa.me, Linktree…): "sem site próprio", com o WhatsApp da bio quando houver.
  */
-export async function conferirInstagram(ws, leadId, dados, { navegador = null, analisar = analisarSite } = {}) {
+export async function conferirInstagram(ws, leadId, dados, { navegador = null, analisar = analisarSite, seguir = seguirLinkDaBio } = {}) {
   const lead = ws.leads.obter(leadId);
   if (!lead?.instagram) throw new Error('Este lead não veio do Instagram.');
   const bioTexto = (dados.bioTexto || '').trim();
@@ -156,7 +157,29 @@ export async function conferirInstagram(ws, leadId, dados, { navegador = null, a
   // Número que o Gabriel viu ao tocar no link (o link curto do WhatsApp Business esconde o número).
   const whatsappDigitado = (dados.whatsappNumero || '').replace(/\D/g, '') || null;
   if (whatsappDigitado && !normalizarBR(whatsappDigitado).ok) throw new Error('Número do WhatsApp inválido: use DDD + número de celular, com o 9.');
-  if (linkBio && LINK_CURTO_WHATS.test(linkBio) && !whatsappDigitado && !TEL_NA_BIO.test(bioTexto)) {
+  // Obrigatório: seguir o link até o site final (encurtador → destino; página de links → site próprio).
+  // Sem conseguir abrir, a conferência não termina: o Gabriel abre o link e diz o site (ou "nenhum").
+  const siteDigitado = (dados.siteFinal || '').trim();
+  let seguido = null;
+  if (siteDigitado) {
+    const nenhum = /^(nenhum|n[aã]o tem|-)$/i.test(siteDigitado);
+    const url = nenhum ? null : /^https?:\/\//i.test(siteDigitado) ? siteDigitado : `https://${siteDigitado}`;
+    if (url && !dominioDe(url)) throw new Error('Site do link inválido.');
+    seguido = { cadeia: linkBio ? [linkBio] : [], final: url || linkBio, tipo: url ? 'site' : 'pagina-de-links', siteProprio: url, digitado: true };
+  } else if (linkBio && (ehEncurtador(linkBio) || ehPaginaDeLinks(linkBio))) {
+    try {
+      seguido = await seguir(linkBio);
+    } catch (e) {
+      throw new Error(`Não consegui seguir o link da bio (${e.message}). Abra ${linkBio} no navegador, veja aonde ele leva e escreva no campo "Site do link" o endereço do site próprio, ou "nenhum" se não houver site.`);
+    }
+  }
+  // Destino que decide a análise: o site próprio achado, o fim da cadeia (wa.me, página de links) ou o próprio link.
+  const destino = seguido ? (seguido.siteProprio || seguido.final) : linkBio;
+  // Bio com vários links ("pink.med/… e mais 1"): o WhatsApp sozinho não prova que não há site (caso Dra. Marcela).
+  if (/\be mais \d+\b|\band \d+ more\b/i.test(bioTexto) && (!destino || plataformaMeta(destino)) && !siteDigitado) {
+    throw new Error('A bio tem mais de um link ("e mais 1"). Toque nos links no perfil e cole em "Link na bio" o que não é WhatsApp (site, Linktree, pink.med…), ou escreva em "Site do link" o site próprio, ou "nenhum".');
+  }
+  if (destino && LINK_CURTO_WHATS.test(destino) && !whatsappDigitado && !TEL_NA_BIO.test(bioTexto)) {
     throw new Error('O link da bio é um link curto do WhatsApp Business (…/message/…), que esconde o número. Toque nele no celular: o WhatsApp abre a conversa e mostra o número. Digite esse número no campo "WhatsApp do link" e salve de novo.');
   }
   const agora = ws.relogio();
@@ -167,22 +190,26 @@ export async function conferirInstagram(ws, leadId, dados, { navegador = null, a
     linkBio, ultimaPublicacao, parado: Boolean(ultimaPublicacao && agora - Date.parse(ultimaPublicacao) > 180 * 86400000),
     bioTexto: bioTexto.slice(0, 500), bioTemAgendar: dados.bioTemAgendar === 'sim' ? 'sim' : dados.bioTemAgendar === 'nao' ? 'nao' : null,
     whatsappDigitado,
+    linkSeguido: seguido ? { cadeia: seguido.cadeia, final: seguido.final, tipo: seguido.tipo, siteProprio: seguido.siteProprio, digitado: Boolean(seguido.digitado) } : null,
     conferidoEm: new Date(agora).toISOString(),
   };
+  const caminho = seguido
+    ? `; seguido até ${seguido.siteProprio ? `o site ${seguido.siteProprio}` : seguido.tipo === 'meta' ? seguido.final : `${seguido.final}, sem site próprio`}${seguido.digitado ? ' (conferido à mão)' : ''}`
+    : '';
   const zapDigitado = whatsappDigitado ? { bruto: whatsappDigitado, onde: 'bio do Instagram', ondeTexto: 'link do WhatsApp na bio', fonteNumero: 'instagram', href: linkBio || lead.site } : null;
   for (const p of ws.provas.filtrar((x) => x.leadId === leadId && x.codigo === 'instagram-perfil' && !x.obsoleta)) ws.provas.atualizar(p.id, { obsoleta: true });
   ws.provas.inserir({
     leadId, codigo: 'instagram-perfil', tipo: 'conferencia', url: lead.site, data: ig.conferidoEm, conferida: true, valor: ig,
-    rotulo: `Perfil @${ig.usuario} conferido à mão: bio "${ig.bioTexto}"; link na bio: ${linkBio || 'nenhum'}${ultimaPublicacao ? `; última publicação em ${ultimaPublicacao}` : ''}${ig.seguidores != null ? `; ${ig.seguidores} seguidores` : ''}`,
+    rotulo: `Perfil @${ig.usuario} conferido à mão: bio "${ig.bioTexto}"; link na bio: ${linkBio || 'nenhum'}${caminho}${ultimaPublicacao ? `; última publicação em ${ultimaPublicacao}` : ''}${ig.seguidores != null ? `; ${ig.seguidores} seguidores` : ''}`,
   });
   ws.leads.atualizar(leadId, { instagram: ig });
   ws.registro.anotar({ acao: 'instagram-conferido', regra: 'conferencia-manual', ator: 'usuario', alvo: leadId, detalhe: { usuario: ig.usuario, linkBio } });
 
   const op = { navegador, pastaCapturas: path.join(ws.pastaCapturas, leadId), prefixo: `ig-${ig.usuario.replace(/[^a-z0-9]/g, '-')}`, relogio: ws.relogio, canal: lead.canal || 'whatsapp' };
   let analise;
-  if (linkBio && !plataformaSemSite(linkBio)) {
-    // Site próprio na bio: une ao lead que já tem esse site, ou mede o site.
-    const dominio = chaveDoEndereco(linkBio);
+  if (destino && !plataformaSemSite(destino)) {
+    // Site próprio (direto na bio ou achado seguindo o link): une ao lead que já tem esse site, ou mede o site.
+    const dominio = chaveDoEndereco(destino);
     const outro = acharExistente(ws, { dominio }, leadId);
     if (outro) {
       ws.leads.atualizar(outro.id, { instagram: ig });
@@ -191,12 +218,12 @@ export async function conferirInstagram(ws, leadId, dados, { navegador = null, a
       ws.registro.anotar({ acao: 'lead-unido', regra: 'sem-duplicar-contato', ator: 'sistema', alvo: leadId, detalhe: { com: outro.id, por: 'site da bio' } });
       return { unidoA: outro.id };
     }
-    ws.leads.atualizar(leadId, { site: linkBio, dominio });
-    analise = await analisar(linkBio, { ...op, whatsapp: zapDigitado });
-  } else if (linkBio && !plataformaMeta(linkBio)) {
-    analise = await analisar(linkBio, { ...op, whatsapp: zapDigitado }); // Linktree e afins: página pública fora do Meta, mede normalmente.
+    ws.leads.atualizar(leadId, { site: destino, dominio });
+    analise = await analisar(destino, { ...op, whatsapp: zapDigitado });
+  } else if (destino && !plataformaMeta(destino)) {
+    analise = await analisar(destino, { ...op, whatsapp: zapDigitado }); // Linktree e afins sem site próprio: página pública fora do Meta, mede normalmente.
   } else {
-    const doLink = linkBio && !LINK_CURTO_WHATS.test(linkBio) ? (/(\d{10,13})/.exec(linkBio) || [])[1] : null;
+    const doLink = destino && !LINK_CURTO_WHATS.test(destino) ? (/(\d{10,13})/.exec(destino) || [])[1] : null;
     const doTexto = !doLink ? (TEL_NA_BIO.exec(bioTexto) || [])[1] : null;
     const bruto = doLink || doTexto;
     const whatsapp = zapDigitado || (bruto ? { bruto, onde: 'bio do Instagram', ondeTexto: doLink ? 'link do WhatsApp na bio' : 'número na bio', fonteNumero: 'instagram', href: linkBio || lead.site } : null);

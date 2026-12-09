@@ -367,7 +367,7 @@ export function criarServidor({ ws, porta = 4317, buscaFn = executarBusca, sessa
         const retorno = ['/funil', '/fila-do-dia'].includes(corpo.get('voltar')) ? corpo.get('voltar') : null;
         if (acao === 'elogio') { anotarElogio(ws, id, corpo.get('elogio'), { opcoes: corpo.getAll('opcoes'), print: corpo.get('print') || '' }); return voltar(retorno || `/lead/${id}#t-escrever`); }
         if (acao === 'instagram') {
-          const r = await conferirInstagram(ws, id, { linkBio: corpo.get('linkBio'), ultimaPublicacao: corpo.get('ultimaPublicacao'), seguidores: corpo.get('seguidores'), bioTemAgendar: corpo.get('bioTemAgendar'), bioTexto: corpo.get('bioTexto'), whatsappNumero: corpo.get('whatsappNumero') || '' });
+          const r = await conferirInstagram(ws, id, { linkBio: corpo.get('linkBio'), ultimaPublicacao: corpo.get('ultimaPublicacao'), seguidores: corpo.get('seguidores'), bioTemAgendar: corpo.get('bioTemAgendar'), bioTexto: corpo.get('bioTexto'), whatsappNumero: corpo.get('whatsappNumero') || '', siteFinal: corpo.get('siteFinal') || '' });
           return voltar(`/lead/${r.unidoA || id}`);
         }
         if (acao === 'reanalisar') await reanalisarLead(ws, id);
