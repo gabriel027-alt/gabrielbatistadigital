@@ -105,6 +105,10 @@ Tudo está na `revisao-site`, sem deploy. São 205 testes (`npm.cmd run prospecc
   - sem conseguir abrir, ou numa bio com "e mais 1" que só tem o WhatsApp anotado, a ferramenta pede o campo "Site do link" (site ou "nenhum").
 
   Motivo: a Dra. Marcela tinha pink.med e um site de venda completo, e a abordagem saiu sem saber disso. 220 testes.
+- **09/12, também por pedido do Gabriel: variante "tem secretária"** (marca no lead; textos v13). A 2ª mensagem passa a ser: "Na verdade não sou paciente…", depois a dor com prova como aviso ("Escrevo para avisar uma coisa que notei: …"), o pedido para repassar à Dra./ao Dr. ou a quem cuida do Instagram, e a recusa. A oferta fica para depois da resposta.
+  - Motivo: em 09/12, três cirurgiões plásticos de BH (Marcela, Ana Carvalho e Kevin) recusaram pela equipe logo depois de "trabalho com páginas".
+  - Já o aviso sem oferta sobre o site da Ana com erro foi repassado à médica ("vou orientar a Dra.").
+  - Também em 09/12: Ana e Kevin ficaram como recusou, com o número suprimido; Marcela foi descartada (estrutura completa); Paulo Vale foi enviado.
 - A pergunta extra de curiosidade ficou de fora: a 2ª mensagem já é uma ("hoje os pacientes chegam mais pelo direct ou pelo WhatsApp?").
 
 **Estado em 06/12, à noite**

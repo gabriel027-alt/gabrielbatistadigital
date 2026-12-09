@@ -37,6 +37,15 @@ function substituicoes(privado, mascarar) {
   };
 }
 
+/** "Tem secretária": muda a 2ª mensagem do WhatsApp para trazer a dor como aviso útil. */
+function formSecretaria(lead, ctx) {
+  return html`<form method="post" action="/lead/${lead.id}/secretaria" class="linha-form">${campoCsrf(ctx.sessao)}
+    <div class="campo largo"><label><input type="checkbox" name="secretaria" value="sim" ${lead.secretaria ? cru('checked') : ''}> Quem atende é secretária ou equipe</label>
+    <p class="ajuda">Sinais: o contato se chama "Agendamento", a resposta automática é da equipe ou o perfil fala em "minha equipe". Marcado, a 2ª mensagem já traz o problema que você viu, como um aviso útil, e pede para repassar ao médico. Secretária repassa o que parece importante e recusa o que parece venda.</p></div>
+    <div class="campo" style="align-self:end"><button class="botao pequeno" type="submit">Salvar</button></div>
+  </form>`;
+}
+
 /** Perfil do Instagram: o que o buscador mostrou e o formulário da conferência à mão. */
 function secaoInstagram(lead, config, ctx) {
   const ig = lead.instagram;
@@ -208,6 +217,7 @@ export function paginaLead(ctx, leadId, { editar = false, instrucao = null, erro
       return html`<section class="cartao" aria-labelledby="t-escrever"><h2 id="t-escrever">Escrever o primeiro contato</h2>
       <p class="suave">${lead.canal === 'whatsapp' ? 'No WhatsApp: mensagens curtas, uma de cada vez. Elogio e pergunta agora; a dor e a solução só depois que a pessoa responder.' : 'Todo texto passa pelas camadas de qualidade: prova por frase, copywriting, humanizer, guia do idioma, exemplos de ouro e suas edições.'}</p>
       ${lead.canal === 'whatsapp' ? formElogio(ws, lead, ctx) : ''}
+      ${lead.canal === 'whatsapp' ? formSecretaria(lead, ctx) : ''}
       ${instrucao ? html`<div class="alerta info"><p><strong>Cole isto no Claude Code</strong> (usa o limite do seu plano Claude):</p><pre class="texto" id="instrucao">${instrucao}</pre><p><button class="botao pequeno" type="button" data-copiar="instrucao">Copiar instrução</button></p></div>` : ''}
       <div class="grade">
         <form method="post" action="/lead/${lead.id}/rascunho">${campoCsrf(ctx.sessao)}<button class="botao primario" type="submit">Escrever com o modelo</button><p class="ajuda">Sem IA e sem gastar nada: frases prontas, só com as provas que existem.</p></form>
@@ -220,6 +230,7 @@ export function paginaLead(ctx, leadId, { editar = false, instrucao = null, erro
     const corpoEditor = editar && rascunhoAtivo.estado === 'pronto' ? editorFormulario(rascunhoAtivo, provas, ctx) : q ? editorVisual(rascunhoAtivo, q, provas, privado, config) : html`<pre class="texto">${rascunhoAtivo.assunto}\n\n${montarCorpo(rascunhoAtivo.frases, substituicoes(privado, true))}</pre>`;
     return html`<section aria-labelledby="t-rasc"><div class="cabeca"><h2 id="t-rasc">Rascunho</h2><div>${seloNivel(rascunhoAtivo.nivel)} ${selo('neutro', `Variante ${rascunhoAtivo.variante}`)} ${selo('neutro', `Escritor: ${rascunhoAtivo.escritor}`)} ${selo('neutro', `${rascunhoAtivo.edicoes} edição(ões)`)}</div></div>
     ${rascunhoAtivo.sequencia && rascunhoAtivo.estado === 'pronto' ? formElogio(ws, lead, ctx) : ''}
+    ${rascunhoAtivo.sequencia && rascunhoAtivo.estado === 'pronto' ? formSecretaria(lead, ctx) : ''}
     ${corpoEditor}
     ${q ? html`<div class="grade secao">
       <section class="cartao" aria-labelledby="t-check"><h3 id="t-check">Lista de verificação do envio</h3>

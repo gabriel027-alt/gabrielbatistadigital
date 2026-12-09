@@ -24,6 +24,23 @@ export function criarRascunhoModelo(ws, leadId, ator = 'usuario') {
 
 export { opcoesElogio, montarElogio } from './escritor-modelo.js';
 
+/**
+ * "Tem secretária": o WhatsApp é de agendamento/equipe (nome do contato, resposta automática da equipe).
+ * Muda a 2ª mensagem para trazer a dor como aviso útil; o rascunho pronto do modelo é reescrito.
+ */
+export function marcarSecretaria(ws, leadId, sim, ator = 'usuario') {
+  const lead = ws.leads.obter(leadId);
+  if (!lead) throw new Error('lead não encontrado');
+  ws.leads.atualizar(leadId, { secretaria: Boolean(sim) });
+  ws.registro.anotar({ acao: 'secretaria-marcada', regra: 'conferencia-manual', ator, alvo: leadId, detalhe: { secretaria: Boolean(sim) } });
+  const r = lead.rascunhoId ? ws.rascunhos.obter(lead.rascunhoId) : null;
+  if (r && r.estado === 'pronto' && r.escritor === 'modelo') {
+    ws.rascunhos.atualizar(r.id, { estado: 'descartado' });
+    return criarRascunhoModelo(ws, leadId, ator);
+  }
+  return null;
+}
+
 /** Print colado (data URL PNG, já reduzido no navegador) vira arquivo da pasta de capturas do lead. */
 function salvarPrint(ws, leadId, dataUrl) {
   const m = /^data:image\/png;base64,([A-Za-z0-9+/=]+)$/.exec(String(dataUrl || '').trim());

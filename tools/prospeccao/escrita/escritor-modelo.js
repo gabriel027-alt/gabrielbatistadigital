@@ -107,6 +107,26 @@ function escreverSequencia({ lead, m, textosAtuais, dados, escolhidos, achados, 
 
   const doSite = escolhidos.some((a) => !['sem-site', 'anuncio-ativo'].includes(a.codigo));
   const publico = clinica ? s.publico.clinica : s.publico.outro;
+
+  // Com secretária no meio (marcado pelo Gabriel): a 2ª mensagem já traz a dor como aviso útil, porque a
+  // secretária repassa ao médico o que parece importante e recusa o que parece venda (09/12/2026: três
+  // cirurgiões recusaram pela equipe depois de "trabalho com páginas"; o aviso do site com erro foi repassado).
+  const dorComProva = frasesFato.filter((f) => f.tipo === 'fato');
+  if (lead.secretaria && s.secretaria && dorComProva.length) {
+    const sec = s.secretaria;
+    frases.push({ paragrafo: 1, tipo: 'apresentacao', texto: sec.apresentacao });
+    dorComProva.forEach((f, i) => frases.push({ ...f, paragrafo: 1, texto: i === 0 ? `${sec.aviso} ${minusculaInicial(f.texto)}` : f.texto }));
+    const titulo = /^(Dra?)\.\s/.exec(pessoa || '');
+    const repasse = titulo ? preencher(sec.repassar.comNome, { nome: `${titulo[1] === 'Dra' ? 'a' : 'o'} ${pessoa}` }) : sec.repassar.semNome;
+    frases.push({ paragrafo: 1, tipo: 'pergunta', texto: repasse });
+    frases.push({ paragrafo: 1, tipo: 'recusa', texto: s.recusa });
+    const sugestaoSec = frasesFato.find((f) => f.tipo === 'sugestao');
+    if (sugestaoSec) frases.push({ ...sugestaoSec, paragrafo: APOS_RESPOSTA });
+    frases.push({ paragrafo: APOS_RESPOSTA, tipo: 'oferta', texto: doSite ? s.oferta.comSite : s.oferta.semSite });
+    frases.push({ paragrafo: APOS_RESPOSTA, tipo: 'pergunta', texto: s.pergunta });
+    for (const f of frases) f.texto = aplicarPreferencias(f.texto, prefs);
+    return { idioma: lead.idioma, variante: dados.variante, escritor: 'modelo', canal: 'whatsapp', sequencia: true, secretaria: true, assunto: '', frases };
+  }
   frases.push({ paragrafo: 1, tipo: 'pergunta', texto: preencher(doSite ? s.curiosidade.comSite : s.curiosidade.semSite, { ...dados, publico }) });
   frases.push({ paragrafo: 1, tipo: 'recusa', texto: s.recusa });
 
