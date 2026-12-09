@@ -5,7 +5,7 @@ import { pontuar, anuncioFraco } from './pontuacao.js';
 import { escolherNome, limparNome } from './nome.js';
 import { whatsappPublico } from '../analise/achados.js';
 import { formatarBR, normalizarBR } from '../regras/whatsapp.js';
-import { analisarSite, abrirNavegador, analiseSemVisita, plataformaSemSite, META_SEM_VISITA } from '../analise/analisar.js';
+import { analisarSite, abrirNavegador, analiseSemVisita, analiseForaDoAr, plataformaSemSite, META_SEM_VISITA } from '../analise/analisar.js';
 import { salvarAnuncio, recalcularNota } from './anuncio.js';
 import { lerColagemAnuncios, candidatosDeAnuncios, destinoPeloLink, destinoPelaAnalise } from './anunciantes.js';
 import { buscarPerfisInstagram, usuarioInstagram, chaveInstagram, lerNumeroAbreviado } from './instagram.js';
@@ -219,7 +219,10 @@ export async function conferirInstagram(ws, leadId, dados, { navegador = null, a
       return { unidoA: outro.id };
     }
     ws.leads.atualizar(leadId, { site: destino, dominio });
-    analise = await analisar(destino, { ...op, whatsapp: zapDigitado });
+    // "Abri no meu navegador e o site não abre": a conferência humana vale mais que o 403 da visita automática.
+    analise = dados.siteForaDoAr === 'sim' || dados.siteForaDoAr === true
+      ? analiseForaDoAr(destino, { relogio: ws.relogio, canal: op.canal, whatsapp: zapDigitado, erro: (dados.erroSite || '').trim().slice(0, 60) || 'não abre' })
+      : await analisar(destino, { ...op, whatsapp: zapDigitado });
   } else if (destino && !plataformaMeta(destino)) {
     analise = await analisar(destino, { ...op, whatsapp: zapDigitado }); // Linktree e afins sem site próprio: página pública fora do Meta, mede normalmente.
   } else {

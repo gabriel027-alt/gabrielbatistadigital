@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { chromeExecutavel } from '../nucleo/caminhos.js';
 import { medirPagina, ctasNoMenu } from './medir.js';
-import { interpretar, ALVO_CAPTURA } from './achados.js';
+import { interpretar, ALVO_CAPTURA, SEVERIDADE, whatsappPublico } from './achados.js';
 
 export const TELAS = {
   pc: { viewport: { width: 1366, height: 768 }, isMobile: false, hasTouch: false },
@@ -203,6 +203,20 @@ export function analiseSemVisita(url, { relogio = Date.now, canal = 'email', wha
   const semSite = { plataforma: ps.nome, id: ps.id, url };
   const interpretacao = interpretar({ celular, pc: null, extras: {}, canal, semSite }, new Date(relogio()).getFullYear());
   return { data: new Date(relogio()).toISOString(), url, canal, semVisita: true, medicoes: { celular, pc: null }, extras: {}, recortes: {}, capturas: [], ...interpretacao };
+}
+
+/**
+ * Site que não abre para o visitante, conferido à mão pelo Gabriel no navegador dele (ex.: 403 também no Chrome).
+ * A ferramenta trata 401/403/429/503 como bloqueio de robô; a conferência humana é o que prova que está fora do ar.
+ * Com o WhatsApp público (da bio ou da página de links), o lead pode ser abordado.
+ */
+export function analiseForaDoAr(url, { relogio = Date.now, canal = 'whatsapp', whatsapp = null, erro = 'não abre' } = {}) {
+  const whatsapps = whatsapp ? [{ tipo: 'link', ...whatsapp }] : [];
+  const celular = { url, titulo: '', emails: [], whatsapps, caracteres: 0, semVisita: true };
+  const achados = [{ codigo: 'site-fora-do-ar', severidade: SEVERIDADE['site-fora-do-ar'], rotulo: `O site ${url.replace(/^https?:\/\//, '').replace(/\/$/, '')} não abre para quem visita (${erro}), conferido à mão no navegador`, valor: { erro, conferidoAMao: true, url } }];
+  const contato = canal !== 'whatsapp' || whatsappPublico(celular);
+  const veredito = contato ? { abordar: true, motivo: 'site fora do ar (conferido à mão)' } : { abordar: false, motivo: 'site fora do ar e sem WhatsApp público' };
+  return { data: new Date(relogio()).toISOString(), url, canal, semVisita: true, medicoes: { celular, pc: null }, extras: {}, recortes: {}, capturas: [], achados, sinais: {}, veredito };
 }
 
 export async function analisarSite(url, { navegador, pastaCapturas, prefixo = 'site', relogio = Date.now, canal = 'email', whatsapp = null } = {}) {

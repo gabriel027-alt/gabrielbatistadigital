@@ -78,7 +78,7 @@ Só problema que aparece na página renderizada (Chrome, 375x812, identificaçã
 | Achado | Severidade | Quando |
 | --- | --- | --- |
 | `sem-site` | 3 (muito alta) | o endereço achado é Linktree/link na bio, wa.me, Instagram ou Facebook (`plataformaSemSite`) |
-| `site-fora-do-ar` | 3 | o site não abriu; sem página não há contato, então o lead é descartado |
+| `site-fora-do-ar` | 3 | o site não abriu; sem página não há contato, então o lead é descartado. Exceção (09/12/2026): na conferência do Instagram, o Gabriel marca "abri no meu navegador e ele não abre" (um 403 que também aparece no Chrome dele); com o WhatsApp da bio ou da página de links, o lead qualifica (`analiseForaDoAr`). Sem essa marca, 401/403/429/503 continuam sendo bloqueio de robô |
 | `ssl-invalido` | 3 | erro de certificado; mede de novo ignorando o aviso e guarda o erro |
 | `link-pedido-quebrado` | 3 | link de pedido/agendamento responde 404 ou 410 a um GET simples (403/429/5xx não contam) |
 | `site-abandonado` | 3 | rodapé © de 4+ anos **e** outro achado de severidade 2+ |

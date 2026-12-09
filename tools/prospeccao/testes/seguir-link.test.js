@@ -83,6 +83,20 @@ test('conferência obrigatória: sem conseguir seguir o link, não termina; com 
   assert.deepEqual(medidas, ['https://drk.test']);
 });
 
+test('site que dá 403 também no navegador do Gabriel: "fora do ar" conferido à mão qualifica com o WhatsApp da página de links', async () => {
+  const ws = criarWsTeste();
+  const busca = await executarBusca(ws, { nicho: 'cirurgia plástica', cidade: 'Belo Horizonte', regiao: 'MG', pais: 'BR', idioma: 'pt-BR', canal: 'whatsapp', fontes: ['instagram'] },
+    { buscar: async () => ({ ok: true, text: async () => ddg('https://www.instagram.com/dra.a/', 'Dra. A (@dra.a)', '5.600 seguidores') }), pausa: 0 });
+  const id = busca.leadIds[0];
+  const net = internet({ 'https://linktr.ee/dra.a': { html: '<a href="http://www.draa.test/">Site Dra A</a>' } });
+  await conferirInstagram(ws, id, { linkBio: 'linktr.ee/dra.a', bioTexto: 'Cirurgiã plástica em BH', whatsappNumero: NUM, siteForaDoAr: 'sim', erroSite: '403 Forbidden' },
+    { seguir: (u) => seguirLinkDaBio(u, { buscar: net.buscar }), analisar: async () => { throw new Error('não deveria medir: o Gabriel já viu o erro'); } });
+  const lead = ws.leads.obter(id);
+  assert.equal(lead.estado, 'analisado');
+  assert.ok(lead.motivos.some((m) => /não abre para quem visita \(403 Forbidden\), conferido à mão/.test(m.motivo)));
+  assert.equal(lead.whatsapp.numero, NUM);
+});
+
 test('bio com vários links ("e mais 1"): só o WhatsApp não basta para dizer "sem site"', async () => {
   const ws = criarWsTeste();
   const busca = await executarBusca(ws, { nicho: 'cirurgia plástica', cidade: 'Belo Horizonte', regiao: 'MG', pais: 'BR', idioma: 'pt-BR', canal: 'whatsapp', fontes: ['instagram'] },
