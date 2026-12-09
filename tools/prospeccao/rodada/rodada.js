@@ -34,25 +34,46 @@ export const VERSAO_ROTACAO = 2;
  * O bloco das capitais vem desligado.
  */
 export const BLOCOS = {
-  'brasil-mg': 'Brasil · Minas Gerais',
+  'brasil-mg': 'Brasil · Minas Gerais (o próprio profissional atende)',
+  'brasil-secretaria': 'Brasil · Minas Gerais (com secretária no meio)',
   'brasil-capitais': 'Brasil · capitais (segundo bloco)',
   'eua-clinicas': 'Estados Unidos · clínicas',
 };
-const NICHOS_BR = ['clínica de estética', 'dentista', 'harmonização facial', 'cirurgia plástica', 'psicologia'];
+/**
+ * 09/12/2026, pedido do Gabriel: diversificar e priorizar quem fala direto com o dono.
+ * Profissional autônomo ou consultório pequeno costuma atender o próprio WhatsApp (harmonização: 2 de 5 responderam).
+ * Clínica com recepção (dentista, cirurgia plástica) recusa pela equipe (3 de 3 em 09/12): bloco à parte, desligado.
+ */
+const NICHOS_BR = ['harmonização facial', 'biomédica esteta', 'esteticista', 'nutricionista', 'fisioterapeuta', 'psicologia'];
+const NICHOS_BR_SECRETARIA = ['dentista', 'cirurgia plástica'];
 const CIDADES_MG = [['Belo Horizonte', 'MG'], ['Montes Claros', 'MG'], ['Uberlândia', 'MG'], ['Juiz de Fora', 'MG'], ['Contagem', 'MG']];
 const CAPITAIS = [['São Paulo', 'SP'], ['Rio de Janeiro', 'RJ'], ['Curitiba', 'PR'], ['Brasília', 'DF'], ['Goiânia', 'GO']];
 const NICHOS_EUA = ['med spa', 'cosmetic dentist', 'dental clinic'];
 const CIDADES_EUA = [['Raleigh', 'NC'], ['Charlotte', 'NC'], ['Austin', 'TX'], ['Tampa', 'FL']];
 
 export function propostaPadrao() {
-  const br = (cidades, bloco, ativo) => cidades.flatMap(([cidade, regiao]) => NICHOS_BR.map((nicho) => ({ nicho, cidade, regiao, pais: 'BR', idioma: 'pt-BR', canal: 'whatsapp', bloco, ativo })));
+  const br = (cidades, bloco, ativo, nichos = NICHOS_BR) => cidades.flatMap(([cidade, regiao]) => nichos.map((nicho) => ({ nicho, cidade, regiao, pais: 'BR', idioma: 'pt-BR', canal: 'whatsapp', bloco, ativo })));
   const mg = br(CIDADES_MG, 'brasil-mg', true);
   const eua = CIDADES_EUA.flatMap(([cidade, regiao]) => NICHOS_EUA.map((nicho) => ({ nicho, cidade, regiao, pais: 'US', idioma: 'en', canal: 'email', bloco: 'eua-clinicas', ativo: true })));
   // Intercala: dois itens do Brasil para um dos EUA, na ordem das cidades.
   const itens = [];
   let u = 0;
   mg.forEach((item, i) => { itens.push(item); if (i % 2 === 1 && u < eua.length) itens.push(eua[u++]); });
-  itens.push(...eua.slice(u), ...br(CAPITAIS, 'brasil-capitais', false));
+  itens.push(...eua.slice(u), ...br(CIDADES_MG, 'brasil-secretaria', false, NICHOS_BR_SECRETARIA), ...br(CAPITAIS, 'brasil-capitais', false));
+  return itens;
+}
+
+/**
+ * Propõe a rotação padrão atual a um workspace já migrado. A rotação ativa continua gravada, mas, enquanto a
+ * proposta aguardar, a rodada só mede de novo a fila (como na migração). O Gabriel aprova em Configurações.
+ */
+export function proporRotacao(ws, motivo, ator = 'claude-code') {
+  const agora = new Date(ws.relogio()).toISOString();
+  const itens = propostaPadrao();
+  ws.alterarConfig((c) => {
+    c.rodada = { ...(c.rodada || {}), versao: Math.max(c.rodada?.versao || 1, VERSAO_ROTACAO), proposta: { itens, estado: 'aguardando', criadaEm: agora, motivo } };
+  });
+  ws.registro.anotar({ acao: 'rotacao-proposta', regra: 'rotacao-aprovada-pelo-usuario', ator, detalhe: { motivo, proposta: itens.length } });
   return itens;
 }
 

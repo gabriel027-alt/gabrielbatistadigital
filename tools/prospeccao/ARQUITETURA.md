@@ -103,7 +103,7 @@ Lead é recomendado só com dor muito alta ou alta, contato público do canal e 
 
 ### Rotação proposta
 
-`rodada/rodada.js`: `migrarRotacao` (uma vez, versão 2) tira limpeza residencial da rotação ativa (vai para `rodada.retirados`; leads e histórico ficam) e grava `rodada.proposta` com estado `aguardando`. Enquanto aguardar, a rodada não busca nem grava brief: só mede de novo a fila e o resumo diz "rotação nova aguardando sua aprovação". `aprovarProposta` (botão em Configurações) e `alternarBloco` (capitais, desligadas por padrão).
+`rodada/rodada.js`: `migrarRotacao` (uma vez, versão 2) tira limpeza residencial da rotação ativa (vai para `rodada.retirados`; leads e histórico ficam) e grava `rodada.proposta` com estado `aguardando`. Enquanto aguardar, a rodada não busca nem grava brief: só mede de novo a fila e o resumo diz "rotação nova aguardando sua aprovação". `aprovarProposta` (botão em Configurações) e `alternarBloco` (capitais, desligadas por padrão). `proporRotacao` grava a rotação padrão atual como nova proposta num workspace já migrado (mesma regra: até aprovar, só mede). Desde 09/12/2026 o Brasil prioriza nichos em que o próprio profissional atende o WhatsApp (harmonização, biomédica esteta, esteticista, nutricionista, fisioterapeuta, psicologia); dentista e cirurgia plástica, que filtram pela secretária, ficam no bloco `brasil-secretaria`, desligado.
 
 ## Fontes (03/12/2026)
 

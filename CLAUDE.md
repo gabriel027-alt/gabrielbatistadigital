@@ -109,6 +109,11 @@ Tudo está na `revisao-site`, sem deploy. São 205 testes (`npm.cmd run prospecc
   - Motivo: em 09/12, três cirurgiões plásticos de BH (Marcela, Ana Carvalho e Kevin) recusaram pela equipe logo depois de "trabalho com páginas".
   - Já o aviso sem oferta sobre o site da Ana com erro foi repassado à médica ("vou orientar a Dra.").
   - Também em 09/12: Ana e Kevin ficaram como recusou, com o número suprimido; Marcela foi descartada (estrutura completa); Paulo Vale foi enviado.
+- **09/12, pedido do Gabriel: diversificar os nichos e priorizar quem fala direto com o dono.** Foi feita uma proposta de rotação nova, que aguarda a aprovação dele em Configurações; até lá, a rodada só mede a fila de novo.
+  - MG ligado: harmonização facial, biomédica esteta, esteticista, nutricionista, fisioterapeuta e psicologia.
+  - Dentista e cirurgia plástica foram para o bloco "com secretária", desligado.
+  - Os EUA não mudaram.
+  - Dados que levaram à mudança: em harmonização, 2 de 5 responderam; em cirurgia plástica, 3 de 3 recusaram pela equipe.
 - A pergunta extra de curiosidade ficou de fora: a 2ª mensagem já é uma ("hoje os pacientes chegam mais pelo direct ou pelo WhatsApp?").
 
 **Estado em 06/12, à noite**

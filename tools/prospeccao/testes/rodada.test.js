@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync, spawn } from 'node:child_process';
-import { executarRodada, lerRotacaoTexto, configRodada, resumosDe, textoResumo, migrarRotacao, aprovarProposta, alternarBloco, ROTACAO_ANTIGA, VERSAO_ROTACAO } from '../rodada/rodada.js';
+import { executarRodada, lerRotacaoTexto, configRodada, resumosDe, textoResumo, migrarRotacao, proporRotacao, aprovarProposta, alternarBloco, ROTACAO_ANTIGA, VERSAO_ROTACAO } from '../rodada/rodada.js';
 import { pausar } from '../regras/operacoes.js';
 import { aprovar } from '../regras/checklist.js';
 import { Colecao } from '../nucleo/armazenamento.js';
@@ -65,7 +65,9 @@ test('rotação nova: proposta tem Brasil (WhatsApp, MG; capitais desligadas) e 
   assert.throws(() => aprovarProposta(ws, 'usuario'), /aguardando/, 'aprovar duas vezes não faz nada');
   const cr = configRodada(ws.config());
   assert.equal(cr.proposta.estado, 'aprovada');
-  assert.equal(cr.ativos.length, 25 + 12);
+  assert.equal(cr.ativos.length, 30 + 12);
+  assert.ok(cr.rotacao.filter((x) => x.bloco === 'brasil-secretaria').every((x) => x.ativo === false), 'com secretária: desligado');
+  assert.ok(!cr.ativos.some((x) => /dentista|cirurgia/.test(x.nicho)), 'dentista e cirurgia plástica fora dos ativos');
   assert.ok(ws.registro.ler().some((l) => l.acao === 'rotacao-aprovada'));
   const chamadas = [];
   const r = await executarRodada(ws, { buscaFn: buscaFalsa(chamadas), reanalisarFn: semMudanca });
@@ -73,7 +75,7 @@ test('rotação nova: proposta tem Brasil (WhatsApp, MG; capitais desligadas) e 
   assert.equal(r.resumo.item.canal, 'whatsapp');
   // Ligar o bloco das capitais acrescenta os itens dele aos ativos.
   alternarBloco(ws, 'brasil-capitais', true);
-  assert.equal(configRodada(ws.config()).ativos.length, 25 + 12 + 25);
+  assert.equal(configRodada(ws.config()).ativos.length, 30 + 12 + 30);
   // Migração roda uma vez só.
   assert.equal(migrarRotacao(ws), false);
 });
@@ -209,4 +211,19 @@ for (let i = 0; i < 40; i += 1) c.inserir({ p: process.pid, i });`;
   const rodar = () => new Promise((ok, erro) => { const p = spawn(process.execPath, [arquivo, pasta]); p.on('exit', (c) => (c === 0 ? ok() : erro(new Error(`saiu ${c}`)))); });
   await Promise.all([rodar(), rodar(), rodar()]);
   assert.equal(new Colecao(pasta, 'itens', 'it').todos().length, 120);
+});
+
+test('proporRotacao: workspace já aprovado ganha a proposta nova aguardando; a rodada só mede até aprovar', async () => {
+  const ws = criarWsTeste();
+  migrarRotacao(ws);
+  aprovarProposta(ws, 'usuario');
+  const itens = proporRotacao(ws, 'teste');
+  assert.ok(itens.some((x) => x.nicho === 'nutricionista' && x.ativo));
+  const cr = configRodada(ws.config());
+  assert.equal(cr.proposta.estado, 'aguardando');
+  const chamadas = [];
+  await executarRodada(ws, { buscaFn: buscaFalsa(chamadas), reanalisarFn: semMudanca });
+  assert.deepEqual(chamadas, [], 'sem busca enquanto aguarda');
+  aprovarProposta(ws, 'usuario');
+  assert.equal(configRodada(ws.config()).ativos.length, 30 + 12);
 });
