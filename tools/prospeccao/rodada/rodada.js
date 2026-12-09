@@ -42,7 +42,8 @@ export const BLOCOS = {
 /**
  * 09/12/2026, pedido do Gabriel: diversificar e priorizar quem fala direto com o dono.
  * Profissional autônomo ou consultório pequeno costuma atender o próprio WhatsApp (harmonização: 2 de 5 responderam).
- * Clínica com recepção (dentista, cirurgia plástica) recusa pela equipe (3 de 3 em 09/12): bloco à parte, desligado.
+ * Clínica com recepção (dentista, cirurgia plástica) recusa pela equipe (3 de 3 em 09/12): bloco à parte, ligado,
+ * mas com menos itens na rotação; na nota, quem fala direto com o dono sobe (busca/pontuacao.js, acessoAoDono).
  */
 const NICHOS_BR = ['harmonização facial', 'biomédica esteta', 'esteticista', 'nutricionista', 'fisioterapeuta', 'psicologia'];
 const NICHOS_BR_SECRETARIA = ['dentista', 'cirurgia plástica'];
@@ -53,13 +54,17 @@ const CIDADES_EUA = [['Raleigh', 'NC'], ['Charlotte', 'NC'], ['Austin', 'TX'], [
 
 export function propostaPadrao() {
   const br = (cidades, bloco, ativo, nichos = NICHOS_BR) => cidades.flatMap(([cidade, regiao]) => nichos.map((nicho) => ({ nicho, cidade, regiao, pais: 'BR', idioma: 'pt-BR', canal: 'whatsapp', bloco, ativo })));
-  const mg = br(CIDADES_MG, 'brasil-mg', true);
+  // Com secretária: continua na rotação, mas aparece menos (1 a cada 3 itens de quem atende o próprio WhatsApp).
+  const sec = br(CIDADES_MG, 'brasil-secretaria', true, NICHOS_BR_SECRETARIA);
+  const mg = [];
+  br(CIDADES_MG, 'brasil-mg', true).forEach((item, i) => { mg.push(item); if (i % 3 === 2 && sec.length) mg.push(sec.shift()); });
+  mg.push(...sec);
   const eua = CIDADES_EUA.flatMap(([cidade, regiao]) => NICHOS_EUA.map((nicho) => ({ nicho, cidade, regiao, pais: 'US', idioma: 'en', canal: 'email', bloco: 'eua-clinicas', ativo: true })));
   // Intercala: dois itens do Brasil para um dos EUA, na ordem das cidades.
   const itens = [];
   let u = 0;
   mg.forEach((item, i) => { itens.push(item); if (i % 2 === 1 && u < eua.length) itens.push(eua[u++]); });
-  itens.push(...eua.slice(u), ...br(CIDADES_MG, 'brasil-secretaria', false, NICHOS_BR_SECRETARIA), ...br(CAPITAIS, 'brasil-capitais', false));
+  itens.push(...eua.slice(u), ...br(CAPITAIS, 'brasil-capitais', false));
   return itens;
 }
 

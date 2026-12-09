@@ -44,7 +44,7 @@ export function salvarAnuncio(ws, leadId, { plataforma, destino, fonte, extras =
 export function recalcularNota(ws, leadId) {
   const lead = ws.leads.obter(leadId);
   const analise = lead.analiseId ? ws.analises.obter(lead.analiseId) : null;
-  const r = pontuar({ achados: analise?.achados || [], sinais: { ...(analise?.sinais || {}), instagram: lead.instagram }, emails: lead.emails, dominio: lead.dominio, anunciaGoogle: lead.sinais?.anunciaGoogle, nicho: lead.nicho, anuncio: lead.anuncio });
+  const r = pontuar({ achados: analise?.achados || [], sinais: { ...(analise?.sinais || {}), instagram: lead.instagram, secretaria: lead.secretaria }, emails: lead.emails, dominio: lead.dominio, anunciaGoogle: lead.sinais?.anunciaGoogle, nicho: lead.nicho, anuncio: lead.anuncio });
   ws.leads.atualizar(leadId, { nota: r.nota, motivos: r.motivos });
   return r;
 }

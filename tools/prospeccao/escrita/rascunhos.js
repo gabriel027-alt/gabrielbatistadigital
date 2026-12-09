@@ -7,6 +7,7 @@ import { registrarEdicao } from '../qualidade/aprendizado.js';
 import { TIPOS_FRASE } from '../qualidade/texto.js';
 import { classificarNivel } from '../regras/nivel.js';
 import { montarCorpo } from '../qualidade/texto.js';
+import { recalcularNota } from '../busca/anuncio.js';
 
 function guardar(ws, lead, dados, ator) {
   const nivel = classificarNivel({ texto: `${dados.assunto}\n${montarCorpo(dados.frases)}`, primeiroContato: true }).nivel;
@@ -32,6 +33,7 @@ export function marcarSecretaria(ws, leadId, sim, ator = 'usuario') {
   const lead = ws.leads.obter(leadId);
   if (!lead) throw new Error('lead não encontrado');
   ws.leads.atualizar(leadId, { secretaria: Boolean(sim) });
+  if (lead.analiseId) recalcularNota(ws, leadId);
   ws.registro.anotar({ acao: 'secretaria-marcada', regra: 'conferencia-manual', ator, alvo: leadId, detalhe: { secretaria: Boolean(sim) } });
   const r = lead.rascunhoId ? ws.rascunhos.obter(lead.rascunhoId) : null;
   if (r && r.estado === 'pronto' && r.escritor === 'modelo') {

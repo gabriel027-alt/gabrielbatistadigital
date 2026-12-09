@@ -111,7 +111,8 @@ Tudo está na `revisao-site`, sem deploy. São 205 testes (`npm.cmd run prospecc
   - Também em 09/12: Ana e Kevin ficaram como recusou, com o número suprimido; Marcela foi descartada (estrutura completa); Paulo Vale foi enviado.
 - **09/12, pedido do Gabriel: diversificar os nichos e priorizar quem fala direto com o dono.** Foi feita uma proposta de rotação nova, que aguarda a aprovação dele em Configurações; até lá, a rodada só mede a fila de novo.
   - MG ligado: harmonização facial, biomédica esteta, esteticista, nutricionista, fisioterapeuta e psicologia.
-  - Dentista e cirurgia plástica foram para o bloco "com secretária", desligado.
+  - Dentista e cirurgia plástica seguem ligados no bloco "com secretária", mas aparecem menos: 1 item a cada 3 dos outros (correção do Gabriel: "não se trata de desligar").
+  - Na nota, conta o acesso ao dono, sem descartar ninguém: bio com "agende comigo" ou "fale comigo" sobe (+8); bio com equipe ou secretária desce (−10); a marca "tem secretária" desce (−12); nicho de clínica com recepção desce um pouco (−6).
   - Os EUA não mudaram.
   - Dados que levaram à mudança: em harmonização, 2 de 5 responderam; em cirurgia plástica, 3 de 3 recusaram pela equipe.
 - A pergunta extra de curiosidade ficou de fora: a 2ª mensagem já é uma ("hoje os pacientes chegam mais pelo direct ou pelo WhatsApp?").

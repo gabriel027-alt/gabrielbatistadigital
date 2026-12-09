@@ -65,9 +65,12 @@ test('rotação nova: proposta tem Brasil (WhatsApp, MG; capitais desligadas) e 
   assert.throws(() => aprovarProposta(ws, 'usuario'), /aguardando/, 'aprovar duas vezes não faz nada');
   const cr = configRodada(ws.config());
   assert.equal(cr.proposta.estado, 'aprovada');
-  assert.equal(cr.ativos.length, 30 + 12);
-  assert.ok(cr.rotacao.filter((x) => x.bloco === 'brasil-secretaria').every((x) => x.ativo === false), 'com secretária: desligado');
-  assert.ok(!cr.ativos.some((x) => /dentista|cirurgia/.test(x.nicho)), 'dentista e cirurgia plástica fora dos ativos');
+  assert.equal(cr.ativos.length, 30 + 10 + 12);
+  const brAtivos = cr.ativos.filter((x) => x.pais === 'BR');
+  const comSec = brAtivos.filter((x) => x.bloco === 'brasil-secretaria');
+  assert.equal(comSec.length, 10, 'dentista e cirurgia plástica continuam ligados');
+  assert.ok(comSec.length * 3 === brAtivos.length - comSec.length, 'mas aparecem 1 a cada 3');
+  assert.equal(brAtivos.findIndex((x) => x.bloco === 'brasil-secretaria'), 3, 'o primeiro vem depois de 3 de quem atende');
   assert.ok(ws.registro.ler().some((l) => l.acao === 'rotacao-aprovada'));
   const chamadas = [];
   const r = await executarRodada(ws, { buscaFn: buscaFalsa(chamadas), reanalisarFn: semMudanca });
@@ -75,7 +78,7 @@ test('rotação nova: proposta tem Brasil (WhatsApp, MG; capitais desligadas) e 
   assert.equal(r.resumo.item.canal, 'whatsapp');
   // Ligar o bloco das capitais acrescenta os itens dele aos ativos.
   alternarBloco(ws, 'brasil-capitais', true);
-  assert.equal(configRodada(ws.config()).ativos.length, 30 + 12 + 30);
+  assert.equal(configRodada(ws.config()).ativos.length, 30 + 10 + 12 + 30);
   // Migração roda uma vez só.
   assert.equal(migrarRotacao(ws), false);
 });
@@ -225,5 +228,5 @@ test('proporRotacao: workspace já aprovado ganha a proposta nova aguardando; a 
   await executarRodada(ws, { buscaFn: buscaFalsa(chamadas), reanalisarFn: semMudanca });
   assert.deepEqual(chamadas, [], 'sem busca enquanto aguarda');
   aprovarProposta(ws, 'usuario');
-  assert.equal(configRodada(ws.config()).ativos.length, 30 + 12);
+  assert.equal(configRodada(ws.config()).ativos.length, 30 + 10 + 12);
 });

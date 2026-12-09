@@ -101,3 +101,17 @@ test('lista da Expertise que não existe vira nota clara, sem derrubar a busca',
   const busca = await executarBusca(ws, { nicho: 'house cleaning', cidade: 'Charlotte', regiao: 'NC', pais: 'US', fontes: ['expertise'] }, { buscar: falsoFetch });
   assert.match(busca.erros[0], /nenhuma lista encontrada para Charlotte.*house-cleaning.*Cole o link/);
 });
+
+test('acesso ao dono: quem fala direto sobe, equipe/secretária desce; nenhum é descartado por isso', () => {
+  const base = { achados: [{ codigo: 'sem-site', rotulo: 'Sem site' }] };
+  const dono = pontuar({ ...base, nicho: 'nutricionista', sinais: { instagram: { bioTexto: 'Nutri em BH. Agende comigo pelo WhatsApp' } } });
+  const neutro = pontuar({ ...base, nicho: 'nutricionista', sinais: { instagram: { bioTexto: 'Nutri em BH' } } });
+  const equipe = pontuar({ ...base, nicho: 'nutricionista', sinais: { instagram: { bioTexto: 'Agendamento com nossa equipe' } } });
+  const nichoSec = pontuar({ ...base, nicho: 'cirurgia plástica', sinais: { instagram: { bioTexto: 'Cirurgião plástico' } } });
+  const nichoSecDono = pontuar({ ...base, nicho: 'cirurgia plástica', sinais: { instagram: { bioTexto: 'Fale comigo' } } });
+  const marcado = pontuar({ ...base, nicho: 'nutricionista', sinais: { secretaria: true, instagram: { bioTexto: 'Agende comigo' } } });
+  assert.ok(dono.nota > neutro.nota && neutro.nota > equipe.nota);
+  assert.ok(nichoSecDono.nota > nichoSec.nota, 'cirurgião que atende direto sobe');
+  assert.ok(marcado.nota < neutro.nota, 'a marca do Gabriel vale mais que a bio');
+  for (const r of [dono, neutro, equipe, nichoSec, marcado]) assert.equal(r.qualifica, true);
+});

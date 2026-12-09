@@ -82,6 +82,22 @@ export function valorDoNicho(nicho = '') {
   return null;
 }
 
+/**
+ * Acesso ao dono (09/12/2026): quem atende o próprio WhatsApp conversa; com secretária no meio, a equipe
+ * recusa pelo médico (3 de 3 cirurgiões em 09/12). Não descarta ninguém: só ordena a fila.
+ */
+export const NICHOS_COM_SECRETARIA = /dentist|odonto|cirurgi|pl[áa]stic|dermatolog/i;
+const BIO_DONO = /agende comigo|fale comigo|me chama|me mande|direto comigo|eu atendo|atendo pessoalmente/i;
+const BIO_EQUIPE = /secret[áa]ri|nossa equipe|minha equipe|equipe de (agendamento|atendimento)|recep[çc][ãa]o|central de (agendamento|atendimento)|agendamento com a equipe/i;
+export function acessoAoDono({ nicho = '', sinais = {} }) {
+  const bio = sinais.instagram?.bioTexto || '';
+  if (sinais.secretaria) return { pontos: -12, motivo: 'quem atende é secretária ou equipe (marcado por você): o dono é mais difícil de alcançar' };
+  if (BIO_DONO.test(bio)) return { pontos: 8, motivo: `fala direto com o profissional (bio: "${BIO_DONO.exec(bio)[0]}")` };
+  if (BIO_EQUIPE.test(bio)) return { pontos: -10, motivo: `contato provável pela equipe (bio: "${BIO_EQUIPE.exec(bio)[0]}")` };
+  if (NICHOS_COM_SECRETARIA.test(nicho)) return { pontos: -6, motivo: 'nicho que costuma ter secretária no WhatsApp: fica atrás de quem fala direto com o dono' };
+  return null;
+}
+
 /** Reputação forte: avaliações que o visitante vê na página, com a fonte. */
 export function reputacaoForte(sinais = {}) {
   const a = sinais.avaliacoes;
@@ -156,6 +172,8 @@ export function pontuar({ achados = [], sinais = {}, emails = [], dominio = '', 
   if (ig?.bioTemAgendar === 'nao') add(3, 'bio do Instagram sem chamada para agendar', 'sinal');
   const nichoValor = valorDoNicho(nicho);
   if (nichoValor) add(nichoValor.pontos, nichoValor.motivo, 'nicho');
+  const dono = acessoAoDono({ nicho, sinais });
+  if (dono) add(dono.pontos, dono.motivo, 'sinal');
   if (sinais.anosNoMercado >= 10) add(5, `${sinais.anosNoMercado} anos no mercado: negócio estabelecido`, 'sinal');
   else if (sinais.anosNoMercado >= 3) add(2, `${sinais.anosNoMercado} anos no mercado`, 'sinal');
   if (sinais.contratando) add(5, `está contratando ("${sinais.contratando}")`, 'sinal');
