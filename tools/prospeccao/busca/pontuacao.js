@@ -104,6 +104,8 @@ export function acessoAoDono({ nicho = '', sinais = {} }) {
  * 15 mil seguidores é bom lead; poucas publicações só baixam a nota.
  */
 export const PERFIL_MINIMO = { seguidores: 1000, publicacoes: 100 };
+/** Seguidores a partir dos quais o perfil é "grande" e a nota cai (pedido do Gabriel, 10/12/2026). */
+export const PERFIL_GRANDE = 100000;
 const BIO_TICKET_BAIXO = /sobrancelh|c[íi]lios|\blash|depila[çc]|unhas?\b|manicure|nail|alongamento|massag|drenagem|limpeza de pele|design de|brow|spa dos p[ée]s|podolog|maquiag|penteado|cabel|escova|tran[çc]as/i;
 const BIO_TICKET_ALTO = /fotodepila|est[ée]tica (facial|corporal|avan[çc]ada)|harmoniza|botox|toxina|preench|bioestimul|lipo|laser|implante|lentes?\b|ortodon|cirurg|\bfios\b|skinbooster|microagulh|criol|emagrec|ultraformer|hifu|micropigment|dermat|odonto|dentist|psic[óo]log|fisioter|nutri|m[ée]dic|biom[ée]dic|\bdra?\.? /i;
 export function filtroDePerfil(ig = {}) {
@@ -186,7 +188,9 @@ export function pontuar({ achados = [], sinais = {}, emails = [], dominio = '', 
   }
   // Instagram: seguidores como reputação (com a fonte do número), perfil parado e bio sem agendar. Só sinais.
   const ig = sinais.instagram;
-  if (ig?.seguidores >= 1000) add(fraco ? 10 : 3, `${ig.seguidores.toLocaleString('pt-BR')} seguidores no Instagram (${ig.fonteNumeros || 'fonte não anotada'})`, 'sinal');
+  // Perfil grande (100 mil ou mais) já costuma ter equipe, site e funil próprio: 3 de 3 anunciantes assim em 10/12.
+  if (ig?.seguidores >= PERFIL_GRANDE) add(-20, `perfil grande: ${ig.seguidores.toLocaleString('pt-BR')} seguidores (${PERFIL_GRANDE.toLocaleString('pt-BR')} ou mais costuma ter equipe e estrutura própria)`, 'sinal');
+  else if (ig?.seguidores >= 1000) add(fraco ? 10 : 3, `${ig.seguidores.toLocaleString('pt-BR')} seguidores no Instagram (${ig.fonteNumeros || 'fonte não anotada'})`, 'sinal');
   if (ig?.publicacoes != null && ig.publicacoes < PERFIL_MINIMO.publicacoes) add(-8, `perfil recente ou pouco usado: ${ig.publicacoes} publicações (menos de ${PERFIL_MINIMO.publicacoes})`, 'sinal');
   if (ig?.parado) add(3, `perfil do Instagram sem publicação desde ${ig.ultimaPublicacao.split('-').reverse().join('/')}`, 'sinal');
   if (ig?.bioTemAgendar === 'nao') add(3, 'bio do Instagram sem chamada para agendar', 'sinal');

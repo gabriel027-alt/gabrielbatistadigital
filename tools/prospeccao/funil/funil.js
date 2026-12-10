@@ -1,4 +1,5 @@
 import { listaDeVerificacao } from '../regras/checklist.js';
+import { porPrioridade } from '../nucleo/prioridade.js';
 
 /**
  * Funil: em que etapa cada lead está, há quantos dias, e qual a próxima ação.
@@ -131,8 +132,8 @@ export function montarFunil(ws, filtros = {}, agora = ws.relogio()) {
     colunas[etapa].push({ lead, etapa, dias: inicio ? Math.max(0, Math.floor((agora - Date.parse(inicio)) / DIA)) : 0, proxima, canal: lead.canal || 'email' });
   }
   for (const c of Object.values(colunas)) c.sort((a, b) => Number(b.proxima.precisaDeMim) - Number(a.proxima.precisaDeMim) || b.dias - a.dias);
-  // Conferir à mão: a melhor nota primeiro (quem anuncia não fica atrás de perfil antigo de nota baixa).
-  if (colunas.conferir) colunas.conferir.sort((a, b) => (b.lead.nota ?? -1) - (a.lead.nota ?? -1) || b.dias - a.dias);
+  // Colunas de prospectar: anúncio do Meta primeiro, depois a nota (nucleo/prioridade.js).
+  for (const id of ['conferir', 'analisado', 'aprovado']) colunas[id]?.sort((a, b) => porPrioridade(a.lead, b.lead) || b.dias - a.dias);
   const filtrados = filtrarLeads(noFunil, filtros);
   const enviados = filtrados.filter((l) => l.enviadoEm).length;
   const responderam = filtrados.filter((l) => ['yes', 'outra', 'no'].includes(l.resultado?.tipo)).length;

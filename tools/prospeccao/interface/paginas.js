@@ -1,5 +1,6 @@
 import { html, cru, dataHora } from './html.js';
 import { pagina, selo, seloNivel, campoCsrf, VERSAO } from './layout.js';
+import { porPrioridade } from '../nucleo/prioridade.js';
 import { situacaoLimite } from '../regras/limite.js';
 import { emSilencio, formatarHora } from '../regras/agenda.js';
 import { listaDeVerificacao } from '../regras/checklist.js';
@@ -112,7 +113,7 @@ export function paginaHoje(ctx) {
   const fila = ws.fila.filtrar((f) => f.estado === 'agendado').sort((a, b) => a.agendadoPara.localeCompare(b.agendadoPara));
   const aguardando = leads.filter((l) => l.estado === 'enviado');
   const lembretes = aguardando.filter((l) => agora - Date.parse(l.enviadoEm) >= 7 * 86400000);
-  const prontos = leads.filter((l) => l.estado === 'analisado').sort((a, b) => b.nota - a.nota);
+  const prontos = leads.filter((l) => l.estado === 'analisado').sort(porPrioridade);
   const integridade = ws.registro.verificar();
 
   const alertas = [];

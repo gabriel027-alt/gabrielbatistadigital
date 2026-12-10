@@ -157,6 +157,12 @@ Tudo está na `revisao-site`, sem deploy. São 205 testes (`npm.cmd run prospecc
       - rede ou franquia, cuja bio cita duas ou mais contas com o mesmo começo do @, é descartada (4 unidades de uma rede entraram e foram descartadas à mão);
       - perfil pessoal que cita o @dra… na bio vira o perfil profissional (uma lead foi trocada à mão);
       - os números passam a citar "trecho do resultado da Tavily".
+    - **Conferência do Gabriel dos 5 anunciantes (10/12, 11h):** 3 com estrutura grande (site, funil ou quiz) e acima de 100 mil seguidores, descartados; um @ desatualizado, trocado pelo perfil novo da clínica; um ótimo (14,7 mil seguidores, só WhatsApp na bio).
+    - **Pedidos do Gabriel (10/12):**
+      - perfil com 100 mil seguidores ou mais perde 20 pontos (`PERFIL_GRANDE`, `busca/pontuacao.js`);
+      - os leads de anúncio do Meta ficam **sempre no topo** das listas de prospectar (Fila do dia, Hoje e as colunas Conferir à mão, Analisado e Aprovado do Funil);
+      - um lead do Instagram só sobe para esse topo quando parece se enquadrar totalmente no perfil, o que hoje é nota 70 ou mais (`PERFIL_COMPLETO`, `nucleo/prioridade.js`).
+      - Até 10/12, todos os enviados e respondidos vieram da busca do Instagram; nenhum de anúncio.
 
 **Estado em 06/12, à noite**
 - **Canais de aviso:**

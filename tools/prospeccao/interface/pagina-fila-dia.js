@@ -8,6 +8,7 @@ import { montarCorpo } from '../qualidade/texto.js';
 import { APOS_RESPOSTA } from '../escrita/escritor-modelo.js';
 import { formElogio } from './form-elogio.js';
 import { formDescartar } from './form-descartar.js';
+import { porPrioridade } from '../nucleo/prioridade.js';
 
 /**
  * Fila do dia: tudo o que a rodada deixou pronto, numa tela só, na ordem do que rende mais.
@@ -72,10 +73,10 @@ export function paginaFilaDia(ctx) {
   const limWhats = situacaoLimite(ws, agora, 'whatsapp');
   const limEmail = situacaoLimite(ws, agora, 'email');
   const fila = ws.fila.filtrar((f) => f.estado === 'agendado').sort((a, b) => a.agendadoPara.localeCompare(b.agendadoPara));
-  const nota = (r) => ws.leads.obter(r.leadId)?.nota ?? 0;
-  const prontos = ws.rascunhos.filtrar((r) => r.estado === 'pronto' && ws.leads.obter(r.leadId)).sort((a, b) => nota(b) - nota(a));
-  const semRascunho = ws.leads.filtrar((l) => l.estado === 'analisado').sort((a, b) => (b.nota ?? 0) - (a.nota ?? 0));
-  const conferir = ws.leads.filtrar((l) => l.estado === 'conferir').sort((a, b) => (b.instagram?.seguidores ?? 0) - (a.instagram?.seguidores ?? 0));
+  // Anúncio do Meta primeiro; Instagram só no topo quando se enquadra totalmente (nucleo/prioridade.js).
+  const prontos = ws.rascunhos.filtrar((r) => r.estado === 'pronto' && ws.leads.obter(r.leadId)).sort((a, b) => porPrioridade(ws.leads.obter(a.leadId), ws.leads.obter(b.leadId)));
+  const semRascunho = ws.leads.filtrar((l) => l.estado === 'analisado').sort(porPrioridade);
+  const conferir = ws.leads.filtrar((l) => l.estado === 'conferir').sort(porPrioridade);
   const aguardando = ws.leads.filtrar((l) => l.estado === 'enviado');
   const passos = fila.length + prontos.length + semRascunho.length + conferir.length;
 
