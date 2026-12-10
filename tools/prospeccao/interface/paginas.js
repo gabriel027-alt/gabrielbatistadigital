@@ -213,6 +213,11 @@ export function paginaBuscar(ctx, { job = null, buscaId = null } = {}) {
     <code>link do anúncio | destino | nome da página | ativo desde</code>. Destino é o endereço para onde o anúncio leva (site, wa.me, instagram.com/…) ou a palavra "formulário".
     Exemplo: <code>https://www.facebook.com/ads/library/?id=123 | wa.me/55DDNUMERO | Clínica X | 10/11/2026</code></p>
     <p class="ajuda">Buscas prontas: ${linhasRotacao(config).map((x, i) => html`${i ? ' · ' : ''}<a href="${linkBibliotecaMeta(x)}" target="_blank" rel="noopener noreferrer">${x.nicho} em ${x.cidade}</a>`)}</p>
+    <div class="ler-perfil" data-ler-biblioteca>
+      <p><strong>Vários de uma vez:</strong> com a busca da Biblioteca aberta no seu navegador, role até carregar os anúncios, copie a página inteira (Ctrl+A, Ctrl+C) e cole no quadro abaixo (Ctrl+V). A ferramenta monta uma linha por página que anuncia, com o anúncio mais antigo dela. O que o texto não mostra fica com "?" para você completar.</p>
+      <textarea class="colar-print" data-zona-biblioteca rows="2" aria-label="Colar aqui o texto da página da Biblioteca" placeholder="Cole aqui a página da Biblioteca (Ctrl+V)"></textarea>
+      <p class="status-perfil" data-status-biblioteca role="status" aria-live="polite"></p>
+    </div>
     <div class="campo"><label for="anuncios-colados">Anúncios colados (um por linha)</label><textarea id="anuncios-colados" name="anuncios" rows="4"></textarea></div>
     <p class="ajuda">Anúncio colado entra sempre (não conta no máximo). O destino é medido como qualquer site; WhatsApp, Instagram e Facebook não são abertos: viram "sem site próprio". Se o negócio já estiver na ferramenta, o anúncio é unido ao lead que existe.</p>
   </fieldset>

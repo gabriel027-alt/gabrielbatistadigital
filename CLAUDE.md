@@ -123,6 +123,10 @@ Tudo está na `revisao-site`, sem deploy. São 205 testes (`npm.cmd run prospecc
   - Quem paga anúncio com destino fraco fica.
   - Publicações não descartam: com menos de 100, a nota cai 8 pontos. O Gabriel tinha dúvida sobre o corte de 100, e o Claude avaliou que profissional com poucos posts e muitos seguidores ainda é um bom lead.
   - A conferência ganhou o campo "Publicações".
+- **09/12, por pedido do Gabriel: vários anúncios de uma vez.** A ferramenta continua sem abrir a Biblioteca. O Gabriel abre a busca pronta em Buscar, copia a página inteira (Ctrl+A, Ctrl+C) e cola no quadro novo.
+  - A ferramenta monta uma linha por página que anuncia, com o anúncio mais antigo dela.
+  - O que o texto não mostra fica com "?" para ele completar. O caso mais comum é o anúncio de WhatsApp sem número.
+  - O formato do texto da Biblioteca foi suposto, sem conferência real. Na primeira colagem de verdade, conferir se leu a página, a data e o destino.
 
 **Estado em 06/12, à noite**
 - **Canais de aviso:**

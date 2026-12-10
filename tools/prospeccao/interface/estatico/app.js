@@ -160,6 +160,36 @@
     zona.addEventListener('click', () => zona.focus());
     zona.querySelector('[data-arquivo-print]')?.addEventListener('change', (e) => usar(e.target.files[0]));
   });
+  // Biblioteca de Anúncios: a página inteira colada vira linhas prontas no campo de anúncios (nada é aberto no Meta).
+  document.querySelectorAll('[data-ler-biblioteca]').forEach((caixa) => {
+    const zona = caixa.querySelector('[data-zona-biblioteca]');
+    const status = caixa.querySelector('[data-status-biblioteca]');
+    const form = caixa.closest('form');
+    const campo = form.querySelector('[name="anuncios"]');
+    zona.addEventListener('paste', async (e) => {
+      const texto = e.clipboardData?.getData('text') || '';
+      if (!texto.trim()) return;
+      e.preventDefault();
+      status.textContent = 'Lendo os anúncios…';
+      const corpo = new URLSearchParams({ _csrf: form.querySelector('[name=_csrf]').value, texto });
+      try {
+        const r = await fetch('/api/ler-biblioteca', { method: 'POST', body: corpo, headers: { Accept: 'application/json' } });
+        const j = await r.json();
+        if (!r.ok) { status.textContent = j.erro || 'Não consegui ler.'; return; }
+        const existentes = new Set(campo.value.split('\n').map((l) => l.trim()).filter(Boolean));
+        const novas = [...j.linhas, ...j.pendentes.map((p) => p.linha)].filter((l) => !existentes.has(l));
+        campo.value = [...existentes, ...novas].join('\n');
+        campo.classList.add('preenchido-agora');
+        status.textContent = `${j.anuncios} anúncios lidos, de ${j.paginas} páginas: ${j.linhas.length} prontas${j.pendentes.length ? `, ${j.pendentes.length} com "?" para completar` : ''}.`;
+        if (j.pendentes.length) {
+          const ul = document.createElement('ul');
+          j.pendentes.forEach((p) => { const li = document.createElement('li'); li.textContent = `${p.pagina}: ${p.falta}`; ul.append(li); });
+          status.append(ul);
+        }
+        zona.value = '';
+      } catch { status.textContent = 'Não consegui falar com a ferramenta.'; }
+    });
+  });
   // Instagram: colar o texto ou o print do perfil; o servidor lê (texto ou OCR do Windows) e os campos são preenchidos para conferir.
   document.querySelectorAll('[data-ler-perfil]').forEach((caixa) => {
     const leadId = caixa.getAttribute('data-ler-perfil');

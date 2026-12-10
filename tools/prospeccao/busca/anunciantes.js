@@ -55,7 +55,7 @@ export function lerColagemAnuncios(texto) {
     const anuncio = lerLinkAnuncio(link);
     if (!anuncio) { erros.push(`Linha ${i + 1}: o primeiro campo precisa ser o link do anúncio na Biblioteca do Meta (facebook.com/ads/library/?id=…) ou na Central do Google.`); return; }
     const destino = (destinoBruto || '').trim();
-    if (!destino) { erros.push(`Linha ${i + 1}: falta o destino do anúncio (o endereço para onde ele leva, ou "formulário").`); return; }
+    if (!destino || destino === '?') { erros.push(`Linha ${i + 1}${pagina ? ` (${pagina.trim()})` : ''}: falta o destino do anúncio (o endereço para onde ele leva, ou "formulário").`); return; }
     let url = null;
     if (!FORMULARIO.test(destino)) {
       url = /^https?:\/\//i.test(destino) ? destino : `https://${destino}`;
@@ -70,6 +70,76 @@ export function lerColagemAnuncios(texto) {
     itens.push({ ...anuncio, destinoUrl: url, formulario: !url, pagina: (pagina || '').trim() || null, ativoDesde });
   });
   return { itens, erros };
+}
+
+/**
+ * Página inteira da Biblioteca colada pelo Gabriel (Ctrl+A, Ctrl+C na busca aberta no navegador dele).
+ * A ferramenta não abre a Biblioteca: só lê o texto que ele colou e monta as linhas
+ * "link | destino | página | ativo desde". O que o texto não mostra (o número de um anúncio de WhatsApp, por
+ * exemplo) fica com "?" para ele completar. Vários anúncios da mesma página viram uma linha só, a do anúncio
+ * mais antigo: quem anuncia há mais tempo gasta há mais tempo.
+ * @returns {{linhas:string[], pendentes:Array<{linha:string, pagina:string, falta:string}>, anuncios:number, paginas:number}}
+ */
+const ID_BIBLIOTECA = /(?:identifica[çc][ãa]o da biblioteca|id da biblioteca|library id)\s*:?\s*(\d{6,25})/i;
+const INICIO = /(?:veicula[çc][ãa]o iniciada em|come[çc]ou a ser veiculado em|started running on)\s+(.+)/i;
+const MESES = { jan: 1, fev: 2, feb: 2, mar: 3, abr: 4, apr: 4, mai: 5, may: 5, jun: 6, jul: 7, ago: 8, aug: 8, set: 9, sep: 9, out: 10, oct: 10, nov: 11, dez: 12, dec: 12 };
+const LINHA_IGNORAR = /^(ativo|inativo|active|inactive|plataformas|platforms|patrocinado|sponsored|ver detalhes do an[úu]ncio|see ad details|ver resumo|see summary|detalhes do an[úu]ncio|esse an[úu]ncio tem v[áa]rias vers[õo]es|this ad has multiple versions|abrir menu suspenso|open drop-?down|\d+ an[úu]ncios? (usam?|use) .*|.*(veicula[çc][ãa]o|started running).*|.*biblioteca.*|.*library id.*)$/i;
+const DOMINIO_LINHA = /^(?:https?:\/\/)?((?:[a-z0-9-]+\.)+(?:com|net|org|br|med|site|online|app|io|co|me|link|bio|page|life|clinic|health|dental|beauty|art|store|shop|info|us|ly|gl))(\/\S*)?$/i;
+
+export function lerDataBiblioteca(t = '') {
+  const s = t.trim().toLowerCase();
+  let m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(s);
+  if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+  m = /^(\d{1,2})\s+de\s+([a-zç]{3})[a-zç]*\.?\s+de\s+(\d{4})/.exec(s);
+  if (m && MESES[m[2]]) return `${m[3]}-${String(MESES[m[2]]).padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+  m = /^([a-z]{3})[a-z]*\.?\s+(\d{1,2}),?\s+(\d{4})/.exec(s);
+  if (m && MESES[m[1]]) return `${m[3]}-${String(MESES[m[1]]).padStart(2, '0')}-${m[2].padStart(2, '0')}`;
+  return null;
+}
+
+export function lerPaginaBiblioteca(texto) {
+  const linhas = String(texto || '').replace(/\r/g, '').split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  const blocos = [];
+  for (const l of linhas) {
+    const id = ID_BIBLIOTECA.exec(l);
+    if (id) blocos.push({ id: id[1], linhas: [] });
+    else if (blocos.length) blocos.at(-1).linhas.push(l);
+  }
+  const anuncios = blocos.map((b) => {
+    const inicio = b.linhas.map((l) => INICIO.exec(l)).find(Boolean);
+    const iDetalhes = b.linhas.findIndex((l) => /^(ver detalhes do an[úu]ncio|see ad details|ver resumo|see summary)$/i.test(l));
+    const iPatrocinado = b.linhas.findIndex((l) => /^(patrocinado|sponsored)$/i.test(l));
+    const candidatos = iDetalhes >= 0 ? b.linhas.slice(iDetalhes + 1) : iPatrocinado > 0 ? b.linhas.slice(iPatrocinado - 1) : [];
+    const pagina = candidatos.find((l) => !LINHA_IGNORAR.test(l)) || '';
+    const dominio = b.linhas.map((l) => DOMINIO_LINHA.exec(l)).find((m) => m && !/(^|\.)(facebook\.com|fb\.me|fb\.com)$/i.test(m[1]));
+    let destino = dominio ? `${dominio[1].toLowerCase()}${dominio[2] || ''}` : null;
+    let falta = null;
+    if (!destino) {
+      if (b.linhas.some((l) => /whatsapp/i.test(l))) falta = 'o anúncio abre o WhatsApp, mas o número não aparece: toque no botão do anúncio e cole o wa.me/… (ou o número da página)';
+      else if (b.linhas.some((l) => /instagram/i.test(l))) falta = 'o anúncio leva ao Instagram: cole o endereço do perfil';
+      else falta = 'o destino não aparece no texto: abra o anúncio e cole o endereço para onde ele leva, ou "formulário"';
+    }
+    return { id: b.id, pagina, ativoDesde: inicio ? lerDataBiblioteca(inicio[1]) : null, destino, falta };
+  });
+  // Uma linha por página: a do anúncio mais antigo (com destino, se algum tiver).
+  const porPagina = new Map();
+  for (const a of anuncios) {
+    const chave = (a.pagina || `anúncio ${a.id}`).toLowerCase();
+    const atual = porPagina.get(chave);
+    const melhor = !atual
+      || (Boolean(a.destino) && !atual.destino)
+      || (Boolean(a.destino) === Boolean(atual.destino) && (a.ativoDesde || '9999') < (atual.ativoDesde || '9999'));
+    if (melhor) porPagina.set(chave, { ...a, quantos: (atual?.quantos || 0) + 1 });
+    else atual.quantos += 1;
+  }
+  const linhasOk = [];
+  const pendentes = [];
+  for (const a of porPagina.values()) {
+    const data = a.ativoDesde ? a.ativoDesde.split('-').reverse().join('/') : '';
+    const linha = [`https://www.facebook.com/ads/library/?id=${a.id}`, a.destino || '?', a.pagina, data].join(' | ').replace(/( \| )+$/, '');
+    if (a.destino) linhasOk.push(linha); else pendentes.push({ linha, pagina: a.pagina || `anúncio ${a.id}`, falta: a.falta });
+  }
+  return { linhas: linhasOk, pendentes, anuncios: anuncios.length, paginas: porPagina.size };
 }
 
 /** Destino pelo próprio link (sem abrir nada do Meta). Site próprio fica para a medição decidir. */

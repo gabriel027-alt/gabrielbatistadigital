@@ -13,6 +13,7 @@ import { paginaFunil } from './pagina-funil.js';
 import { paginaFilaDia } from './pagina-fila-dia.js';
 import { executarBusca, reanalisarLead, conferirInstagram } from '../busca/buscar.js';
 import { lerPerfil } from '../busca/ler-perfil.js';
+import { lerPaginaBiblioteca } from '../busca/anunciantes.js';
 import { PONTOS } from '../diagnostico/especialista.js';
 import { paginaDiagnostico } from './pagina-diagnostico.js';
 import { paginaPulso } from './pagina-pulso.js';
@@ -315,6 +316,13 @@ export function criarServidor({ ws, porta = 4317, buscaFn = executarBusca, sessa
       new Supressao(ws.pasta, ws.relogio).adicionar(corpo.get('valor'), corpo.get('motivo') || 'manual');
       ws.registro.anotar({ acao: 'suprimido', regra: 'quem-disse-no-nunca-mais', ator: 'usuario' });
       return voltar('/configuracoes');
+    }
+    if (rota === '/api/ler-biblioteca') {
+      // Lê a página da Biblioteca que o Gabriel copiou no navegador dele. Não abre nada do Meta e não salva nada.
+      const json = (status, dados) => enviar(res, status, JSON.stringify(dados), 'application/json; charset=utf-8');
+      const r = lerPaginaBiblioteca((corpo.get('texto') || '').slice(0, 400000));
+      if (!r.anuncios) return json(400, { erro: 'Não achei anúncios no que foi colado: abra a busca da Biblioteca, espere os anúncios aparecerem e copie a página inteira (Ctrl+A, Ctrl+C).' });
+      return json(200, r);
     }
     if (rota === '/api/ler-perfil') {
       // Lê o que o Gabriel colou (texto do perfil ou print). Não salva nada: só devolve os campos para ele conferir.
