@@ -465,10 +465,10 @@ export async function executarBusca(ws, pedido, { progresso = () => {}, buscar =
     const registro = { titulo: c.titulo, dominio: dominio || `anúncio ${c.anuncio?.anuncioId || c.anuncio?.paginaId || ''}`.trim(), fonte: c.fonte };
     if (c.semPerfil) {
       descartados.push({ ...registro, motivo: c.semPerfil === 'generico'
-        ? `o anúncio leva ao Instagram e o nome da página ("${c.anuncio.pagina}") é genérico demais para achar o perfil certo: abra o anúncio, veja o @ e cole a linha com instagram.com/usuario no destino`
+        ? `o anúncio leva ao Instagram e o nome da página ("${c.anuncio.pagina}") é genérico demais para achar o perfil certo: abra o anúncio, veja o @ e cole a linha com o @ no destino (ex.: @usuario no lugar de instagram)`
         : c.semPerfil === 'bloqueio'
-          ? `o anúncio leva ao Instagram, mas o buscador bloqueou as consultas automáticas por agora: cole esta linha de novo mais tarde (algumas horas) ou com instagram.com/usuario no destino`
-          : `o anúncio leva ao Instagram, mas não achei o perfil de "${c.anuncio.pagina}" no buscador: cole a linha de novo com instagram.com/usuario no destino` });
+          ? `o anúncio leva ao Instagram, mas o buscador bloqueou as consultas automáticas por agora: cole esta linha de novo mais tarde (algumas horas) ou com o @ no destino (ex.: @usuario no lugar de instagram)`
+          : `o anúncio leva ao Instagram, mas não achei o perfil de "${c.anuncio.pagina}" no buscador: cole a linha de novo com o @ no destino (ex.: @usuario no lugar de instagram)` });
       continue;
     }
     if (c.anuncio?.formulario) { descartados.push({ ...registro, motivo: 'o anúncio abre um formulário do Meta: sem página nem número para medir (cole o site ou o WhatsApp da página, se houver)' }); continue; }

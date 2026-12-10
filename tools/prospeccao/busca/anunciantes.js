@@ -47,6 +47,9 @@ const DATA = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/;
  * Destino: o endereço para onde o anúncio leva (site, wa.me, instagram.com/…) ou a palavra "formulário".
  * @returns {{itens:object[], erros:string[]}}
  */
+/** Nome de página que já é um @: minúsculo, sem espaço, com ponto, sublinhado ou número ("ludmilagrossi_", "@dra.ana"). */
+const PAGINA_COM_ARROBA = /^@?(?=[a-z0-9._]*[._0-9])[a-z0-9._]{3,30}$/;
+
 export function lerColagemAnuncios(texto) {
   const itens = [];
   const erros = [];
@@ -63,7 +66,18 @@ export function lerColagemAnuncios(texto) {
       ativoDesde = `${d[3]}-${d[2].padStart(2, '0')}-${d[1].padStart(2, '0')}`;
     }
     let url = null;
+    // "@usuario" no destino é o perfil do Instagram.
+    const arroba = /^@([a-z0-9._]{2,30})$/i.exec(destino);
+    if (arroba) {
+      itens.push({ ...anuncio, destinoUrl: `https://www.instagram.com/${arroba[1].toLowerCase()}/`, formulario: false, pagina: (pagina || '').trim() || null, ativoDesde });
+      return;
+    }
     if (/^(https?:\/\/)?(www\.)?instagram(\.com)?\/?$/i.test(destino)) {
+      // Página com nome de @ ("ludmilagrossi_"): é o próprio perfil, sem precisar do buscador.
+      if (PAGINA_COM_ARROBA.test((pagina || '').trim())) {
+        itens.push({ ...anuncio, destinoUrl: `https://www.instagram.com/${pagina.trim().replace(/^@/, '')}/`, formulario: false, pagina: pagina.trim(), ativoDesde });
+        return;
+      }
       if (!(pagina || '').trim()) { erros.push(`Linha ${i + 1}: o anúncio leva ao Instagram sem o @; escreva o nome da página (3º campo) ou o endereço do perfil (instagram.com/usuario).`); return; }
       itens.push({ ...anuncio, destinoUrl: null, formulario: false, instagramSemPerfil: true, pagina: pagina.trim(), ativoDesde });
       return;

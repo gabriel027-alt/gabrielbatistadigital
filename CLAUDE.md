@@ -141,6 +141,10 @@ Tudo está na `revisao-site`, sem deploy. São 205 testes (`npm.cmd run prospecc
     - Agora o motivo diz "bloqueou", e a busca para de consultar depois do bloqueio.
     - **Próximo passo:** colar a mesma página de novo depois de algumas horas, por exemplo em 10/12 de manhã.
     - **Ponto fraco:** a procura do perfil pelo nome depende do DuckDuckGo. Se o bloqueio se repetir, pensar em outro caminho, como o Gabriel colar o @ que aparece nas sugestões de anunciante da própria Biblioteca.
+  - **Terceira tentativa (10/12, 9h50): bloqueio de novo.** Três consultas sem perfil, e na quarta o DuckDuckGo bloqueou; 17 descartes, 0 leads. A procura pelo nome não é confiável. Por isso a colagem passou a aceitar o @ direto:
+    - `@usuario` no lugar de `instagram` no destino vira o perfil, sem buscador;
+    - página cujo nome já é um @ (minúsculo, sem espaço, com ponto, sublinhado ou número, como "ludmilagrossi_") vira o perfil direto.
+    - Caminho recomendado: na Biblioteca, digitar o nome da página na busca (sem Enter) e ler o @ na sugestão.
 
 **Estado em 06/12, à noite**
 - **Canais de aviso:**

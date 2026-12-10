@@ -153,3 +153,16 @@ test('anúncio que leva ao Instagram: cada página vira o seu perfil para confer
 test('texto sem anúncios: nada lido', () => {
   assert.equal(lerPaginaBiblioteca('Instagram\n12 mil seguidores').anuncios, 0);
 });
+
+test('@ no destino ou página com nome de @: vira o perfil direto, sem buscador', () => {
+  const { itens, erros } = lerColagemAnuncios([
+    'https://www.facebook.com/ads/library/?id=1386142509973271 | @Dra.Najla | Dra. Najla | 13/12/2025',
+    'https://www.facebook.com/ads/library/?id=2015257169000603 | instagram | ludmilagrossi_ | 06/05/2025',
+    'https://www.facebook.com/ads/library/?id=826277682699219 | instagram | HUFF LIFE Viamão | 03/06/2024',
+  ].join('\n'));
+  assert.deepEqual(erros, []);
+  assert.equal(itens[0].destinoUrl, 'https://www.instagram.com/dra.najla/');
+  assert.equal(itens[1].destinoUrl, 'https://www.instagram.com/ludmilagrossi_/');
+  assert.equal(itens[1].instagramSemPerfil, undefined);
+  assert.equal(itens[2].instagramSemPerfil, true);
+});
