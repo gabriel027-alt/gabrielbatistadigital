@@ -27,7 +27,7 @@ import { aprovar } from '../regras/checklist.js';
 import { pausar, retomar, cancelarFila, marcarEnviado, registrarResultado, salvarRegras, conferirProva, confirmarNome } from '../regras/operacoes.js';
 import { Supressao } from '../regras/supressao.js';
 import { sugerirElogio } from '../escrita/sugerir-elogio.js';
-import { criarRascunhoModelo, anotarElogio, marcarSecretaria, opcoesElogio, criarRascunhoApi, pedirAoClaudeCode, importarDoClaudeCode, editarRascunho, descartarLead } from '../escrita/rascunhos.js';
+import { criarRascunhoModelo, anotarElogio, marcarSecretaria, anotarCidade, opcoesElogio, criarRascunhoApi, pedirAoClaudeCode, importarDoClaudeCode, editarRascunho, descartarLead } from '../escrita/rascunhos.js';
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 const ESTATICO = path.join(AQUI, 'estatico');
@@ -368,15 +368,16 @@ export function criarServidor({ ws, porta = 4317, buscaFn = executarBusca, sessa
       conferirProva(ws, p.id, corpo.get('conferida') === '1');
       return voltar(`/lead/${p.leadId}#${p.id}`);
     }
-    if ((m = rota.match(/^\/lead\/([a-z0-9_]+)\/(rascunho|pedir-claude|importar-claude|api|descartar|resultado|anuncios|anuncio|nome|reanalisar|instagram|elogio|secretaria)$/))) {
+    if ((m = rota.match(/^\/lead\/([a-z0-9_]+)\/(rascunho|pedir-claude|importar-claude|api|descartar|resultado|anuncios|anuncio|nome|reanalisar|instagram|elogio|secretaria|cidade)$/))) {
       const [, id, acao] = m;
       try {
         // Vindo da Fila do dia ou do Funil, volta para lá.
         const retorno = ['/funil', '/fila-do-dia'].includes(corpo.get('voltar')) ? corpo.get('voltar') : null;
+        if (acao === 'cidade') { anotarCidade(ws, id, corpo.get('cidade')); return voltar(retorno || `/lead/${id}`); }
         if (acao === 'secretaria') { marcarSecretaria(ws, id, corpo.get('secretaria') === 'sim'); return voltar(retorno || `/lead/${id}#t-escrever`); }
         if (acao === 'elogio') { anotarElogio(ws, id, corpo.get('elogio'), { opcoes: corpo.getAll('opcoes'), print: corpo.get('print') || '' }); return voltar(retorno || `/lead/${id}#t-escrever`); }
         if (acao === 'instagram') {
-          const r = await conferirInstagram(ws, id, { linkBio: corpo.get('linkBio'), ultimaPublicacao: corpo.get('ultimaPublicacao'), seguidores: corpo.get('seguidores'), publicacoes: corpo.get('publicacoes') || '', bioTemAgendar: corpo.get('bioTemAgendar'), bioTexto: corpo.get('bioTexto'), whatsappNumero: corpo.get('whatsappNumero') || '', siteFinal: corpo.get('siteFinal') || '', siteForaDoAr: corpo.get('siteForaDoAr') === 'sim' ? 'sim' : '', erroSite: corpo.get('erroSite') || '' });
+          const r = await conferirInstagram(ws, id, { linkBio: corpo.get('linkBio'), ultimaPublicacao: corpo.get('ultimaPublicacao'), seguidores: corpo.get('seguidores'), publicacoes: corpo.get('publicacoes') || '', bioTemAgendar: corpo.get('bioTemAgendar'), bioTexto: corpo.get('bioTexto'), cidade: corpo.get('cidade') || '', whatsappNumero: corpo.get('whatsappNumero') || '', siteFinal: corpo.get('siteFinal') || '', siteForaDoAr: corpo.get('siteForaDoAr') === 'sim' ? 'sim' : '', erroSite: corpo.get('erroSite') || '' });
           return voltar(`/lead/${r.unidoA || id}`);
         }
         if (acao === 'reanalisar') await reanalisarLead(ws, id);

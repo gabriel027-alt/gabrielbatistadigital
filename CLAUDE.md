@@ -128,7 +128,9 @@ Tudo está na `revisao-site`, sem deploy. São 205 testes (`npm.cmd run prospecc
   - O que o texto não mostra fica com "?" para ele completar. O caso mais comum é o anúncio de WhatsApp sem número.
   - Primeira colagem real, 09/12 às 22h19, busca "harmonização facial" no Brasil, com cerca de 30.000 resultados: 30 anúncios lidos, de 19 páginas.
   - O formato bateu. Mas os anúncios que levam ao Instagram mostram só "INSTAGRAM.COM", e a ferramenta juntaria todos num lead só. Corrigido: o perfil é achado pelo nome da página.
-  - **Pendente:** a busca ampla dá aos leads a cidade do formulário, e a mensagem cita a cidade. Foi proposto deixar a cidade "a conferir"; o Gabriel ainda não decidiu.
+  - **Busca ampla, a pedido do Gabriel:** em Buscar, escreva "Brasil" no campo Cidade. Cada lead nasce sem cidade, com "cidade a conferir".
+    - A conferência do Instagram passa a exigir o campo "Cidade". Leads sem Instagram têm um campo "Cidade" na página.
+    - Sem cidade, nenhuma mensagem é escrita (`exigirCidade`), nem pelo modelo, nem pela rodada, nem pela API.
 
 **Estado em 06/12, à noite**
 - **Canais de aviso:**

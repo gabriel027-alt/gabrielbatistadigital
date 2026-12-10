@@ -111,6 +111,20 @@ test('anúncio que leva ao Instagram: cada página vira o seu perfil para confer
     assert.ok(l.motivos.some((m) => m.nivel === 'muito-alto'), 'anúncio para o Instagram é dor muito alta');
   }
   assert.ok(busca.descartados.some((d) => /não achei o perfil de "Página Sumida"/.test(d.motivo)));
+
+  // Busca ampla ("Brasil"): a cidade fica a conferir; sem ela não há conferência nem mensagem.
+  const { conferirInstagram } = await import('../busca/buscar.js');
+  const { criarRascunhoModelo, anotarCidade } = await import('../escrita/rascunhos.js');
+  const najla = leads.find((l) => l.instagram.usuario === 'dranajla');
+  assert.equal(najla.cidade, null);
+  assert.throws(() => criarRascunhoModelo(ws, najla.id), /Falta a cidade/);
+  const semMedir = { analisar: async () => { throw new Error('não deveria medir'); } };
+  const dados = { linkBio: `https://${ZAP}`, bioTexto: 'Harmonização facial. Agende comigo', seguidores: '25000' };
+  await assert.rejects(conferirInstagram(ws, najla.id, dados, semMedir), /busca ampla e está sem cidade/);
+  await conferirInstagram(ws, najla.id, { ...dados, cidade: 'Goiânia - GO' }, semMedir);
+  assert.deepEqual([ws.leads.obter(najla.id).cidade, ws.leads.obter(najla.id).regiao], ['Goiânia', 'GO']);
+  assert.deepEqual(anotarCidade(ws, najla.id, 'Juiz de Fora, mg'), { cidade: 'Juiz de Fora', regiao: 'MG' });
+  assert.throws(() => anotarCidade(ws, najla.id, 'Brasil'), /Escreva a cidade/);
 });
 
 test('texto sem anúncios: nada lido', () => {

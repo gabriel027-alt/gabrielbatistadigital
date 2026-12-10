@@ -19,7 +19,7 @@ function cartao(c, ctx) {
   const link = `/lead/${lead.id}${proxima.ancora ? `#${proxima.ancora}` : ''}`;
   return html`<li class="cartao-funil${proxima.precisaDeMim ? ' precisa' : ''}">
     <a class="titulo" href="${link}">${lead.empresa}</a>
-    <p class="suave">${lead.cidade}${lead.regiao ? `, ${lead.regiao}` : ''} · <span aria-hidden="true">${canal.icone}</span> ${canal.rotulo}</p>
+    <p class="suave">${lead.cidade || 'cidade a conferir'}${lead.regiao ? `, ${lead.regiao}` : ''} · <span aria-hidden="true">${canal.icone}</span> ${canal.rotulo}</p>
     <p class="suave">Fonte: ${fonteCurta(lead)}</p>
     <p class="linha"><span class="num" title="Nota de 0 a 100">Nota ${lead.nota ?? '—'}</span> · <span class="num">${dias} dia${dias === 1 ? '' : 's'}</span> nesta etapa</p>
     ${proxima.precisaDeMim ? html`<p>${selo('aprovacao', 'Precisa de você')}</p>` : ''}

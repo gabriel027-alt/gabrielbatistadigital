@@ -17,8 +17,27 @@ function guardar(ws, lead, dados, ator) {
   return r;
 }
 
+/** Busca ampla (Biblioteca do Brasil todo): a mensagem cita a cidade, então sem cidade conferida não há mensagem. */
+export function exigirCidade(lead) {
+  if (!lead?.cidade) throw new Error('Falta a cidade da clínica: a mensagem cita a cidade. Veja na bio ou no site e anote em "Cidade" na página do lead.');
+}
+
+/** "Belo Horizonte, MG", "Goiânia - GO" ou só "Uberlândia" (a UF fica como estava). */
+export function anotarCidade(ws, leadId, texto, ator = 'usuario') {
+  const lead = ws.leads.obter(leadId);
+  if (!lead) throw new Error('lead não encontrado');
+  const m = /^\s*(.+?)\s*(?:[,/-]\s*([A-Za-z]{2}))?\s*$/.exec(String(texto || ''));
+  const cidade = m?.[1]?.replace(/\s+/g, ' ').trim();
+  if (!cidade || cidade.length < 2 || /^(brasil|a conferir|-)$/i.test(cidade)) throw new Error('Escreva a cidade da clínica, por exemplo "Goiânia, GO".');
+  const regiao = m[2] ? m[2].toUpperCase() : lead.cidade ? lead.regiao : '';
+  ws.leads.atualizar(leadId, { cidade, regiao, cidadeConferida: true });
+  ws.registro.anotar({ acao: 'cidade-anotada', regra: 'conferencia-manual', ator, alvo: leadId, detalhe: { cidade, regiao } });
+  return { cidade, regiao };
+}
+
 export function criarRascunhoModelo(ws, leadId, ator = 'usuario') {
   const lead = ws.leads.obter(leadId);
+  exigirCidade(lead);
   const dados = escreverComModelo({ lead, provas: ws.provas.filtrar((p) => !p.obsoleta), config: ws.config(), textos: ws.textos(), aprendizado: ws.aprendizado() });
   return guardar(ws, lead, dados, ator);
 }
@@ -87,6 +106,7 @@ export function anotarElogio(ws, leadId, texto, { opcoes = [], print = '' } = {}
 
 export async function criarRascunhoApi(ws, leadId, ator = 'usuario') {
   const lead = ws.leads.obter(leadId);
+  exigirCidade(lead);
   const brief = montarBrief(ws, leadId);
   const resposta = await escreverComApi(brief, ws.config());
   return guardar(ws, lead, normalizarResposta(resposta, ws.config(), brief), ator);

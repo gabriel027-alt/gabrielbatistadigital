@@ -10,6 +10,7 @@ import { salvarAnuncio, recalcularNota } from './anuncio.js';
 import { lerColagemAnuncios, candidatosDeAnuncios, destinoPeloLink, destinoPelaAnalise } from './anunciantes.js';
 import { buscarPerfisInstagram, buscarPerfilPorNome, usuarioInstagram, chaveInstagram, lerNumeroAbreviado } from './instagram.js';
 import { MAPS_PENDENTE } from './maps.js';
+import { anotarCidade } from '../escrita/rascunhos.js';
 import { seguirLinkDaBio, ehEncurtador, ehPaginaDeLinks } from './seguir-link.js';
 
 const esperar = (ms) => new Promise((ok) => setTimeout(ok, ms));
@@ -116,6 +117,13 @@ export function gravarAnalise(ws, leadId, analise, { titulo = '', nomeDiretorio 
   return { veredito: analise.veredito, unidoA: outro?.id || null };
 }
 
+/**
+ * Busca ampla: "Brasil" (ou vazio) no campo Cidade, para anúncios da Biblioteca do país todo.
+ * Cada lead nasce sem cidade, a conferir à mão: a mensagem cita a cidade e não pode sair errada.
+ */
+export const CIDADE_AMPLA = /^\s*(brasil|todo o brasil|brasil todo|a conferir|-)?\s*$/i;
+const cidadeDoPedido = (pedido) => (CIDADE_AMPLA.test(pedido.cidade || '') ? { cidade: null, regiao: '' } : { cidade: pedido.cidade, regiao: (pedido.regiao || '').toUpperCase() });
+
 /** Perfil do Instagram achado no buscador: lead "conferir" (ninguém abre o perfil por automação). */
 export function criarLeadInstagram(ws, c, pedido) {
   const { nota, motivos } = pontuar({ achados: [], sinais: { instagram: c.instagram }, nicho: pedido.nicho });
@@ -125,7 +133,7 @@ export function criarLeadInstagram(ws, c, pedido) {
   const pequeno = c.anuncio ? null : filtroDePerfil({ seguidores: c.instagram?.seguidores, fonteNumeros: c.instagram?.fonteNumeros });
   const lead = ws.leads.inserir({
     empresa: nome.nome, empresaFonte: nome.fonte, empresaConfianca: nome.confianca, empresaConferida: false,
-    site: c.url, dominio: c.dominio, cidade: pedido.cidade, regiao: (pedido.regiao || '').toUpperCase(), pais: pedido.pais, idioma: pedido.idioma, nicho: pedido.nicho,
+    site: c.url, dominio: c.dominio, ...cidadeDoPedido(pedido), pais: pedido.pais, idioma: pedido.idioma, nicho: pedido.nicho,
     fonte: c.fonte, emails: [], canal: pedido.canal, instagram: { ...c.instagram, nomePerfil: c.titulo }, nota, motivos, sinais: { anunciaGoogle: 'nao-conferido' },
     ...(pequeno ? { estado: 'descartado', descarte: { motivo: pequeno.motivo, filtro: pequeno.codigo } } : { estado: 'conferir' }),
   });
@@ -188,6 +196,10 @@ export async function conferirInstagram(ws, leadId, dados, { navegador = null, a
   if (destino && LINK_CURTO_WHATS.test(destino) && !whatsappDigitado && !TEL_NA_BIO.test(bioTexto)) {
     throw new Error('O link da bio é um link curto do WhatsApp Business (…/message/…), que esconde o número. Toque nele no celular: o WhatsApp abre a conversa e mostra o número. Digite esse número no campo "WhatsApp do link" e salve de novo.');
   }
+  // Lead de busca ampla nasce sem cidade: a conferência do perfil é onde ela aparece (bio, endereço, site).
+  const cidadeDigitada = (dados.cidade || '').trim();
+  if (!lead.cidade && !cidadeDigitada) throw new Error('Este lead veio de uma busca ampla e está sem cidade. Escreva em "Cidade" onde a clínica atende (está na bio, no endereço ou no site), por exemplo "Goiânia, GO". A mensagem cita a cidade.');
+  if (cidadeDigitada) anotarCidade(ws, leadId, cidadeDigitada);
   const agora = ws.relogio();
   const ig = {
     ...lead.instagram,
@@ -509,7 +521,7 @@ export async function executarBusca(ws, pedido, { progresso = () => {}, buscar =
       progresso({ etapa: 'analise', texto: `Analisando ${c.dominio}`, atual: i + 1, total: sites.length });
       const lead = ws.leads.inserir({
         empresa: nomeEmpresa(c.titulo, c.dominio), site: c.url, dominio: c.dominio,
-        cidade: pedido.cidade, regiao: (pedido.regiao || '').toUpperCase(), pais: pedido.pais, idioma, nicho: pedido.nicho,
+        ...cidadeDoPedido(pedido), pais: pedido.pais, idioma, nicho: pedido.nicho,
         fonte: c.fonte, emails: [], canal, estado: 'analisando', sinais: { anunciaGoogle: 'nao-conferido' },
       });
       // Número do wa.me do anúncio: a prova diz que veio do anúncio.

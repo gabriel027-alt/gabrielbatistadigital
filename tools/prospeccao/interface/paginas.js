@@ -49,7 +49,7 @@ export function cartaoLead(lead) {
     <div class="nota" aria-label="${lead.nota === null || lead.nota === undefined ? 'Sem nota' : `Nota ${lead.nota} de 100`}">${lead.nota ?? '✓'}</div>
     <h3><a href="/lead/${lead.id}">${lead.empresa}</a></h3>
     <div>${seloLead(lead)}</div>
-    <p class="suave">${lead.cidade}${lead.regiao ? `, ${lead.regiao}` : ''} · ${lead.dominio} · ${lead.idioma}</p>
+    <p class="suave">${lead.cidade || 'cidade a conferir'}${lead.regiao ? `, ${lead.regiao}` : ''} · ${lead.dominio} · ${lead.idioma}</p>
     <p class="motivo">${motivo || 'Sem motivo registrado'}</p>
   </article>`;
 }
@@ -190,7 +190,7 @@ export function paginaBuscar(ctx, { job = null, buscaId = null } = {}) {
 <form method="post" action="/buscar">${campoCsrf(ctx.sessao)}
   <div class="linha-form">
     <div class="campo"><label for="nicho">Nicho (em inglês para os EUA)</label><input id="nicho" name="nicho" type="text" required value="${ultimo.nicho || config.busca.nichosSugeridos[0]}" list="nichos"><datalist id="nichos">${config.busca.nichosSugeridos.map((n) => html`<option value="${n}">`)}</datalist></div>
-    <div class="campo"><label for="cidade">Cidade</label><input id="cidade" name="cidade" type="text" required value="${ultimo.cidade || 'Raleigh'}"></div>
+    <div class="campo"><label for="cidade">Cidade</label><input id="cidade" name="cidade" type="text" required value="${ultimo.cidade || 'Raleigh'}"><p class="ajuda">Para anúncios da Biblioteca do Brasil todo, escreva <strong>Brasil</strong>: cada lead fica com a cidade a conferir e a mensagem só sai depois que você anotar a cidade.</p></div>
     <div class="campo"><label for="regiao">Estado / região</label><input id="regiao" name="regiao" type="text" value="${ultimo.regiao || 'NC'}"><p class="ajuda">Sigla do estado nos EUA. Define o fuso da manhã de envio.</p></div>
   </div>
   <div class="linha-form">

@@ -71,6 +71,7 @@ function secaoInstagram(lead, config, ctx) {
     <div class="campo"><label for="ig-seg">Seguidores</label><input id="ig-seg" name="seguidores" inputmode="numeric" value="${ig.seguidores ?? ''}"><p class="ajuda">Menos de 1.000: a ferramenta descarta como perfil pequeno.</p></div>
     <div class="campo"><label for="ig-pub">Publicações</label><input id="ig-pub" name="publicacoes" inputmode="numeric" value="${ig.publicacoes ?? ''}"><p class="ajuda">Menos de 100 baixa a nota, sem descartar.</p></div>
     <div class="campo"><label for="ig-cta">A bio chama para agendar?</label><select id="ig-cta" name="bioTemAgendar"><option value="">Não conferido</option><option value="sim" ${ig.bioTemAgendar === 'sim' ? cru('selected') : ''}>Sim</option><option value="nao" ${ig.bioTemAgendar === 'nao' ? cru('selected') : ''}>Não</option></select></div>
+    ${lead.cidade ? '' : html`<div class="campo"><label for="ig-cidade">Cidade (obrigatório)</label><input id="ig-cidade" name="cidade" type="text" required placeholder="ex.: Goiânia, GO"><p class="ajuda">Busca ampla: veja na bio, no endereço ou no site onde a clínica atende.</p></div>`}
     <div class="campo largo"><label for="ig-bio">Texto da bio (cole)</label><textarea id="ig-bio" name="bioTexto" rows="3" required>${ig.bioTexto || ''}</textarea></div>
     <div class="campo" style="align-self:end"><button class="botao pequeno primario" type="submit">Salvar conferência e medir</button></div>
   </form>`;
@@ -298,7 +299,7 @@ export function paginaLead(ctx, leadId, { editar = false, instrucao = null, erro
 
   const corpo = html`
 <div class="cabeca"><div><p class="suave"><a href="/buscar">Buscar</a> / lead</p><h1>${lead.empresa}</h1>
-<p>${seloLead(lead)} <span class="num">Nota ${lead.nota ?? '–'}</span> · ${lead.cidade}${lead.regiao ? `, ${lead.regiao}` : ''} · ${lead.pais} · ${lead.idioma} · <a href="${lead.site}" target="_blank" rel="noopener noreferrer">${lead.dominio}</a></p>
+<p>${seloLead(lead)} <span class="num">Nota ${lead.nota ?? '–'}</span> · ${lead.cidade || 'cidade a conferir'}${lead.regiao ? `, ${lead.regiao}` : ''} · ${lead.pais} · ${lead.idioma} · <a href="${lead.site}" target="_blank" rel="noopener noreferrer">${lead.dominio}</a></p>
 <p class="suave">Canal: ${lead.canal === 'whatsapp' ? 'WhatsApp' : 'e-mail'} · contato público: ${lead.canal === 'whatsapp' ? (lead.whatsapp ? `WhatsApp ${formatarBR(lead.whatsapp.numero)} (${lead.whatsapp.origem === 'link' ? 'link' : 'texto'} no ${lead.whatsapp.onde})` : 'nenhum WhatsApp') : ((lead.emails || []).join(', ') || 'nenhum')} · fonte: ${lead.fonte}</p></div><div>${formDescartar(lead, ctx)}</div></div>
 ${trilha}
 <form method="post" action="/lead/${lead.id}/nome" class="cartao linha-form">${campoCsrf(ctx.sessao)}
@@ -306,6 +307,11 @@ ${trilha}
   <p class="ajuda">Fonte: ${lead.empresaFonte || 'não registrada'}${lead.empresaConferida ? ' · conferido por você' : ` · confiança ${lead.empresaConfianca || '—'}. Confira no logo ou no rodapé do site.`}</p></div>
   <div class="campo" style="align-self:end">${lead.empresaConferida ? selo('ok', 'Nome conferido') : ''} <button class="botao pequeno" type="submit">${lead.empresaConferida ? 'Salvar nome' : 'Confirmar nome'}</button></div>
 </form>
+${!lead.cidade || lead.cidadeConferida ? html`<form method="post" action="/lead/${lead.id}/cidade" class="cartao linha-form">${campoCsrf(ctx.sessao)}
+  <div class="campo"><label for="cidade-lead">Cidade</label><input id="cidade-lead" name="cidade" type="text" required value="${lead.cidade ? `${lead.cidade}${lead.regiao ? `, ${lead.regiao}` : ''}` : ''}" placeholder="ex.: Goiânia, GO">
+  <p class="ajuda">${lead.cidade ? 'Conferida por você.' : 'Veio de uma busca ampla: a mensagem cita a cidade, então ela só é escrita depois que você anotar onde a clínica atende (bio, endereço ou site).'}</p></div>
+  <div class="campo" style="align-self:end">${lead.cidade ? '' : selo('atencao', 'cidade a conferir')} <button class="botao pequeno" type="submit">Salvar cidade</button></div>
+</form>` : ''}
 ${erro ? html`<div class="alerta grave" role="alert">${erro}</div>` : ''}
 ${lead.motivos?.length ? html`<details class="cartao"><summary><strong>Por que a nota ${lead.nota}</strong></summary><p class="suave">Dor forte primeiro. Só dor muito alta ou alta qualifica um lead; detalhes apoiam a mensagem, nunca qualificam sozinhos.</p><ul>${lead.motivos.map((m) => html`<li><span class="num">${m.pontos >= 0 ? '+' : ''}${m.pontos}</span> ${m.nivel ? html`<strong>${ROTULO_NIVEL[m.nivel] || m.nivel}:</strong> ` : ''}${m.motivo}</li>`)}</ul></details>` : ''}
 <div class="duas secao">

@@ -53,7 +53,7 @@ function cartaoAprovar(ws, ctx, r, agora) {
   const faltam = lista.itens.filter((i) => !i.ok);
   const precisaElogio = faltam.some((i) => i.id === 'elogio');
   const msgs = r.sequencia ? mensagens(r).slice(0, APOS_RESPOSTA) : [montarCorpo(r.frases)];
-  return html`<article class="cartao" id="apr-${r.id}"><h3><a href="/lead/${lead.id}">${lead.empresa}</a> <span class="suave">nota ${lead.nota ?? '–'} · ${lead.cidade} · ${lead.canal === 'whatsapp' ? 'WhatsApp' : 'e-mail'}</span></h3>
+  return html`<article class="cartao" id="apr-${r.id}"><h3><a href="/lead/${lead.id}">${lead.empresa}</a> <span class="suave">nota ${lead.nota ?? '–'} · ${lead.cidade || 'cidade a conferir'} · ${lead.canal === 'whatsapp' ? 'WhatsApp' : 'e-mail'}</span></h3>
     <p class="motivo">${(lead.motivos || []).slice(0, 2).map((m) => m.motivo).join(' · ')}</p>
     ${msgs.map((t, i) => html`<p class="texto"><span class="suave">${r.sequencia ? `Mensagem ${i + 1}: ` : ''}</span>${t}</p>`)}
     ${r.sequencia ? html`<p class="suave">As mensagens com a dor e a solução ficam para depois que a pessoa responder.</p>` : ''}
@@ -99,7 +99,7 @@ ${semRascunho.length ? html`<section class="secao" aria-labelledby="t-fd-esc"><h
 
 ${conferir.length ? html`<section class="secao" aria-labelledby="t-fd-conf"><h2 id="t-fd-conf">4. Conferir perfis do Instagram (${conferir.length})</h2>
   <p class="suave">A ferramenta não abre o Instagram (termos do Meta). Abra o perfil, anote no lead bio e link; quem não tem site vira lead forte.</p>
-  <ul class="fila">${conferir.slice(0, 15).map((l) => html`<li><div><strong>@${l.instagram?.usuario}</strong> <span class="suave">${l.instagram?.seguidores != null ? `${l.instagram.seguidores} seguidores · ` : ''}${l.cidade}</span></div>
+  <ul class="fila">${conferir.slice(0, 15).map((l) => html`<li><div><strong>@${l.instagram?.usuario}</strong> <span class="suave">${l.instagram?.seguidores != null ? `${l.instagram.seguidores} seguidores · ` : ''}${l.cidade || 'cidade a conferir'}</span></div>
     <div><a class="botao pequeno" href="https://www.instagram.com/${l.instagram?.usuario}/" target="_blank" rel="noopener noreferrer">Abrir perfil</a> <a class="botao pequeno" href="/lead/${l.id}#instagram">Anotar</a> ${formDescartar(l, ctx, { voltar: VOLTAR, compacto: true })}</div></li>`)}</ul>
   ${conferir.length > 15 ? html`<p class="suave">E mais ${conferir.length - 15} no <a href="/funil">Funil</a>.</p>` : ''}</section>` : ''}
 <p class="suave">Atualizado em ${dataHora(new Date(agora).toISOString(), config.fuso)}.</p>
