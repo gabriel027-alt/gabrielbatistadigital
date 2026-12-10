@@ -205,3 +205,11 @@ test('com a chave da Tavily: o perfil vem da API (sem pausa nem bloqueio); chave
   assert.ok(pedidos.some((p) => p.url.includes('duckduckgo')));
   assert.ok(b2.erros.some((e) => /Tavily: a chave da Tavily não foi aceita/.test(e)));
 });
+test('perfil pelo nome: com nome e sobrenome, os dois precisam bater (um sobrenome igual não basta)', async () => {
+  const { buscarPerfilPorNome } = await import('../busca/instagram.js');
+  const tavily = (results) => async () => ({ ok: true, status: 200, json: async () => ({ results }) });
+  const outra = { url: 'https://www.instagram.com/dragabrielaexemplo/', title: 'Gabriela Exemplo | Harmonização Facial', content: '' };
+  const certa = { url: 'https://www.instagram.com/drlaisexemplo/', title: 'Laís Exemplo (@drlaisexemplo)', content: '' };
+  assert.equal(await buscarPerfilPorNome('Dra Laís Exemplo - Harmonização Facial', tavily([outra]), { tavily: 'tvly-x' }), null);
+  assert.equal((await buscarPerfilPorNome('Dra Laís Exemplo - Harmonização Facial', tavily([outra, certa]), { tavily: 'tvly-x' })).instagram.usuario, 'drlaisexemplo');
+});

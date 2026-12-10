@@ -109,10 +109,16 @@ export async function buscarPerfilPorNome(nome, buscar = fetch, { relogio = Date
   const resultados = tavily
     ? await buscarTavily(`${limpo} instagram`, tavily, buscar, { dominios: ['instagram.com'] })
     : await buscarDuckDuckGo(`site:instagram.com "${limpo}"`, buscar, { pais });
-  // Só vale o perfil cujo @ ou nome tem uma palavra própria da página (evita pegar o perfil de outra pessoa).
+  // Só vale o perfil cujo @ ou nome tem as palavras próprias da página: com duas ou mais (nome e sobrenome),
+  // precisam bater pelo menos duas, senão "Laís Silveira" pegaria "Gabriela Silveira".
   const palavras = palavrasDoNome(limpo);
+  const minimo = Math.min(2, palavras.length);
   return perfisDoResultado(resultados, new Date(relogio()).toISOString())
-    .find((p) => palavras.some((w) => normalizar(p.instagram.usuario).replace(/[^a-z0-9]/g, '').includes(w) || palavrasDoNome(p.titulo).includes(w))) || null;
+    .find((p) => {
+      const usuario = normalizar(p.instagram.usuario).replace(/[^a-z0-9]/g, '');
+      const doTitulo = palavrasDoNome(p.titulo);
+      return palavras.filter((w) => usuario.includes(w) || doTitulo.includes(w)).length >= minimo;
+    }) || null;
 }
 
 /** Busca perfis no buscador. Uma consulta por item, com o mesmo controle de bloqueio da busca normal. */
