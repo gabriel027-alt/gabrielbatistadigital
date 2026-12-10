@@ -213,3 +213,29 @@ test('perfil pelo nome: com nome e sobrenome, os dois precisam bater (um sobreno
   assert.equal(await buscarPerfilPorNome('Dra Laís Exemplo - Harmonização Facial', tavily([outra]), { tavily: 'tvly-x' }), null);
   assert.equal((await buscarPerfilPorNome('Dra Laís Exemplo - Harmonização Facial', tavily([outra, certa]), { tavily: 'tvly-x' })).instagram.usuario, 'drlaisexemplo');
 });
+test('Tavily: rede que cita as outras unidades é descartada; perfil pessoal que aponta o @dra vira o profissional', async () => {
+  const { executarBusca } = await import('../busca/buscar.js');
+  const { criarWsTeste } = await import('./ajuda.js');
+  const resultados = {
+    'Rede Exemplo Centro': [{ url: 'https://www.instagram.com/redeexemplocentro/', title: 'REDE EXEMPLO - CENTRO (@redeexemplocentro)', content: 'Estética! @redeexemplonorte @redeexemplosul @redeexemplooeste' }],
+    'Dra. Lia Exemplar': [{ url: 'https://www.instagram.com/liaexemplar/', title: 'Lia Exemplar', content: '2,205 followers. Dentista | Harmonização Orofacial @dra.liaexemplar. Follow.' }],
+  };
+  const buscar = async (url, opcoes = {}) => {
+    const q = JSON.parse(opcoes.body).query;
+    const chave = Object.keys(resultados).find((k) => q.startsWith(k));
+    return { ok: true, status: 200, json: async () => ({ results: resultados[chave] || [] }) };
+  };
+  const ws = criarWsTeste();
+  ws.salvarPrivado({ tavilyChave: 'tvly-teste-1234567890' });
+  const anuncios = [
+    'https://www.facebook.com/ads/library/?id=2121212121212121 | instagram | Rede Exemplo Centro | 03/06/2024',
+    'https://www.facebook.com/ads/library/?id=2323232323232323 | instagram | Dra. Lia Exemplar | 13/12/2025',
+  ].join('\n');
+  const busca = await executarBusca(ws, { nicho: 'harmonização facial', cidade: 'Brasil', pais: 'BR', idioma: 'pt-BR', canal: 'whatsapp', fontes: [], anuncios }, { buscar, pausa: 0 });
+  assert.ok(busca.descartados.some((d) => /rede ou franquia: a bio cita outras unidades \(@redeexemplonorte/.test(d.motivo)));
+  const leads = busca.leadIds.map((id) => ws.leads.obter(id));
+  assert.equal(leads.length, 1);
+  assert.equal(leads[0].instagram.usuario, 'dra.liaexemplar');
+  assert.equal(leads[0].instagram.perfilPessoal, 'liaexemplar');
+  assert.equal(leads[0].instagram.fonteNumeros, 'trecho do resultado da Tavily');
+});

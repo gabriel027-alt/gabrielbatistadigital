@@ -69,8 +69,22 @@ export function consultasInstagram({ nicho, cidade }) {
   return [`site:instagram.com ${nicho} ${cidade}`];
 }
 
+/** @ citados no trecho (sem o próprio). */
+const arrobasDoTrecho = (trecho, usuario) => [...new Set([...String(trecho || '').matchAll(/@([a-z0-9._]{3,30})/gi)].map((m) => m[1].toLowerCase().replace(/\.$/, '')))].filter((h) => h !== usuario);
+
+/**
+ * Rede ou franquia: a bio cita duas ou mais contas com o mesmo começo do @ ("@marcacentro @marcanorte"
+ * no perfil @marcasul). Cada unidade não decide o próprio marketing.
+ */
+export function redeNoTrecho(usuario, trecho) {
+  const raiz = usuario.replace(/[^a-z0-9]/g, '').slice(0, 6);
+  if (raiz.length < 6) return [];
+  const irmas = arrobasDoTrecho(trecho, usuario).filter((h) => h.replace(/[^a-z0-9]/g, '').startsWith(raiz));
+  return irmas.length >= 2 ? irmas : [];
+}
+
 /** Perfis comerciais do resultado do buscador, com a fonte de cada número. */
-export function perfisDoResultado(resultados, consultadoEm) {
+export function perfisDoResultado(resultados, consultadoEm, fonteNumeros = 'trecho do resultado do DuckDuckGo') {
   const vistos = new Set();
   const saida = [];
   for (const r of resultados) {
@@ -83,7 +97,7 @@ export function perfisDoResultado(resultados, consultadoEm) {
       url: `https://www.instagram.com/${usuario}/`,
       chave: chaveInstagram(usuario),
       fonte: 'instagram (resultado do buscador)',
-      instagram: { usuario, ...t, trechoBusca: r.trecho || null, fonteNumeros: 'trecho do resultado do DuckDuckGo', consultadoEm },
+      instagram: { usuario, ...t, trechoBusca: r.trecho || null, fonteNumeros, consultadoEm, ...(redeNoTrecho(usuario, r.trecho).length ? { rede: redeNoTrecho(usuario, r.trecho) } : {}) },
     });
   }
   return saida;
@@ -113,12 +127,22 @@ export async function buscarPerfilPorNome(nome, buscar = fetch, { relogio = Date
   // precisam bater pelo menos duas, senão "Laís Silveira" pegaria "Gabriela Silveira".
   const palavras = palavrasDoNome(limpo);
   const minimo = Math.min(2, palavras.length);
-  return perfisDoResultado(resultados, new Date(relogio()).toISOString())
+  const bateNoArroba = (h) => palavras.filter((w) => normalizar(h).replace(/[^a-z0-9]/g, '').includes(w)).length >= minimo;
+  const perfil = perfisDoResultado(resultados, new Date(relogio()).toISOString(), tavily ? 'trecho do resultado da Tavily' : 'trecho do resultado do DuckDuckGo')
     .find((p) => {
-      const usuario = normalizar(p.instagram.usuario).replace(/[^a-z0-9]/g, '');
       const doTitulo = palavrasDoNome(p.titulo);
-      return palavras.filter((w) => usuario.includes(w) || doTitulo.includes(w)).length >= minimo;
+      return palavras.filter((w) => normalizar(p.instagram.usuario).replace(/[^a-z0-9]/g, '').includes(w) || doTitulo.includes(w)).length >= minimo;
     }) || null;
+  if (!perfil) return null;
+  // Perfil pessoal que aponta o profissional na bio ("@dra.nome"): quem anuncia é o profissional.
+  const profissional = arrobasDoTrecho(perfil.instagram.trechoBusca, perfil.instagram.usuario).find((h) => /^dr/.test(h) && bateNoArroba(h));
+  if (!profissional || /^dr/.test(perfil.instagram.usuario)) return perfil;
+  return {
+    ...perfil,
+    url: `https://www.instagram.com/${profissional}/`,
+    chave: chaveInstagram(profissional),
+    instagram: { usuario: profissional, seguidores: null, publicacoes: null, bioTrecho: null, trechoBusca: perfil.instagram.trechoBusca, fonteNumeros: perfil.instagram.fonteNumeros, consultadoEm: perfil.instagram.consultadoEm, perfilPessoal: perfil.instagram.usuario },
+  };
 }
 
 /** Busca perfis no buscador. Uma consulta por item, com o mesmo controle de bloqueio da busca normal. */

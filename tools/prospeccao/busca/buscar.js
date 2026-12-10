@@ -489,6 +489,7 @@ export async function executarBusca(ws, pedido, { progresso = () => {}, buscar =
     if (!dominio || vistos.has(dominio)) continue;
     vistos.add(dominio);
     if (!c.anuncio && !c.instagram && DIRETORIOS.test(dominio)) { descartados.push({ ...registro, motivo: 'diretório ou rede social, não é o site da empresa' }); continue; }
+    if (c.instagram?.rede?.length) { descartados.push({ ...registro, motivo: `rede ou franquia: a bio cita outras unidades (${c.instagram.rede.slice(0, 3).map((h) => `@${h}`).join(', ')})` }); continue; }
     const marca = marcaFranquia({ titulo: c.titulo, dominio });
     if (marca) { descartados.push({ ...registro, motivo: `franquia (${marca})` }); continue; }
     // Mesmo negócio achado por outro caminho (site, Instagram, anúncio, mesmo WhatsApp): une, não duplica.

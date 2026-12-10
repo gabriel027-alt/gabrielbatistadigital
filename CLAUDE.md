@@ -152,6 +152,11 @@ Tudo está na `revisao-site`, sem deploy. São 205 testes (`npm.cmd run prospecc
     - Plano grátis: 1.000 buscas por mês, sem cartão, conferido em 10/12. A API de busca do Google está fechada para contas novas; a Brave pede cartão.
     - A conta da Tavily é o Gabriel quem cria.
     - Limite que continua: nome da página diferente do nome no Instagram não é achado por nenhum buscador.
+    - **Primeira busca real com a Tavily (10/12, 10h39):** 17 anúncios, 7 perfis achados, 6 leads, contra 0 antes. Ajustes depois da conferência do Claude:
+      - com nome e sobrenome na página, os dois precisam bater (um sobrenome igual trazia outra médica);
+      - rede ou franquia, cuja bio cita duas ou mais contas com o mesmo começo do @, é descartada (4 unidades de uma rede entraram e foram descartadas à mão);
+      - perfil pessoal que cita o @dra… na bio vira o perfil profissional (uma lead foi trocada à mão);
+      - os números passam a citar "trecho do resultado da Tavily".
 
 **Estado em 06/12, à noite**
 - **Canais de aviso:**
