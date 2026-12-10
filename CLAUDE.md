@@ -1,3 +1,17 @@
+## Primeiros envios para anunciantes do Meta — 10/12/2026 (Claude)
+
+- **3 de 3 envios no WhatsApp**, todos para leads vindos da Biblioteca de Anúncios (os primeiros de anúncio; antes, todos vinham da busca do Instagram). Nomes e números só na ferramenta. Registrados pelo Claude como enviados à mão (escritor `manual`, ator `claude-code`).
+  - Clínica com recepção (BH): versão "tem secretária". A recepção respondeu em 1 minuto e, às 12h06, "encaminhou ao gestor; ele entra em contato se houver interesse". Resultado: "respondeu outra coisa". Lembrete único em 7 dias.
+  - Profissional no PR (perfil com cara de agência): a 3ª mensagem trocou "Você mesma cuida do Instagram?" por "quem pesquisa harmonização em <cidade> no Google consegue chegar até você, ou as pacientes novas vêm só pelo Instagram?". Motivo: com agência, a pergunta sobre o Instagram encerra a conversa.
+  - Estética no CE (cidade a confirmar no destaque "Localização"): 3ª mensagem com prova vista: "quando procurei você no Instagram, apareceram cinco perfis com o seu nome. As pacientes novas chegam fácil no perfil certo…?". Se responder "são reserva", a dor é a mesma: o perfil pode cair e todo paciente novo depende dele.
+- **Lição do Gabriel:** a dor "depende do Instagram" estava fraca, sem peso. Com a recepção, a mensagem fica curta (só para repassar). Com a dona ou o dono, mostrar a perda em vários sentidos: clique de anúncio pago que não chega ao WhatsApp; quem pesquisa no Google vai para a concorrência; tudo depende de uma conta só. Nunca um número de perda sem os dados da clínica (CFM; o Diagnóstico do especialista faz a conta com os números dela).
+- **Ferramenta (`3e87baf`):** unidade de rede cuja bio não cita as irmãs agora sai quando a marca já foi descartada como rede (nunca para @dr…); palavras do nicho (cirurgia, plástica, dentista, oficial, Brasil…) não casam mais o nome do anúncio com um perfil. 241 testes.
+- **Pendências para o Claude:**
+  - o contador "WhatsApp 0/3" do topo só conta a Fila do dia; os envios registrados à mão não entram (o limite diário foi controlado à mão);
+  - anunciante só com o primeiro nome ("Dra Maria Clara") casou com outra pessoa; proposta, ainda sem resposta: pedir o @ nesses casos;
+  - proposta ainda sem resposta: perfil parado há 6–12 meses perde pontos e há mais de 1 ano é descartado (hoje ganha +3);
+  - termos da Biblioteca: "bioestimulador" trouxe fabricante e franquias, 0 leads; "preenchimento labial", 1 (achado à mão).
+
 ## Primeiro dia de prospecção pelo WhatsApp — 07/12/2026 (Claude)
 
 - **Meta do dia batida:** 3 de 3 primeiras mensagens, enviadas à mão pelo chip de prospecção, entre 9h31 e 11h34. Foram para três clínicas de harmonização facial em BH, todas achadas pelo Instagram, sem site próprio e com o WhatsApp no link da bio. Nomes e números ficam só na ferramenta, porque o repositório é público.
