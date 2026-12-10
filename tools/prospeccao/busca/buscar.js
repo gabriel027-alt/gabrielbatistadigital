@@ -8,7 +8,7 @@ import { formatarBR, normalizarBR } from '../regras/whatsapp.js';
 import { analisarSite, abrirNavegador, analiseSemVisita, analiseForaDoAr, plataformaSemSite, META_SEM_VISITA } from '../analise/analisar.js';
 import { salvarAnuncio, recalcularNota } from './anuncio.js';
 import { lerColagemAnuncios, candidatosDeAnuncios, destinoPeloLink, destinoPelaAnalise } from './anunciantes.js';
-import { buscarPerfisInstagram, buscarPerfilPorNome, usuarioInstagram, chaveInstagram, lerNumeroAbreviado } from './instagram.js';
+import { buscarPerfisInstagram, buscarPerfilPorNome, nomeGenerico, usuarioInstagram, chaveInstagram, lerNumeroAbreviado } from './instagram.js';
 import { MAPS_PENDENTE } from './maps.js';
 import { anotarCidade } from '../escrita/rascunhos.js';
 import { seguirLinkDaBio, ehEncurtador, ehPaginaDeLinks } from './seguir-link.js';
@@ -429,6 +429,7 @@ export async function executarBusca(ws, pedido, { progresso = () => {}, buscar =
         Object.assign(c, { titulo: c.anuncio.pagina || usuario, url: `https://www.instagram.com/${usuario}/`, chave: chaveInstagram(usuario), instagram: { usuario, consultadoEm: new Date(ws.relogio()).toISOString() } });
         continue;
       }
+      if (nomeGenerico(c.anuncio.pagina)) { c.semPerfil = 'generico'; continue; }
       progresso({ etapa: 'fontes', texto: `Procurando o Instagram de "${c.anuncio.pagina}"` });
       let perfil = null;
       for (let tentativa = 1; tentativa <= 2 && !perfil; tentativa += 1) {
@@ -455,7 +456,12 @@ export async function executarBusca(ws, pedido, { progresso = () => {}, buscar =
     // Link na bio (Linktree etc.), wa.me e perfil do Instagram: cada um é um lead "sem site"; o domínio sozinho juntaria todos.
     const dominio = c.chave || chaveDoEndereco(c.url);
     const registro = { titulo: c.titulo, dominio: dominio || `anúncio ${c.anuncio?.anuncioId || c.anuncio?.paginaId || ''}`.trim(), fonte: c.fonte };
-    if (c.semPerfil) { descartados.push({ ...registro, motivo: `o anúncio leva ao Instagram, mas não achei o perfil de "${c.anuncio.pagina}" no buscador: cole a linha de novo com instagram.com/usuario no destino` }); continue; }
+    if (c.semPerfil) {
+      descartados.push({ ...registro, motivo: c.semPerfil === 'generico'
+        ? `o anúncio leva ao Instagram e o nome da página ("${c.anuncio.pagina}") é genérico demais para achar o perfil certo: abra o anúncio, veja o @ e cole a linha com instagram.com/usuario no destino`
+        : `o anúncio leva ao Instagram, mas não achei o perfil de "${c.anuncio.pagina}" no buscador: cole a linha de novo com instagram.com/usuario no destino` });
+      continue;
+    }
     if (c.anuncio?.formulario) { descartados.push({ ...registro, motivo: 'o anúncio abre um formulário do Meta: sem página nem número para medir (cole o site ou o WhatsApp da página, se houver)' }); continue; }
     if (!dominio || vistos.has(dominio)) continue;
     vistos.add(dominio);
@@ -526,9 +532,17 @@ export async function executarBusca(ws, pedido, { progresso = () => {}, buscar =
       });
       // Número do wa.me do anúncio: a prova diz que veio do anúncio.
       const zap = c.anuncio && /wa\.me|whatsapp\.com/.test(c.url) ? { bruto: (/(\d{10,13})/.exec(c.url) || [])[1], onde: 'anúncio', ondeTexto: c.anuncio.plataforma === 'google' ? 'Central de Transparência de Anúncios do Google' : 'Biblioteca de Anúncios do Meta', fonteNumero: 'anuncio', href: c.url } : null;
-      const analise = await analisar(c.url, { navegador: nav, pastaCapturas: path.join(ws.pastaCapturas, lead.id), prefixo: c.dominio.replace(/[^a-z0-9]/g, '-'), relogio: ws.relogio, canal, whatsapp: zap });
-      const final = gravarAnalise(ws, lead.id, analise, { titulo: c.titulo, nomeDiretorio: c.fonte === 'expertise' ? c.titulo : null });
-      if (c.anuncio) anexarAnuncio(ws, final.unidoA || lead.id, c.anuncio, analise);
+      // Um erro num lead não derruba a busca inteira: o lead fica descartado com o erro e a busca segue.
+      let final;
+      try {
+        const analise = await analisar(c.url, { navegador: nav, pastaCapturas: path.join(ws.pastaCapturas, lead.id), prefixo: c.dominio.replace(/[^a-z0-9]/g, '-'), relogio: ws.relogio, canal, whatsapp: zap });
+        final = gravarAnalise(ws, lead.id, analise, { titulo: c.titulo, nomeDiretorio: c.fonte === 'expertise' ? c.titulo : null });
+        if (c.anuncio) anexarAnuncio(ws, final.unidoA || lead.id, c.anuncio, analise);
+      } catch (e) {
+        ws.leads.atualizar(lead.id, { estado: 'descartado', descarte: { motivo: `erro ao analisar (${e.message}): use "Medir de novo" na página do lead` } });
+        erros.push(`${c.dominio}: ${e.message}`);
+        final = { veredito: { motivo: e.message } };
+      }
       const depois = ws.leads.obter(lead.id);
       if (depois.estado === 'descartado') descartados.push({ titulo: c.titulo, dominio: c.dominio, fonte: c.fonte, motivo: depois.descarte?.motivo || final.veredito.motivo, leadId: lead.id });
       leadIds.push(lead.id);

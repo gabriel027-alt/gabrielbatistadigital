@@ -40,7 +40,8 @@ export function pareceTitulo(nome, { cidade = '', regiao = '' } = {}) {
  * @returns {{nome:string, fonte:string, confianca:'alta'|'media'|'baixa'}}
  */
 export function escolherNome(f) {
-  const ctx = { cidade: f.cidade, regiao: f.regiao };
+  // Lead de busca ampla não tem cidade (null): o padrão '' do parâmetro só vale para undefined.
+  const ctx = { cidade: f.cidade || '', regiao: f.regiao || '' };
   const candidatos = [
     ['lista do diretório', f.nomeDiretorio, 'alta'],
     ['schema.org', f.schemaNome, 'alta'],

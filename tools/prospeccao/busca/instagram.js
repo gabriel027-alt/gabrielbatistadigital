@@ -93,11 +93,23 @@ export function perfisDoResultado(resultados, consultadoEm) {
  * Perfil de quem anuncia, pelo nome da página do anúncio (a Biblioteca mostra só "INSTAGRAM.COM", sem o @).
  * Lê só o resultado do buscador; o Gabriel confere o perfil à mão, como sempre.
  */
+const normalizar = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const PALAVRA_GENERICA = /^(dra?|doutora?|dr|clinica|clinic|estetica|esteta|harmonizacao|facial|odontologia|odonto|instituto|centro|espaco|studio|estudio|beauty|saude|sorriso|pele|corpo|avancada|integrada|e|de|da|do|das|dos|em|the)$/;
+/** Palavras que identificam a página (sem as genéricas do nicho e sem as curtas). */
+export function palavrasDoNome(nome) {
+  return normalizar(nome).split(/[^a-z0-9]+/).filter((p) => p.length >= 3 && !PALAVRA_GENERICA.test(p));
+}
+/** "J.A" ou "Harmonização Facial": genérico demais para achar o perfil certo pelo nome. */
+export const nomeGenerico = (nome) => palavrasDoNome(nome).length === 0;
+
 export async function buscarPerfilPorNome(nome, buscar = fetch, { relogio = Date.now, pais = 'BR' } = {}) {
   const limpo = String(nome || '').replace(/["]/g, '').trim();
-  if (!limpo) return null;
+  if (!limpo || nomeGenerico(limpo)) return null;
   const resultados = await buscarDuckDuckGo(`site:instagram.com "${limpo}"`, buscar, { pais });
-  return perfisDoResultado(resultados, new Date(relogio()).toISOString())[0] || null;
+  // Só vale o perfil cujo @ ou nome tem uma palavra própria da página (evita pegar o perfil de outra pessoa).
+  const palavras = palavrasDoNome(limpo);
+  return perfisDoResultado(resultados, new Date(relogio()).toISOString())
+    .find((p) => palavras.some((w) => normalizar(p.instagram.usuario).replace(/[^a-z0-9]/g, '').includes(w) || palavrasDoNome(p.titulo).includes(w))) || null;
 }
 
 /** Busca perfis no buscador. Uma consulta por item, com o mesmo controle de bloqueio da busca normal. */

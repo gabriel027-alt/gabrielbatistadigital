@@ -68,6 +68,7 @@ export function lerColagemAnuncios(texto) {
       itens.push({ ...anuncio, destinoUrl: null, formulario: false, instagramSemPerfil: true, pagina: pagina.trim(), ativoDesde });
       return;
     }
+    if (WHATS_SEM_NUMERO(destino)) { erros.push(`Linha ${i + 1}${pagina ? ` (${pagina.trim()})` : ''}: o destino é o WhatsApp sem o número; toque no botão do anúncio e cole o wa.me/55… com o número.`); return; }
     if (!FORMULARIO.test(destino)) {
       url = /^https?:\/\//i.test(destino) ? destino : `https://${destino}`;
       if (!dominioDe(url)) { erros.push(`Linha ${i + 1}: destino inválido (${destino}).`); return; }
@@ -90,6 +91,8 @@ const INICIO = /(?:veicula[çc][ãa]o iniciada em|come[çc]ou a ser veiculado em
 const MESES = { jan: 1, fev: 2, feb: 2, mar: 3, abr: 4, apr: 4, mai: 5, may: 5, jun: 6, jul: 7, ago: 8, aug: 8, set: 9, sep: 9, out: 10, oct: 10, nov: 11, dez: 12, dec: 12 };
 const LINHA_IGNORAR = /^(ativo|inativo|active|inactive|plataformas|platforms|patrocinado|sponsored|ver detalhes do an[úu]ncio|see ad details|ver resumo|see summary|detalhes do an[úu]ncio|esse an[úu]ncio tem v[áa]rias vers[õo]es|this ad has multiple versions|abrir menu suspenso|open drop-?down|\d+ an[úu]ncios? (usam?|use) .*|.*(veicula[çc][ãa]o|started running).*|.*biblioteca.*|.*library id.*)$/i;
 const DOMINIO_LINHA = /^(?:https?:\/\/)?((?:[a-z0-9-]+\.)+(?:com|net|org|br|med|site|online|app|io|co|me|link|bio|page|life|clinic|health|dental|beauty|art|store|shop|info|us|ly|gl))(\/\S*)?$/i;
+
+const WHATS_SEM_NUMERO = (d) => /^(https?:\/\/)?(www\.)?(api\.whatsapp\.com|wa\.me|whatsapp\.com|wa\.link)(\/|$)/i.test(d) && !/\d{10,13}/.test(d);
 
 export function lerDataBiblioteca(t = '') {
   const s = t.trim().toLowerCase();
@@ -120,6 +123,8 @@ export function lerPaginaBiblioteca(texto) {
     let destino = dominio ? `${dominio[1].toLowerCase()}${dominio[2] || ''}` : null;
     // "INSTAGRAM.COM" sem o @: o anúncio leva ao perfil; a busca acha o perfil pelo nome da página.
     if (destino && /^(www\.)?instagram\.com\/?$/.test(destino)) destino = 'instagram';
+    // "API.WHATSAPP.COM" sem número: não dá para juntar nem contatar; fica "?" para o Gabriel colar o wa.me.
+    if (destino && WHATS_SEM_NUMERO(destino)) destino = null;
     let falta = null;
     if (!destino) {
       if (b.linhas.some((l) => /whatsapp/i.test(l))) falta = 'o anúncio abre o WhatsApp, mas o número não aparece: toque no botão do anúncio e cole o wa.me/… (ou o número da página)';

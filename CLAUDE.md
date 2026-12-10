@@ -131,6 +131,12 @@ Tudo está na `revisao-site`, sem deploy. São 205 testes (`npm.cmd run prospecc
   - **Busca ampla, a pedido do Gabriel:** em Buscar, escreva "Brasil" no campo Cidade. Cada lead nasce sem cidade, com "cidade a conferir".
     - A conferência do Instagram passa a exigir o campo "Cidade". Leads sem Instagram têm um campo "Cidade" na página.
     - Sem cidade, nenhuma mensagem é escrita (`exigirCidade`), nem pelo modelo, nem pela rodada, nem pela API.
+  - **Primeira busca ampla real (22h39), interrompida por erro.** O lead sem cidade quebrava a leitura do nome. Corrigido junto com outros pontos:
+    - um erro num site não derruba mais a busca;
+    - nome de página genérico ("J.A", "Harmonização Facial") não é procurado e pede o @;
+    - o perfil achado só vale se o @ ou o nome tiver uma palavra própria da página;
+    - WhatsApp sem número fica com "?".
+  - Os 3 leads que a busca interrompida deixou foram descartados com motivo.
 
 **Estado em 06/12, à noite**
 - **Canais de aviso:**

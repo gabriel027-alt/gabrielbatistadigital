@@ -89,21 +89,37 @@ test('anúncio que leva ao Instagram: cada página vira o seu perfil para confer
     consultas.push(q);
     const corpo = /Najla/.test(q) ? html('https://www.instagram.com/dranajla/', 'Dra. Najla (@dranajla)', '25 mil seguidores')
       : /Harmoniza Lu/.test(q) ? html('https://www.instagram.com/harmonizalu/', 'Harmoniza Lu (@harmonizalu)', '800 seguidores')
-        : '<div class="no-results"></div>';
+        : /Sol Nascente/.test(q) ? html('https://www.instagram.com/outra.pessoa/', 'Outra Pessoa (@outra.pessoa)', '9 mil seguidores')
+          : '<div class="no-results"></div>';
     return { ok: true, text: async () => corpo };
   };
   const pagina = [
     'Identificação da biblioteca: 5555555555555555', 'Veiculação iniciada em 13 de dez de 2025', 'Ver detalhes do anúncio', 'Dra. Najla', 'Patrocinado', 'O que você acha?', 'INSTAGRAM.COM',
     'Identificação da biblioteca: 6666666666666666', 'Veiculação iniciada em 19 de abr de 2025', 'Ver detalhes do anúncio', 'Harmoniza Lu', 'Patrocinado', 'Resultado', 'INSTAGRAM.COM',
     'Identificação da biblioteca: 7777777777777777', 'Veiculação iniciada em 1 de mai de 2025', 'Ver detalhes do anúncio', 'Página Sumida', 'Patrocinado', 'Texto', 'INSTAGRAM.COM',
+    'Identificação da biblioteca: 8888888888888888', 'Veiculação iniciada em 2 de mai de 2025', 'Ver detalhes do anúncio', 'J.A', 'Patrocinado', 'Texto', 'INSTAGRAM.COM',
+    'Identificação da biblioteca: 9999999999999999', 'Veiculação iniciada em 3 de mai de 2025', 'Ver detalhes do anúncio', 'Clínica Sol Nascente', 'Patrocinado', 'Texto', 'INSTAGRAM.COM',
+    'Identificação da biblioteca: 1212121212121212', 'Veiculação iniciada em 4 de mai de 2025', 'Ver detalhes do anúncio', 'Odonto Sem Número', 'Patrocinado', 'Texto', 'API.WHATSAPP.COM', 'Enviar mensagem pelo WhatsApp',
+    'Identificação da biblioteca: 1313131313131313', 'Veiculação iniciada em 5 de mai de 2025', 'Ver detalhes do anúncio', 'Clínica Ampla', 'Patrocinado', 'Texto', 'CLINICAAMPLA.COM.BR',
   ].join('\n');
   const r = lerPaginaBiblioteca(pagina);
-  assert.equal(r.linhas.length, 3);
+  assert.equal(r.linhas.length, 6);
   assert.match(r.linhas[0], /\| instagram \| Dra\. Najla \| 13\/12\/2025$/);
+  assert.deepEqual(r.pendentes.map((p) => p.pagina), ['Odonto Sem Número'], 'WhatsApp sem número fica com "?"');
+  assert.match(lerColagemAnuncios('https://www.facebook.com/ads/library/?id=1212121212121212 | api.whatsapp.com | Odonto').erros[0], /WhatsApp sem o número/);
   const nav = { novaPagina: () => { throw new Error('não deveria abrir navegador'); } };
-  const busca = await executarBusca(ws, { nicho: 'harmonização facial', cidade: 'Brasil', pais: 'BR', idioma: 'pt-BR', canal: 'whatsapp', fontes: [], anuncios: r.linhas.join('\n') }, { buscar, pausa: 0, navegador: nav });
+  // Site do anúncio numa busca ampla: o lead sem cidade passa pela análise (antes: erro em toLowerCase de null).
+  const analisar = async (url) => ({ url, data: new Date().toISOString(), capturas: [], recortes: {}, achados: [{ codigo: 'sem-cta', rotulo: 'sem botão' }], sinais: {}, medicoes: { celular: { titulo: 'Clínica Ampla | Harmonização', whatsapps: [], nomes: {} } }, veredito: { abordar: true, motivo: 'ok' } });
+  const busca = await executarBusca(ws, { nicho: 'harmonização facial', cidade: 'Brasil', pais: 'BR', idioma: 'pt-BR', canal: 'whatsapp', fontes: [], anuncios: r.linhas.join('\n') }, { buscar, pausa: 0, navegador: nav, analisar });
   assert.ok(consultas.some((q) => q.includes('site:instagram.com "Dra. Najla"')));
-  const leads = busca.leadIds.map((id) => ws.leads.obter(id));
+  assert.ok(!consultas.some((q) => q.includes('"J.A"')), 'nome genérico não vai ao buscador');
+  assert.ok(busca.descartados.some((d) => /"J\.A"\) é genérico demais/.test(d.motivo)));
+  assert.ok(busca.descartados.some((d) => /não achei o perfil de "Clínica Sol Nascente"/.test(d.motivo)), 'perfil de outra pessoa não vale');
+  const site = busca.leadIds.map((id) => ws.leads.obter(id)).find((l) => !l.instagram);
+  assert.equal(site.dominio, 'clinicaampla.com.br');
+  assert.equal(site.cidade, null);
+  assert.notEqual(site.estado, 'analisando');
+  const leads = busca.leadIds.map((id) => ws.leads.obter(id)).filter((l) => l.instagram);
   assert.deepEqual(leads.map((l) => l.instagram.usuario).sort(), ['dranajla', 'harmonizalu']);
   for (const l of leads) {
     assert.equal(l.estado, 'conferir', 'quem anuncia vai para a conferência, mesmo com menos de 1.000 seguidores');
