@@ -423,6 +423,9 @@ export async function executarBusca(ws, pedido, { progresso = () => {}, buscar =
     // "INSTAGRAM.COM"), o perfil é achado pelo nome da página no resultado do buscador; nada do Meta é aberto.
     const paraInstagram = candidatos.filter((c) => c.anuncio && (c.anuncio.instagramSemPerfil || usuarioInstagram(c.url || '')));
     let consultas = 0;
+    // Com a chave da Tavily (Configurações), o perfil é procurado pela API; se ela falhar, o DuckDuckGo fica de reserva.
+    let tavily = paraInstagram.some((c) => c.anuncio.instagramSemPerfil) ? ws.privado().tavilyChave || null : null;
+    fontesInfo.anuncios.motor = tavily ? 'tavily' : 'duckduckgo';
     for (const c of paraInstagram) {
       const usuario = usuarioInstagram(c.url || '');
       if (usuario) {
@@ -436,16 +439,27 @@ export async function executarBusca(ws, pedido, { progresso = () => {}, buscar =
       let perfil = null;
       let bloqueio = false;
       for (let tentativa = 1; tentativa <= 2 && !perfil; tentativa += 1) {
-        if (consultas || tentativa > 1) await esperar(tentativa > 1 ? pausa * 5 : pausa);
+        if (!tavily && (consultas || tentativa > 1)) await esperar(tentativa > 1 ? pausa * 5 : pausa);
         consultas += 1;
         try {
-          perfil = await buscarPerfilPorNome(c.anuncio.pagina, buscar, { relogio: ws.relogio, pais: pedido.pais });
+          perfil = await buscarPerfilPorNome(c.anuncio.pagina, buscar, { relogio: ws.relogio, pais: pedido.pais, tavily });
           bloqueio = false;
           break;
-        } catch (e) { bloqueio = Boolean(e.bloqueio); if (!e.bloqueio) break; }
+        } catch (e) {
+          if (e.tavily) {
+            // Chave recusada ou cota acabada: avisa uma vez e segue pelo DuckDuckGo.
+            erros.push(`Tavily: ${e.message}; o resto foi procurado pelo DuckDuckGo.`);
+            tavily = null;
+            fontesInfo.anuncios.motor = 'duckduckgo';
+            tentativa -= 1;
+            continue;
+          }
+          bloqueio = Boolean(e.bloqueio);
+          if (!e.bloqueio) break;
+        }
       }
       if (perfil) {
-        Object.assign(c, { titulo: perfil.titulo, url: perfil.url, chave: perfil.chave, instagram: perfil.instagram, fonte: `${c.fonte}; perfil achado pelo nome da página no buscador` });
+        Object.assign(c, { titulo: perfil.titulo, url: perfil.url, chave: perfil.chave, instagram: perfil.instagram, fonte: `${c.fonte}; perfil achado pelo nome da página ${fontesInfo.anuncios.motor === 'tavily' ? 'na Tavily' : 'no buscador'}` });
         fontesInfo.anuncios.perfisAchados += 1;
       } else if (bloqueio) {
         c.semPerfil = 'bloqueio';

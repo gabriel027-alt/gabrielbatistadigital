@@ -9,7 +9,7 @@
  * - o resto (link da bio, última publicação, chamada para agendar) o Gabriel confere à mão no perfil e
  *   anota na tela do lead: cada dado vira prova conferida, com o endereço do perfil.
  */
-import { buscarDuckDuckGo } from './fontes.js';
+import { buscarDuckDuckGo, buscarTavily } from './fontes.js';
 
 const RESERVADOS = new Set(['p', 'reel', 'reels', 'explore', 'accounts', 'stories', 'tv', 'direct', 'about', 'developer', 'legal', 'web', 'popular', 'tags', 'locations', 'challenge']);
 
@@ -102,10 +102,13 @@ export function palavrasDoNome(nome) {
 /** "J.A" ou "Harmonização Facial": genérico demais para achar o perfil certo pelo nome. */
 export const nomeGenerico = (nome) => palavrasDoNome(nome).length === 0;
 
-export async function buscarPerfilPorNome(nome, buscar = fetch, { relogio = Date.now, pais = 'BR' } = {}) {
+export async function buscarPerfilPorNome(nome, buscar = fetch, { relogio = Date.now, pais = 'BR', tavily = null } = {}) {
   const limpo = String(nome || '').replace(/["]/g, '').trim();
   if (!limpo || nomeGenerico(limpo)) return null;
-  const resultados = await buscarDuckDuckGo(`site:instagram.com "${limpo}"`, buscar, { pais });
+  // Com a chave da Tavily, a busca vai pela API (não bloqueia); sem ela, pelo DuckDuckGo.
+  const resultados = tavily
+    ? await buscarTavily(`${limpo} instagram`, tavily, buscar, { dominios: ['instagram.com'] })
+    : await buscarDuckDuckGo(`site:instagram.com "${limpo}"`, buscar, { pais });
   // Só vale o perfil cujo @ ou nome tem uma palavra própria da página (evita pegar o perfil de outra pessoa).
   const palavras = palavrasDoNome(limpo);
   return perfisDoResultado(resultados, new Date(relogio()).toISOString())

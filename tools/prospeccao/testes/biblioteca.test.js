@@ -156,13 +156,52 @@ test('texto sem anúncios: nada lido', () => {
 
 test('@ no destino ou página com nome de @: vira o perfil direto, sem buscador', () => {
   const { itens, erros } = lerColagemAnuncios([
-    'https://www.facebook.com/ads/library/?id=1386142509973271 | @Dra.Najla | Dra. Najla | 13/12/2025',
-    'https://www.facebook.com/ads/library/?id=2015257169000603 | instagram | ludmilagrossi_ | 06/05/2025',
-    'https://www.facebook.com/ads/library/?id=826277682699219 | instagram | HUFF LIFE Viamão | 03/06/2024',
+    'https://www.facebook.com/ads/library/?id=1616161616161616 | @Dra.Najla | Dra. Najla | 13/12/2025',
+    'https://www.facebook.com/ads/library/?id=1717171717171717 | instagram | luagomes_ | 06/05/2025',
+    'https://www.facebook.com/ads/library/?id=1818181818181818 | instagram | Rede Exemplo Centro | 03/06/2024',
   ].join('\n'));
   assert.deepEqual(erros, []);
   assert.equal(itens[0].destinoUrl, 'https://www.instagram.com/dra.najla/');
-  assert.equal(itens[1].destinoUrl, 'https://www.instagram.com/ludmilagrossi_/');
+  assert.equal(itens[1].destinoUrl, 'https://www.instagram.com/luagomes_/');
   assert.equal(itens[1].instagramSemPerfil, undefined);
   assert.equal(itens[2].instagramSemPerfil, true);
+});
+test('com a chave da Tavily: o perfil vem da API (sem pausa nem bloqueio); chave recusada volta ao DuckDuckGo', async () => {
+  const { executarBusca } = await import('../busca/buscar.js');
+  const { criarWsTeste } = await import('./ajuda.js');
+  const linhas = [
+    'https://www.facebook.com/ads/library/?id=1616161616161616 | instagram | Dra. Najla Exemplo | 13/12/2025',
+    'https://www.facebook.com/ads/library/?id=1919191919191919 | instagram | Dra. Outra Pessoa | 06/08/2025',
+  ].join('\n');
+  const pedidos = [];
+  const fazer = (status) => async (url, opcoes = {}) => {
+    pedidos.push({ url: String(url), corpo: opcoes.body ? JSON.parse(opcoes.body) : null, auth: opcoes.headers?.authorization });
+    if (String(url).includes('api.tavily.com')) {
+      if (status !== 200) return { ok: false, status, json: async () => ({}) };
+      const q = JSON.parse(opcoes.body).query;
+      const results = /Najla/.test(q) ? [{ url: 'https://www.instagram.com/dranajlaexemplo/', title: 'Dra. Najla Exemplo (@dranajlaexemplo)', content: '12 mil seguidores' }] : [];
+      return { ok: true, status: 200, json: async () => ({ results }) };
+    }
+    return { ok: true, text: async () => '<div class="no-results"></div>' };
+  };
+  const ws = criarWsTeste();
+  ws.salvarPrivado({ tavilyChave: 'tvly-teste-1234567890' });
+  const busca = await executarBusca(ws, { nicho: 'harmonização facial', cidade: 'Brasil', pais: 'BR', idioma: 'pt-BR', canal: 'whatsapp', fontes: [], anuncios: linhas }, { buscar: fazer(200), pausa: 60000 });
+  const tav = pedidos.filter((p) => p.url.includes('api.tavily.com'));
+  assert.equal(tav.length, 2);
+  assert.equal(tav[0].auth, 'Bearer tvly-teste-1234567890');
+  assert.deepEqual(tav[0].corpo.include_domains, ['instagram.com']);
+  assert.ok(!pedidos.some((p) => p.url.includes('duckduckgo')));
+  assert.equal(busca.fontesInfo.anuncios.perfisAchados, 1);
+  const lead = busca.leadIds.map((id) => ws.leads.obter(id)).find((l) => l.instagram?.usuario === 'dranajlaexemplo');
+  assert.ok(lead && /na Tavily/.test(lead.fonte));
+  assert.ok(busca.descartados.some((d) => /não achei o perfil de "Dra\. Outra Pessoa"/.test(d.motivo)));
+
+  pedidos.length = 0;
+  const ws2 = criarWsTeste();
+  ws2.salvarPrivado({ tavilyChave: 'tvly-teste-1234567890' });
+  const b2 = await executarBusca(ws2, { nicho: 'harmonização facial', cidade: 'Brasil', pais: 'BR', idioma: 'pt-BR', canal: 'whatsapp', fontes: [], anuncios: linhas }, { buscar: fazer(401), pausa: 0 });
+  assert.equal(pedidos.filter((p) => p.url.includes('api.tavily.com')).length, 1, 'chave recusada: tenta a Tavily uma vez só');
+  assert.ok(pedidos.some((p) => p.url.includes('duckduckgo')));
+  assert.ok(b2.erros.some((e) => /Tavily: a chave da Tavily não foi aceita/.test(e)));
 });

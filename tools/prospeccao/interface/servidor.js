@@ -269,7 +269,9 @@ export function criarServidor({ ws, porta = 4317, buscaFn = executarBusca, sessa
         if (!v.ok) return enviar(res, 400, String(paginaConfiguracoes(ctx, { erro: `Número de prospecção: ${v.erro}` })));
         numeroProspeccao = v.numero;
       }
-      ws.salvarPrivado({ emailRemetente: (corpo.get('emailRemetente') || '').trim(), enderecoPostal: (corpo.get('enderecoPostal') || '').replace(/\s*\n\s*/g, ', ').trim(), ...(numeroProspeccao ? { numeroProspeccao } : {}) });
+      const tavilyChave = (corpo.get('tavilyChave') || '').trim();
+      if (tavilyChave && !/^tvly-[\w-]{10,}$/.test(tavilyChave)) return enviar(res, 400, String(paginaConfiguracoes(ctx, { erro: 'Chave da Tavily: começa com "tvly-" (copie inteira do painel da Tavily).' })));
+      ws.salvarPrivado({ emailRemetente: (corpo.get('emailRemetente') || '').trim(), enderecoPostal: (corpo.get('enderecoPostal') || '').replace(/\s*\n\s*/g, ', ').trim(), ...(numeroProspeccao ? { numeroProspeccao } : {}), ...(tavilyChave ? { tavilyChave } : {}) });
       ws.registro.anotar({ acao: 'assinatura-alterada', regra: 'configuracoes', ator: 'usuario' });
       return voltar('/configuracoes#assinatura');
     }

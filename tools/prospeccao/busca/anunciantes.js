@@ -47,7 +47,7 @@ const DATA = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/;
  * Destino: o endereço para onde o anúncio leva (site, wa.me, instagram.com/…) ou a palavra "formulário".
  * @returns {{itens:object[], erros:string[]}}
  */
-/** Nome de página que já é um @: minúsculo, sem espaço, com ponto, sublinhado ou número ("ludmilagrossi_", "@dra.ana"). */
+/** Nome de página que já é um @: minúsculo, sem espaço, com ponto, sublinhado ou número ("nome.sobrenome_", "@dra.ana"). */
 const PAGINA_COM_ARROBA = /^@?(?=[a-z0-9._]*[._0-9])[a-z0-9._]{3,30}$/;
 
 export function lerColagemAnuncios(texto) {
@@ -73,7 +73,7 @@ export function lerColagemAnuncios(texto) {
       return;
     }
     if (/^(https?:\/\/)?(www\.)?instagram(\.com)?\/?$/i.test(destino)) {
-      // Página com nome de @ ("ludmilagrossi_"): é o próprio perfil, sem precisar do buscador.
+      // Página com nome de @ ("nome.sobrenome_"): é o próprio perfil, sem precisar do buscador.
       if (PAGINA_COM_ARROBA.test((pagina || '').trim())) {
         itens.push({ ...anuncio, destinoUrl: `https://www.instagram.com/${pagina.trim().replace(/^@/, '')}/`, formulario: false, pagina: pagina.trim(), ativoDesde });
         return;

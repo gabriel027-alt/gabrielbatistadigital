@@ -168,6 +168,25 @@ export async function buscarDuckDuckGo(consulta, buscar = fetch, { pais = 'US' }
   return lerDuckDuckGo(html);
 }
 
+/**
+ * Busca pela API da Tavily (plano grátis: 1.000 buscas por mês, 1 por consulta "basic").
+ * Só lê o resultado da busca; nenhuma página é aberta. Mesmo formato do DuckDuckGo: {url, titulo, trecho}.
+ */
+export async function buscarTavily(consulta, chave, buscar = fetch, { dominios = [] } = {}) {
+  const r = await buscar('https://api.tavily.com/search', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${chave}` },
+    body: JSON.stringify({ query: consulta, search_depth: 'basic', max_results: 10, include_domains: dominios }),
+  });
+  if (!r.ok) {
+    const e = new Error(r.status === 401 ? 'a chave da Tavily não foi aceita (confira em Configurações)' : r.status === 432 || r.status === 429 ? 'acabou a cota grátis da Tavily deste mês' : `a Tavily respondeu ${r.status}`);
+    e.tavily = true;
+    throw e;
+  }
+  const dados = await r.json();
+  return (dados.results || []).map((x) => ({ url: x.url, titulo: x.title || '', trecho: x.content || '' }));
+}
+
 /** Lê uma página de lista da Expertise.com: JSON-LD primeiro, links externos como reserva. */
 export function lerExpertise(html) {
   const saida = [];

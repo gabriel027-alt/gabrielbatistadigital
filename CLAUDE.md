@@ -143,8 +143,15 @@ Tudo está na `revisao-site`, sem deploy. São 205 testes (`npm.cmd run prospecc
     - **Ponto fraco:** a procura do perfil pelo nome depende do DuckDuckGo. Se o bloqueio se repetir, pensar em outro caminho, como o Gabriel colar o @ que aparece nas sugestões de anunciante da própria Biblioteca.
   - **Terceira tentativa (10/12, 9h50): bloqueio de novo.** Três consultas sem perfil, e na quarta o DuckDuckGo bloqueou; 17 descartes, 0 leads. A procura pelo nome não é confiável. Por isso a colagem passou a aceitar o @ direto:
     - `@usuario` no lugar de `instagram` no destino vira o perfil, sem buscador;
-    - página cujo nome já é um @ (minúsculo, sem espaço, com ponto, sublinhado ou número, como "ludmilagrossi_") vira o perfil direto.
+    - página cujo nome já é um @ (minúsculo, sem espaço, com ponto, sublinhado ou número, como "nome.sobrenome_") vira o perfil direto.
     - Caminho recomendado: na Biblioteca, digitar o nome da página na busca (sem Enter) e ler o @ na sugestão.
+  - Teste do Claude por busca na web (10/12): dos 10 anunciantes, só 3 foram achados com segurança. Esses 3 foram colocados na ferramenta com o @ (nomes só na ferramenta).
+  - **Tavily (10/12):** o Gabriel quer que a ferramenta ache o @ sozinha, porque são cerca de 30 mil anúncios no filtro.
+    - Com a chave em Configurações (campo "Chave da Tavily", guardada cifrada em `privado.dpapi`), a procura do perfil vai pela API da Tavily, sem pausa nem bloqueio.
+    - Se a chave for recusada ou a cota acabar, avisa uma vez e segue pelo DuckDuckGo.
+    - Plano grátis: 1.000 buscas por mês, sem cartão, conferido em 10/12. A API de busca do Google está fechada para contas novas; a Brave pede cartão.
+    - A conta da Tavily é o Gabriel quem cria.
+    - Limite que continua: nome da página diferente do nome no Instagram não é achado por nenhum buscador.
 
 **Estado em 06/12, à noite**
 - **Canais de aviso:**
