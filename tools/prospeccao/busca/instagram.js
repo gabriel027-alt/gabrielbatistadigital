@@ -89,6 +89,17 @@ export function perfisDoResultado(resultados, consultadoEm) {
   return saida;
 }
 
+/**
+ * Perfil de quem anuncia, pelo nome da página do anúncio (a Biblioteca mostra só "INSTAGRAM.COM", sem o @).
+ * Lê só o resultado do buscador; o Gabriel confere o perfil à mão, como sempre.
+ */
+export async function buscarPerfilPorNome(nome, buscar = fetch, { relogio = Date.now, pais = 'BR' } = {}) {
+  const limpo = String(nome || '').replace(/["]/g, '').trim();
+  if (!limpo) return null;
+  const resultados = await buscarDuckDuckGo(`site:instagram.com "${limpo}"`, buscar, { pais });
+  return perfisDoResultado(resultados, new Date(relogio()).toISOString())[0] || null;
+}
+
 /** Busca perfis no buscador. Uma consulta por item, com o mesmo controle de bloqueio da busca normal. */
 export async function buscarPerfisInstagram(pedido, buscar = fetch, relogio = Date.now) {
   const saida = [];

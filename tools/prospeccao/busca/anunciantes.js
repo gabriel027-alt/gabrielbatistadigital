@@ -56,16 +56,21 @@ export function lerColagemAnuncios(texto) {
     if (!anuncio) { erros.push(`Linha ${i + 1}: o primeiro campo precisa ser o link do anúncio na Biblioteca do Meta (facebook.com/ads/library/?id=…) ou na Central do Google.`); return; }
     const destino = (destinoBruto || '').trim();
     if (!destino || destino === '?') { erros.push(`Linha ${i + 1}${pagina ? ` (${pagina.trim()})` : ''}: falta o destino do anúncio (o endereço para onde ele leva, ou "formulário").`); return; }
-    let url = null;
-    if (!FORMULARIO.test(destino)) {
-      url = /^https?:\/\//i.test(destino) ? destino : `https://${destino}`;
-      if (!dominioDe(url)) { erros.push(`Linha ${i + 1}: destino inválido (${destino}).`); return; }
-    }
     let ativoDesde = null;
     if (desde) {
       const d = DATA.exec(desde.trim());
       if (!d) { erros.push(`Linha ${i + 1}: "ativo desde" no formato dd/mm/aaaa.`); return; }
       ativoDesde = `${d[3]}-${d[2].padStart(2, '0')}-${d[1].padStart(2, '0')}`;
+    }
+    let url = null;
+    if (/^(https?:\/\/)?(www\.)?instagram(\.com)?\/?$/i.test(destino)) {
+      if (!(pagina || '').trim()) { erros.push(`Linha ${i + 1}: o anúncio leva ao Instagram sem o @; escreva o nome da página (3º campo) ou o endereço do perfil (instagram.com/usuario).`); return; }
+      itens.push({ ...anuncio, destinoUrl: null, formulario: false, instagramSemPerfil: true, pagina: pagina.trim(), ativoDesde });
+      return;
+    }
+    if (!FORMULARIO.test(destino)) {
+      url = /^https?:\/\//i.test(destino) ? destino : `https://${destino}`;
+      if (!dominioDe(url)) { erros.push(`Linha ${i + 1}: destino inválido (${destino}).`); return; }
     }
     itens.push({ ...anuncio, destinoUrl: url, formulario: !url, pagina: (pagina || '').trim() || null, ativoDesde });
   });
@@ -113,6 +118,8 @@ export function lerPaginaBiblioteca(texto) {
     const pagina = candidatos.find((l) => !LINHA_IGNORAR.test(l)) || '';
     const dominio = b.linhas.map((l) => DOMINIO_LINHA.exec(l)).find((m) => m && !/(^|\.)(facebook\.com|fb\.me|fb\.com)$/i.test(m[1]));
     let destino = dominio ? `${dominio[1].toLowerCase()}${dominio[2] || ''}` : null;
+    // "INSTAGRAM.COM" sem o @: o anúncio leva ao perfil; a busca acha o perfil pelo nome da página.
+    if (destino && /^(www\.)?instagram\.com\/?$/.test(destino)) destino = 'instagram';
     let falta = null;
     if (!destino) {
       if (b.linhas.some((l) => /whatsapp/i.test(l))) falta = 'o anúncio abre o WhatsApp, mas o número não aparece: toque no botão do anúncio e cole o wa.me/… (ou o número da página)';
@@ -144,6 +151,7 @@ export function lerPaginaBiblioteca(texto) {
 
 /** Destino pelo próprio link (sem abrir nada do Meta). Site próprio fica para a medição decidir. */
 export function destinoPeloLink(item) {
+  if (item.instagramSemPerfil) return 'instagram';
   if (item.formulario) return 'formulario';
   const ps = plataformaSemSite(item.destinoUrl);
   if (ps?.id === 'whatsapp') return 'whatsapp-direto';
@@ -174,7 +182,7 @@ export function candidatosDeAnuncios(itens) {
     url: a.destinoUrl,
     fonte: a.plataforma === 'google' ? 'anúncio (Central de Transparência do Google, colado)' : 'anúncio (Biblioteca de Anúncios do Meta, colado)',
     anuncio: a,
-    chave: a.destinoUrl ? chaveDoEndereco(a.destinoUrl) : null,
+    chave: a.destinoUrl ? chaveDoEndereco(a.destinoUrl) : a.instagramSemPerfil ? `anuncio-instagram:${a.pagina.toLowerCase()}` : null,
   }));
 }
 

@@ -126,7 +126,9 @@ Tudo está na `revisao-site`, sem deploy. São 205 testes (`npm.cmd run prospecc
 - **09/12, por pedido do Gabriel: vários anúncios de uma vez.** A ferramenta continua sem abrir a Biblioteca. O Gabriel abre a busca pronta em Buscar, copia a página inteira (Ctrl+A, Ctrl+C) e cola no quadro novo.
   - A ferramenta monta uma linha por página que anuncia, com o anúncio mais antigo dela.
   - O que o texto não mostra fica com "?" para ele completar. O caso mais comum é o anúncio de WhatsApp sem número.
-  - O formato do texto da Biblioteca foi suposto, sem conferência real. Na primeira colagem de verdade, conferir se leu a página, a data e o destino.
+  - Primeira colagem real, 09/12 às 22h19, busca "harmonização facial" no Brasil, com cerca de 30.000 resultados: 30 anúncios lidos, de 19 páginas.
+  - O formato bateu. Mas os anúncios que levam ao Instagram mostram só "INSTAGRAM.COM", e a ferramenta juntaria todos num lead só. Corrigido: o perfil é achado pelo nome da página.
+  - **Pendente:** a busca ampla dá aos leads a cidade do formulário, e a mensagem cita a cidade. Foi proposto deixar a cidade "a conferir"; o Gabriel ainda não decidiu.
 
 **Estado em 06/12, à noite**
 - **Canais de aviso:**

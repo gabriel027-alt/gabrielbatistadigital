@@ -78,6 +78,41 @@ test('as linhas montadas entram na colagem de sempre; "?" vira erro com o nome d
   assert.match(erros[0], /Linha 3 \(Dra\. Lua Estética\): falta o destino/);
 });
 
+test('anúncio que leva ao Instagram: cada página vira o seu perfil para conferir, com o anúncio anexado', async () => {
+  const { executarBusca } = await import('../busca/buscar.js');
+  const { criarWsTeste } = await import('./ajuda.js');
+  const ws = criarWsTeste();
+  const html = (url, titulo, trecho) => `<div class="result"><a rel="nofollow" class="result__a" href="${url}">${titulo}</a><a class="result__snippet" href="${url}">${trecho}</a></div>`;
+  const consultas = [];
+  const buscar = async (url) => {
+    const q = decodeURIComponent(String(url)).replace(/\+/g, ' ');
+    consultas.push(q);
+    const corpo = /Najla/.test(q) ? html('https://www.instagram.com/dranajla/', 'Dra. Najla (@dranajla)', '25 mil seguidores')
+      : /Harmoniza Lu/.test(q) ? html('https://www.instagram.com/harmonizalu/', 'Harmoniza Lu (@harmonizalu)', '800 seguidores')
+        : '<div class="no-results"></div>';
+    return { ok: true, text: async () => corpo };
+  };
+  const pagina = [
+    'Identificação da biblioteca: 5555555555555555', 'Veiculação iniciada em 13 de dez de 2025', 'Ver detalhes do anúncio', 'Dra. Najla', 'Patrocinado', 'O que você acha?', 'INSTAGRAM.COM',
+    'Identificação da biblioteca: 6666666666666666', 'Veiculação iniciada em 19 de abr de 2025', 'Ver detalhes do anúncio', 'Harmoniza Lu', 'Patrocinado', 'Resultado', 'INSTAGRAM.COM',
+    'Identificação da biblioteca: 7777777777777777', 'Veiculação iniciada em 1 de mai de 2025', 'Ver detalhes do anúncio', 'Página Sumida', 'Patrocinado', 'Texto', 'INSTAGRAM.COM',
+  ].join('\n');
+  const r = lerPaginaBiblioteca(pagina);
+  assert.equal(r.linhas.length, 3);
+  assert.match(r.linhas[0], /\| instagram \| Dra\. Najla \| 13\/12\/2025$/);
+  const nav = { novaPagina: () => { throw new Error('não deveria abrir navegador'); } };
+  const busca = await executarBusca(ws, { nicho: 'harmonização facial', cidade: 'Brasil', pais: 'BR', idioma: 'pt-BR', canal: 'whatsapp', fontes: [], anuncios: r.linhas.join('\n') }, { buscar, pausa: 0, navegador: nav });
+  assert.ok(consultas.some((q) => q.includes('site:instagram.com "Dra. Najla"')));
+  const leads = busca.leadIds.map((id) => ws.leads.obter(id));
+  assert.deepEqual(leads.map((l) => l.instagram.usuario).sort(), ['dranajla', 'harmonizalu']);
+  for (const l of leads) {
+    assert.equal(l.estado, 'conferir', 'quem anuncia vai para a conferência, mesmo com menos de 1.000 seguidores');
+    assert.equal(l.anuncio.destino, 'instagram');
+    assert.ok(l.motivos.some((m) => m.nivel === 'muito-alto'), 'anúncio para o Instagram é dor muito alta');
+  }
+  assert.ok(busca.descartados.some((d) => /não achei o perfil de "Página Sumida"/.test(d.motivo)));
+});
+
 test('texto sem anúncios: nada lido', () => {
   assert.equal(lerPaginaBiblioteca('Instagram\n12 mil seguidores').anuncios, 0);
 });

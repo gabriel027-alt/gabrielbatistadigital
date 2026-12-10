@@ -8,7 +8,7 @@ import { formatarBR, normalizarBR } from '../regras/whatsapp.js';
 import { analisarSite, abrirNavegador, analiseSemVisita, analiseForaDoAr, plataformaSemSite, META_SEM_VISITA } from '../analise/analisar.js';
 import { salvarAnuncio, recalcularNota } from './anuncio.js';
 import { lerColagemAnuncios, candidatosDeAnuncios, destinoPeloLink, destinoPelaAnalise } from './anunciantes.js';
-import { buscarPerfisInstagram, usuarioInstagram, chaveInstagram, lerNumeroAbreviado } from './instagram.js';
+import { buscarPerfisInstagram, buscarPerfilPorNome, usuarioInstagram, chaveInstagram, lerNumeroAbreviado } from './instagram.js';
 import { MAPS_PENDENTE } from './maps.js';
 import { seguirLinkDaBio, ehEncurtador, ehPaginaDeLinks } from './seguir-link.js';
 
@@ -121,7 +121,8 @@ export function criarLeadInstagram(ws, c, pedido) {
   const { nota, motivos } = pontuar({ achados: [], sinais: { instagram: c.instagram }, nicho: pedido.nicho });
   const nome = escolherNome({ nomePerfil: c.titulo, titulo: c.titulo, dominio: c.dominio, cidade: pedido.cidade, regiao: pedido.regiao });
   // Só o número de seguidores do buscador decide aqui: o trecho da bio é parcial demais para julgar o ticket.
-  const pequeno = filtroDePerfil({ seguidores: c.instagram?.seguidores, fonteNumeros: c.instagram?.fonteNumeros });
+  // Quem anuncia não cai neste filtro: o anúncio pago já mostra que investe.
+  const pequeno = c.anuncio ? null : filtroDePerfil({ seguidores: c.instagram?.seguidores, fonteNumeros: c.instagram?.fonteNumeros });
   const lead = ws.leads.inserir({
     empresa: nome.nome, empresaFonte: nome.fonte, empresaConfianca: nome.confianca, empresaConferida: false,
     site: c.url, dominio: c.dominio, cidade: pedido.cidade, regiao: (pedido.regiao || '').toUpperCase(), pais: pedido.pais, idioma: pedido.idioma, nicho: pedido.nicho,
@@ -405,7 +406,32 @@ export async function executarBusca(ws, pedido, { progresso = () => {}, buscar =
     const { itens, erros: errosColagem } = lerColagemAnuncios(pedido.anuncios);
     erros.push(...errosColagem.map((e) => `Anúncios colados: ${e}`));
     candidatos.unshift(...candidatosDeAnuncios(itens));
-    fontesInfo.anuncios = { colados: itens.length, invalidos: errosColagem.length, anexados: 0 };
+    fontesInfo.anuncios = { colados: itens.length, invalidos: errosColagem.length, anexados: 0, perfisAchados: 0 };
+    // Anúncio que leva ao Instagram: vira um perfil para conferir à mão. Sem o @ (a Biblioteca mostra só
+    // "INSTAGRAM.COM"), o perfil é achado pelo nome da página no resultado do buscador; nada do Meta é aberto.
+    const paraInstagram = candidatos.filter((c) => c.anuncio && (c.anuncio.instagramSemPerfil || usuarioInstagram(c.url || '')));
+    let consultas = 0;
+    for (const c of paraInstagram) {
+      const usuario = usuarioInstagram(c.url || '');
+      if (usuario) {
+        Object.assign(c, { titulo: c.anuncio.pagina || usuario, url: `https://www.instagram.com/${usuario}/`, chave: chaveInstagram(usuario), instagram: { usuario, consultadoEm: new Date(ws.relogio()).toISOString() } });
+        continue;
+      }
+      progresso({ etapa: 'fontes', texto: `Procurando o Instagram de "${c.anuncio.pagina}"` });
+      let perfil = null;
+      for (let tentativa = 1; tentativa <= 2 && !perfil; tentativa += 1) {
+        if (consultas || tentativa > 1) await esperar(tentativa > 1 ? pausa * 5 : pausa);
+        consultas += 1;
+        try {
+          perfil = await buscarPerfilPorNome(c.anuncio.pagina, buscar, { relogio: ws.relogio, pais: pedido.pais });
+          break;
+        } catch (e) { if (!e.bloqueio) break; }
+      }
+      if (perfil) {
+        Object.assign(c, { titulo: perfil.titulo, url: perfil.url, chave: perfil.chave, instagram: perfil.instagram, fonte: `${c.fonte}; perfil achado pelo nome da página no buscador` });
+        fontesInfo.anuncios.perfisAchados += 1;
+      } else c.semPerfil = true;
+    }
   }
   if (fontes.includes('maps')) { erros.push(MAPS_PENDENTE); fontesInfo.maps = { pendente: true }; }
 
@@ -417,6 +443,7 @@ export async function executarBusca(ws, pedido, { progresso = () => {}, buscar =
     // Link na bio (Linktree etc.), wa.me e perfil do Instagram: cada um é um lead "sem site"; o domínio sozinho juntaria todos.
     const dominio = c.chave || chaveDoEndereco(c.url);
     const registro = { titulo: c.titulo, dominio: dominio || `anúncio ${c.anuncio?.anuncioId || c.anuncio?.paginaId || ''}`.trim(), fonte: c.fonte };
+    if (c.semPerfil) { descartados.push({ ...registro, motivo: `o anúncio leva ao Instagram, mas não achei o perfil de "${c.anuncio.pagina}" no buscador: cole a linha de novo com instagram.com/usuario no destino` }); continue; }
     if (c.anuncio?.formulario) { descartados.push({ ...registro, motivo: 'o anúncio abre um formulário do Meta: sem página nem número para medir (cole o site ou o WhatsApp da página, se houver)' }); continue; }
     if (!dominio || vistos.has(dominio)) continue;
     vistos.add(dominio);
@@ -440,7 +467,7 @@ export async function executarBusca(ws, pedido, { progresso = () => {}, buscar =
   const maximo = pedido.maximo || 12;
   // Do buscador, quem não tem site próprio (perfil de diretório só com WhatsApp, link na bio) entra antes dos sites.
   const doBuscador = fila.filter((c) => !c.anuncio && !c.instagram).sort((a, b) => Number(Boolean(plataformaSemSite(b.url || ''))) - Number(Boolean(plataformaSemSite(a.url || ''))));
-  const doInstagram = fila.filter((c) => c.instagram);
+  const doInstagram = fila.filter((c) => c.instagram && !c.anuncio);
   const lote = [...fila.filter((c) => c.anuncio), ...doBuscador.slice(0, maximo), ...doInstagram.slice(0, maximo)];
   for (const c of [...doBuscador.slice(maximo), ...doInstagram.slice(maximo)]) descartados.push({ titulo: c.titulo, dominio: c.dominio, fonte: c.fonte, motivo: 'acima do máximo desta busca' });
 
@@ -448,7 +475,11 @@ export async function executarBusca(ws, pedido, { progresso = () => {}, buscar =
   const perfis = lote.filter((c) => c.instagram);
   const sites = lote.filter((c) => !c.instagram);
   // Perfis do Instagram: viram leads "conferir à mão" (sem abrir o perfil).
-  for (const c of perfis) leadIds.push(criarLeadInstagram(ws, c, { ...pedido, idioma, canal }).id);
+  for (const c of perfis) {
+    const lead = criarLeadInstagram(ws, c, { ...pedido, idioma, canal });
+    if (c.anuncio) anexarAnuncio(ws, lead.id, c.anuncio);
+    leadIds.push(lead.id);
+  }
 
   const precisaAbrir = [...sites, ...anunciosDeConhecidos.map((x) => x.c)].some((c) => !plataformaMeta(c.url));
   const nav = precisaAbrir ? navegador || (await abrirNavegador()) : navegador;
