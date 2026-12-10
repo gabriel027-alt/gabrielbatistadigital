@@ -108,7 +108,9 @@ export function perfisDoResultado(resultados, consultadoEm, fonteNumeros = 'trec
  * Lê só o resultado do buscador; o Gabriel confere o perfil à mão, como sempre.
  */
 const normalizar = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-const PALAVRA_GENERICA = /^(dra?|doutora?|dr|clinica|clinic|estetica|esteta|harmonizacao|facial|odontologia|odonto|instituto|centro|espaco|studio|estudio|beauty|saude|sorriso|pele|corpo|avancada|integrada|e|de|da|do|das|dos|em|the)$/;
+const PALAVRA_GENERICA = /^(dra?|doutora?|dr|clinica|clinic|estetica|estetico|esteta|harmonizacao|facial|odontologia|odontologica|odonto|dentista|dental|cirurgia|cirurgiao|cirurgica|plastica|plastico|dermatologia|medicina|medica|consultorio|instituto|centro|espaco|studio|estudio|beauty|saude|sorriso|pele|corpo|avancada|integrada|oficial|brasil|e|de|da|do|das|dos|em|the)$/;
+/** Raiz da marca no @ (6 primeiras letras/números): unidades de uma rede costumam começar igual (@hufflifecanoas, @hufflifebarrasul). */
+export const raizDaMarca = (usuario) => String(usuario || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 6);
 /** Palavras que identificam a página (sem as genéricas do nicho e sem as curtas). */
 export function palavrasDoNome(nome) {
   return normalizar(nome).split(/[^a-z0-9]+/).filter((p) => p.length >= 3 && !PALAVRA_GENERICA.test(p));

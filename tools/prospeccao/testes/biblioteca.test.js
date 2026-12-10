@@ -239,3 +239,28 @@ test('Tavily: rede que cita as outras unidades é descartada; perfil pessoal que
   assert.equal(leads[0].instagram.perfilPessoal, 'liaexemplar');
   assert.equal(leads[0].instagram.fonteNumeros, 'trecho do resultado da Tavily');
 });
+test('Tavily: unidade da mesma marca de uma rede já vista sai também; palavras do nicho não bastam para achar o perfil', async () => {
+  const { executarBusca } = await import('../busca/buscar.js');
+  const { criarWsTeste } = await import('./ajuda.js');
+  const resultados = {
+    'Rede Exemplo Centro': [{ url: 'https://www.instagram.com/redeexemplocentro/', title: 'REDE EXEMPLO - CENTRO (@redeexemplocentro)', content: 'Estética! @redeexemplonorte @redeexemplosul' }],
+    'Rede Exemplo Oficial': [{ url: 'https://www.instagram.com/redeexemplooficial/', title: 'Rede Exemplo - Oficial (@redeexemplooficial)', content: 'Procedimentos acessíveis!' }],
+    'Clínica Zuquirino - Cirurgia Plástica': [{ url: 'https://www.instagram.com/cirurgiaplastica.droutronome/', title: 'Clínica de Cirurgia Plástica - Dr. Outro Nome', content: 'Casos que marcam' }],
+  };
+  const buscar = async (url, opcoes = {}) => {
+    const q = JSON.parse(opcoes.body).query;
+    const chave = Object.keys(resultados).find((k) => q.startsWith(k));
+    return { ok: true, status: 200, json: async () => ({ results: resultados[chave] || [] }) };
+  };
+  const ws = criarWsTeste();
+  ws.salvarPrivado({ tavilyChave: 'tvly-teste-1234567890' });
+  const anuncios = [
+    'https://www.facebook.com/ads/library/?id=2424242424242424 | instagram | Rede Exemplo Centro | 03/06/2024',
+    'https://www.facebook.com/ads/library/?id=2525252525252525 | instagram | Rede Exemplo Oficial | 03/06/2024',
+    'https://www.facebook.com/ads/library/?id=2626262626262626 | instagram | Clínica Zuquirino - Cirurgia Plástica | 13/08/2026',
+  ].join('\n');
+  const busca = await executarBusca(ws, { nicho: 'harmonização facial', cidade: 'Brasil', pais: 'BR', idioma: 'pt-BR', canal: 'whatsapp', fontes: [], anuncios }, { buscar, pausa: 0 });
+  assert.equal(busca.leadIds.length, 0);
+  assert.ok(busca.descartados.some((d) => /@redeexemplooficial é da mesma marca/.test(d.motivo)));
+  assert.ok(busca.descartados.some((d) => /não achei o perfil de "Clínica Zuquirino/.test(d.motivo)));
+});

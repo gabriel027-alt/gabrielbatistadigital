@@ -8,7 +8,7 @@ import { formatarBR, normalizarBR } from '../regras/whatsapp.js';
 import { analisarSite, abrirNavegador, analiseSemVisita, analiseForaDoAr, plataformaSemSite, META_SEM_VISITA } from '../analise/analisar.js';
 import { salvarAnuncio, recalcularNota } from './anuncio.js';
 import { lerColagemAnuncios, candidatosDeAnuncios, destinoPeloLink, destinoPelaAnalise } from './anunciantes.js';
-import { buscarPerfisInstagram, buscarPerfilPorNome, nomeGenerico, usuarioInstagram, chaveInstagram, lerNumeroAbreviado } from './instagram.js';
+import { buscarPerfisInstagram, buscarPerfilPorNome, nomeGenerico, usuarioInstagram, chaveInstagram, lerNumeroAbreviado, raizDaMarca } from './instagram.js';
 import { MAPS_PENDENTE } from './maps.js';
 import { anotarCidade } from '../escrita/rascunhos.js';
 import { seguirLinkDaBio, ehEncurtador, ehPaginaDeLinks } from './seguir-link.js';
@@ -473,6 +473,16 @@ export async function executarBusca(ws, pedido, { progresso = () => {}, buscar =
   const vistos = new Set();
   const fila = [];
   const anunciosDeConhecidos = [];
+  // Marcas já vistas como rede: a unidade cuja bio não cita as irmãs (@marcaoficial, @marcacidade) também sai.
+  // "dr…" fica de fora: a raiz pegaria outras doutoras com o mesmo começo de nome.
+  const raizesDeRede = new Set();
+  const anotarRede = (texto) => {
+    const m = /a bio cita outras unidades \(([^)]*)\)/.exec(texto || '');
+    for (const h of m ? m[1].match(/@[a-z0-9._]+/g) || [] : []) { const r = raizDaMarca(h.slice(1)); if (r.length === 6 && !r.startsWith('dr')) raizesDeRede.add(r); }
+  };
+  for (const l of ws.leads.todos()) anotarRede(l.descarte?.motivo);
+  for (const b of ws.buscas.todos()) for (const d of b.descartados || []) anotarRede(d.motivo);
+  for (const c of candidatos) for (const h of c.instagram?.rede || []) { const r = raizDaMarca(h); if (r.length === 6 && !r.startsWith('dr')) raizesDeRede.add(r); }
   for (const c of candidatos) {
     // Link na bio (Linktree etc.), wa.me e perfil do Instagram: cada um é um lead "sem site"; o domínio sozinho juntaria todos.
     const dominio = c.chave || chaveDoEndereco(c.url);
@@ -490,6 +500,7 @@ export async function executarBusca(ws, pedido, { progresso = () => {}, buscar =
     vistos.add(dominio);
     if (!c.anuncio && !c.instagram && DIRETORIOS.test(dominio)) { descartados.push({ ...registro, motivo: 'diretório ou rede social, não é o site da empresa' }); continue; }
     if (c.instagram?.rede?.length) { descartados.push({ ...registro, motivo: `rede ou franquia: a bio cita outras unidades (${c.instagram.rede.slice(0, 3).map((h) => `@${h}`).join(', ')})` }); continue; }
+    if (c.instagram?.usuario && raizesDeRede.has(raizDaMarca(c.instagram.usuario))) { descartados.push({ ...registro, motivo: `rede ou franquia: @${c.instagram.usuario} é da mesma marca de unidades já descartadas como rede` }); continue; }
     const marca = marcaFranquia({ titulo: c.titulo, dominio });
     if (marca) { descartados.push({ ...registro, motivo: `franquia (${marca})` }); continue; }
     // Mesmo negócio achado por outro caminho (site, Instagram, anúncio, mesmo WhatsApp): une, não duplica.
