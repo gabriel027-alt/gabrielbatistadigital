@@ -116,6 +116,13 @@ Tudo está na `revisao-site`, sem deploy. São 205 testes (`npm.cmd run prospecc
   - Os EUA não mudaram.
   - Dados que levaram à mudança: em harmonização, 2 de 5 responderam; em cirurgia plástica, 3 de 3 recusaram pela equipe.
 - A pergunta extra de curiosidade ficou de fora: a 2ª mensagem já é uma ("hoje os pacientes chegam mais pelo direct ou pelo WhatsApp?").
+- **09/12, por pedido do Gabriel: filtro de perfil.** Motivo: o lote de prints de 09/12 tinha 8 descartes em 11 perfis, entre perfis pequenos, recentes e de ticket baixo.
+  - Descarta, sempre com o motivo:
+    - menos de 1.000 seguidores, pelo buscador ou na conferência;
+    - bio que só oferece serviço barato (sobrancelha, cílios, unhas, massagem, limpeza de pele…) sem procedimento caro.
+  - Quem paga anúncio com destino fraco fica.
+  - Publicações não descartam: com menos de 100, a nota cai 8 pontos. O Gabriel tinha dúvida sobre o corte de 100, e o Claude avaliou que profissional com poucos posts e muitos seguidores ainda é um bom lead.
+  - A conferência ganhou o campo "Publicações".
 
 **Estado em 06/12, à noite**
 - **Canais de aviso:**

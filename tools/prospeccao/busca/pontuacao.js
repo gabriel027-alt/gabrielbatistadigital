@@ -98,6 +98,25 @@ export function acessoAoDono({ nicho = '', sinais = {} }) {
   return null;
 }
 
+/**
+ * Filtro de perfil (09/12/2026, lote de prints do Gabriel): perfil pequeno ou que só vende serviço barato
+ * não paga um site. Descarta com o motivo à vista. Publicações não descartam: médico com 80 posts e
+ * 15 mil seguidores é bom lead; poucas publicações só baixam a nota.
+ */
+export const PERFIL_MINIMO = { seguidores: 1000, publicacoes: 100 };
+const BIO_TICKET_BAIXO = /sobrancelh|c[íi]lios|\blash|depila[çc]|unhas?\b|manicure|nail|alongamento|massag|drenagem|limpeza de pele|design de|brow|spa dos p[ée]s|podolog|maquiag|penteado|cabel|escova|tran[çc]as/i;
+const BIO_TICKET_ALTO = /fotodepila|est[ée]tica (facial|corporal|avan[çc]ada)|harmoniza|botox|toxina|preench|bioestimul|lipo|laser|implante|lentes?\b|ortodon|cirurg|\bfios\b|skinbooster|microagulh|criol|emagrec|ultraformer|hifu|micropigment|dermat|odonto|dentist|psic[óo]log|fisioter|nutri|m[ée]dic|biom[ée]dic|\bdra?\.? /i;
+export function filtroDePerfil(ig = {}) {
+  if (ig.seguidores != null && ig.seguidores < PERFIL_MINIMO.seguidores) {
+    return { codigo: 'perfil-pequeno', motivo: `perfil pequeno: ${ig.seguidores.toLocaleString('pt-BR')} seguidores, menos de ${PERFIL_MINIMO.seguidores.toLocaleString('pt-BR')} (${ig.fonteNumeros || 'fonte não anotada'})` };
+  }
+  const bio = ig.bioTexto || '';
+  if (bio && BIO_TICKET_BAIXO.test(bio) && !BIO_TICKET_ALTO.test(bio)) {
+    return { codigo: 'ticket-baixo', motivo: `ticket baixo: a bio só oferece serviço de valor baixo ("${BIO_TICKET_BAIXO.exec(bio)[0]}"), sem procedimento que pague um site` };
+  }
+  return null;
+}
+
 /** Reputação forte: avaliações que o visitante vê na página, com a fonte. */
 export function reputacaoForte(sinais = {}) {
   const a = sinais.avaliacoes;
@@ -168,6 +187,7 @@ export function pontuar({ achados = [], sinais = {}, emails = [], dominio = '', 
   // Instagram: seguidores como reputação (com a fonte do número), perfil parado e bio sem agendar. Só sinais.
   const ig = sinais.instagram;
   if (ig?.seguidores >= 1000) add(fraco ? 10 : 3, `${ig.seguidores.toLocaleString('pt-BR')} seguidores no Instagram (${ig.fonteNumeros || 'fonte não anotada'})`, 'sinal');
+  if (ig?.publicacoes != null && ig.publicacoes < PERFIL_MINIMO.publicacoes) add(-8, `perfil recente ou pouco usado: ${ig.publicacoes} publicações (menos de ${PERFIL_MINIMO.publicacoes})`, 'sinal');
   if (ig?.parado) add(3, `perfil do Instagram sem publicação desde ${ig.ultimaPublicacao.split('-').reverse().join('/')}`, 'sinal');
   if (ig?.bioTemAgendar === 'nao') add(3, 'bio do Instagram sem chamada para agendar', 'sinal');
   const nichoValor = valorDoNicho(nicho);

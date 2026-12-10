@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { buscarDuckDuckGo, buscarExpertise, urlsExpertise, lerUrlsColadas, chaveDoEndereco, dominioDe, DIRETORIOS, consultasDe, pareceLista, buscarDiretorio } from './fontes.js';
 import { marcaFranquia } from './franquias.js';
-import { pontuar, anuncioFraco } from './pontuacao.js';
+import { pontuar, anuncioFraco, filtroDePerfil } from './pontuacao.js';
 import { escolherNome, limparNome } from './nome.js';
 import { whatsappPublico } from '../analise/achados.js';
 import { formatarBR, normalizarBR } from '../regras/whatsapp.js';
@@ -120,11 +120,15 @@ export function gravarAnalise(ws, leadId, analise, { titulo = '', nomeDiretorio 
 export function criarLeadInstagram(ws, c, pedido) {
   const { nota, motivos } = pontuar({ achados: [], sinais: { instagram: c.instagram }, nicho: pedido.nicho });
   const nome = escolherNome({ nomePerfil: c.titulo, titulo: c.titulo, dominio: c.dominio, cidade: pedido.cidade, regiao: pedido.regiao });
+  // Só o número de seguidores do buscador decide aqui: o trecho da bio é parcial demais para julgar o ticket.
+  const pequeno = filtroDePerfil({ seguidores: c.instagram?.seguidores, fonteNumeros: c.instagram?.fonteNumeros });
   const lead = ws.leads.inserir({
     empresa: nome.nome, empresaFonte: nome.fonte, empresaConfianca: nome.confianca, empresaConferida: false,
     site: c.url, dominio: c.dominio, cidade: pedido.cidade, regiao: (pedido.regiao || '').toUpperCase(), pais: pedido.pais, idioma: pedido.idioma, nicho: pedido.nicho,
-    fonte: c.fonte, emails: [], canal: pedido.canal, estado: 'conferir', instagram: { ...c.instagram, nomePerfil: c.titulo }, nota, motivos, sinais: { anunciaGoogle: 'nao-conferido' },
+    fonte: c.fonte, emails: [], canal: pedido.canal, instagram: { ...c.instagram, nomePerfil: c.titulo }, nota, motivos, sinais: { anunciaGoogle: 'nao-conferido' },
+    ...(pequeno ? { estado: 'descartado', descarte: { motivo: pequeno.motivo, filtro: pequeno.codigo } } : { estado: 'conferir' }),
   });
+  if (pequeno) ws.registro.anotar({ acao: 'descartado', regra: 'filtro-de-perfil', ator: 'sistema', alvo: lead.id, detalhe: { motivo: pequeno.motivo } });
   const t = c.instagram;
   ws.provas.inserir({
     leadId: lead.id, codigo: 'instagram-busca', tipo: 'texto-busca', url: c.url, data: t.consultadoEm,
@@ -154,6 +158,7 @@ export async function conferirInstagram(ws, leadId, dados, { navegador = null, a
   const ultimaPublicacao = (dados.ultimaPublicacao || '').trim() || null;
   if (ultimaPublicacao && !/^\d{4}-\d{2}-\d{2}$/.test(ultimaPublicacao)) throw new Error('Data da última publicação inválida.');
   const seguidores = dados.seguidores === undefined || dados.seguidores === '' ? null : lerNumeroAbreviado(String(dados.seguidores));
+  const publicacoes = dados.publicacoes === undefined || dados.publicacoes === '' ? null : lerNumeroAbreviado(String(dados.publicacoes));
   // Número que o Gabriel viu ao tocar no link (o link curto do WhatsApp Business esconde o número).
   const whatsappDigitado = (dados.whatsappNumero || '').replace(/\D/g, '') || null;
   if (whatsappDigitado && !normalizarBR(whatsappDigitado).ok) throw new Error('Número do WhatsApp inválido: use DDD + número de celular, com o 9.');
@@ -187,6 +192,7 @@ export async function conferirInstagram(ws, leadId, dados, { navegador = null, a
     ...lead.instagram,
     seguidores: seguidores ?? lead.instagram.seguidores,
     fonteNumeros: seguidores != null ? 'conferido à mão no perfil' : lead.instagram.fonteNumeros,
+    publicacoes: publicacoes ?? lead.instagram.publicacoes ?? null,
     linkBio, ultimaPublicacao, parado: Boolean(ultimaPublicacao && agora - Date.parse(ultimaPublicacao) > 180 * 86400000),
     bioTexto: bioTexto.slice(0, 500), bioTemAgendar: dados.bioTemAgendar === 'sim' ? 'sim' : dados.bioTemAgendar === 'nao' ? 'nao' : null,
     whatsappDigitado,
@@ -200,7 +206,7 @@ export async function conferirInstagram(ws, leadId, dados, { navegador = null, a
   for (const p of ws.provas.filtrar((x) => x.leadId === leadId && x.codigo === 'instagram-perfil' && !x.obsoleta)) ws.provas.atualizar(p.id, { obsoleta: true });
   ws.provas.inserir({
     leadId, codigo: 'instagram-perfil', tipo: 'conferencia', url: lead.site, data: ig.conferidoEm, conferida: true, valor: ig,
-    rotulo: `Perfil @${ig.usuario} conferido à mão: bio "${ig.bioTexto}"; link na bio: ${linkBio || 'nenhum'}${caminho}${ultimaPublicacao ? `; última publicação em ${ultimaPublicacao}` : ''}${ig.seguidores != null ? `; ${ig.seguidores} seguidores` : ''}`,
+    rotulo: `Perfil @${ig.usuario} conferido à mão: bio "${ig.bioTexto}"; link na bio: ${linkBio || 'nenhum'}${caminho}${ultimaPublicacao ? `; última publicação em ${ultimaPublicacao}` : ''}${ig.seguidores != null ? `; ${ig.seguidores} seguidores` : ''}${ig.publicacoes != null ? `; ${ig.publicacoes} publicações` : ''}`,
   });
   ws.leads.atualizar(leadId, { instagram: ig });
   ws.registro.anotar({ acao: 'instagram-conferido', regra: 'conferencia-manual', ator: 'usuario', alvo: leadId, detalhe: { usuario: ig.usuario, linkBio } });
@@ -232,7 +238,16 @@ export async function conferirInstagram(ws, leadId, dados, { navegador = null, a
     const whatsapp = zapDigitado || (bruto ? { bruto, onde: 'bio do Instagram', ondeTexto: doLink ? 'link do WhatsApp na bio' : 'número na bio', fonteNumero: 'instagram', href: linkBio || lead.site } : null);
     analise = analiseSemVisita(lead.site, { relogio: ws.relogio, canal: op.canal, whatsapp });
   }
-  return gravarAnalise(ws, leadId, analise, { titulo: lead.empresa });
+  const r = gravarAnalise(ws, leadId, analise, { titulo: lead.empresa });
+  // Filtro de perfil: pequeno ou só serviço barato sai da fila. Quem paga anúncio com destino fraco fica.
+  const filtro = filtroDePerfil(ig);
+  const agoraLead = ws.leads.obter(leadId);
+  if (filtro && !r.unidoA && agoraLead.estado !== 'descartado' && !anuncioFraco(agoraLead.anuncio)) {
+    ws.leads.atualizar(leadId, { estado: 'descartado', descarte: { motivo: filtro.motivo, filtro: filtro.codigo } });
+    ws.registro.anotar({ acao: 'descartado', regra: 'filtro-de-perfil', ator: 'sistema', alvo: leadId, detalhe: { motivo: filtro.motivo } });
+    return { ...r, filtro };
+  }
+  return r;
 }
 
 /**

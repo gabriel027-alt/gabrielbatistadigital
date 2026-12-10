@@ -167,7 +167,7 @@
     const zona = caixa.querySelector('[data-zona-perfil]');
     const status = caixa.querySelector('[data-status-perfil]');
     const lido = caixa.querySelector('[data-lido-perfil]');
-    const NOMES = { seguidores: 'seguidores', linkBio: 'link da bio', bioTexto: 'bio', bioTemAgendar: 'chamada para agendar', whatsappNumero: 'WhatsApp', ultimaPublicacao: 'último post' };
+    const NOMES = { seguidores: 'seguidores', publicacoes: 'publicações',linkBio: 'link da bio', bioTexto: 'bio', bioTemAgendar: 'chamada para agendar', whatsappNumero: 'WhatsApp', ultimaPublicacao: 'último post' };
     const mostrar = (texto, itens = []) => {
       status.textContent = texto;
       if (itens.length) {
