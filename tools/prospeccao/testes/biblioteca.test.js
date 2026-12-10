@@ -90,7 +90,9 @@ test('anúncio que leva ao Instagram: cada página vira o seu perfil para confer
     const corpo = /Najla/.test(q) ? html('https://www.instagram.com/dranajla/', 'Dra. Najla (@dranajla)', '25 mil seguidores')
       : /Harmoniza Lu/.test(q) ? html('https://www.instagram.com/harmonizalu/', 'Harmoniza Lu (@harmonizalu)', '800 seguidores')
         : /Sol Nascente/.test(q) ? html('https://www.instagram.com/outra.pessoa/', 'Outra Pessoa (@outra.pessoa)', '9 mil seguidores')
-          : '<div class="no-results"></div>';
+          : /Sumida/.test(q) ? html('https://www.exemplo.com.br/', 'Outro site', 'nada a ver')
+            : /Bloqueio/.test(q) ? '<html><body></body></html>'
+              : '<div class="no-results"></div>';
     return { ok: true, text: async () => corpo };
   };
   const pagina = [
@@ -101,9 +103,11 @@ test('anúncio que leva ao Instagram: cada página vira o seu perfil para confer
     'Identificação da biblioteca: 9999999999999999', 'Veiculação iniciada em 3 de mai de 2025', 'Ver detalhes do anúncio', 'Clínica Sol Nascente', 'Patrocinado', 'Texto', 'INSTAGRAM.COM',
     'Identificação da biblioteca: 1212121212121212', 'Veiculação iniciada em 4 de mai de 2025', 'Ver detalhes do anúncio', 'Odonto Sem Número', 'Patrocinado', 'Texto', 'API.WHATSAPP.COM', 'Enviar mensagem pelo WhatsApp',
     'Identificação da biblioteca: 1313131313131313', 'Veiculação iniciada em 5 de mai de 2025', 'Ver detalhes do anúncio', 'Clínica Ampla', 'Patrocinado', 'Texto', 'CLINICAAMPLA.COM.BR',
+    'Identificação da biblioteca: 1414141414141414', 'Veiculação iniciada em 6 de mai de 2025', 'Ver detalhes do anúncio', 'Bloqueio Primeiro', 'Patrocinado', 'Texto', 'INSTAGRAM.COM',
+    'Identificação da biblioteca: 1515151515151515', 'Veiculação iniciada em 7 de mai de 2025', 'Ver detalhes do anúncio', 'Bloqueio Segundo', 'Patrocinado', 'Texto', 'INSTAGRAM.COM',
   ].join('\n');
   const r = lerPaginaBiblioteca(pagina);
-  assert.equal(r.linhas.length, 6);
+  assert.equal(r.linhas.length, 8);
   assert.match(r.linhas[0], /\| instagram \| Dra\. Najla \| 13\/12\/2025$/);
   assert.deepEqual(r.pendentes.map((p) => p.pagina), ['Odonto Sem Número'], 'WhatsApp sem número fica com "?"');
   assert.match(lerColagemAnuncios('https://www.facebook.com/ads/library/?id=1212121212121212 | api.whatsapp.com | Odonto').erros[0], /WhatsApp sem o número/);
@@ -115,6 +119,9 @@ test('anúncio que leva ao Instagram: cada página vira o seu perfil para confer
   assert.ok(!consultas.some((q) => q.includes('"J.A"')), 'nome genérico não vai ao buscador');
   assert.ok(busca.descartados.some((d) => /"J\.A"\) é genérico demais/.test(d.motivo)));
   assert.ok(busca.descartados.some((d) => /não achei o perfil de "Clínica Sol Nascente"/.test(d.motivo)), 'perfil de outra pessoa não vale');
+  assert.ok(busca.descartados.some((d) => d.titulo === 'Bloqueio Primeiro' && /bloqueou as consultas/.test(d.motivo)));
+  assert.ok(!consultas.some((q) => q.includes('Bloqueio Segundo')), 'bloqueado: não insiste nos outros');
+  assert.ok(busca.descartados.some((d) => d.titulo === 'Bloqueio Segundo' && /bloqueou as consultas/.test(d.motivo)));
   const site = busca.leadIds.map((id) => ws.leads.obter(id)).find((l) => !l.instagram);
   assert.equal(site.dominio, 'clinicaampla.com.br');
   assert.equal(site.cidade, null);

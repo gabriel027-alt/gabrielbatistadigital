@@ -430,19 +430,26 @@ export async function executarBusca(ws, pedido, { progresso = () => {}, buscar =
         continue;
       }
       if (nomeGenerico(c.anuncio.pagina)) { c.semPerfil = 'generico'; continue; }
+      // Buscador bloqueado duas vezes seguidas: não insiste nos outros (só gastaria tempo e prolongaria o bloqueio).
+      if (fontesInfo.anuncios.bloqueado) { c.semPerfil = 'bloqueio'; continue; }
       progresso({ etapa: 'fontes', texto: `Procurando o Instagram de "${c.anuncio.pagina}"` });
       let perfil = null;
+      let bloqueio = false;
       for (let tentativa = 1; tentativa <= 2 && !perfil; tentativa += 1) {
         if (consultas || tentativa > 1) await esperar(tentativa > 1 ? pausa * 5 : pausa);
         consultas += 1;
         try {
           perfil = await buscarPerfilPorNome(c.anuncio.pagina, buscar, { relogio: ws.relogio, pais: pedido.pais });
+          bloqueio = false;
           break;
-        } catch (e) { if (!e.bloqueio) break; }
+        } catch (e) { bloqueio = Boolean(e.bloqueio); if (!e.bloqueio) break; }
       }
       if (perfil) {
         Object.assign(c, { titulo: perfil.titulo, url: perfil.url, chave: perfil.chave, instagram: perfil.instagram, fonte: `${c.fonte}; perfil achado pelo nome da página no buscador` });
         fontesInfo.anuncios.perfisAchados += 1;
+      } else if (bloqueio) {
+        c.semPerfil = 'bloqueio';
+        fontesInfo.anuncios.bloqueado = true;
       } else c.semPerfil = true;
     }
   }
@@ -459,7 +466,9 @@ export async function executarBusca(ws, pedido, { progresso = () => {}, buscar =
     if (c.semPerfil) {
       descartados.push({ ...registro, motivo: c.semPerfil === 'generico'
         ? `o anúncio leva ao Instagram e o nome da página ("${c.anuncio.pagina}") é genérico demais para achar o perfil certo: abra o anúncio, veja o @ e cole a linha com instagram.com/usuario no destino`
-        : `o anúncio leva ao Instagram, mas não achei o perfil de "${c.anuncio.pagina}" no buscador: cole a linha de novo com instagram.com/usuario no destino` });
+        : c.semPerfil === 'bloqueio'
+          ? `o anúncio leva ao Instagram, mas o buscador bloqueou as consultas automáticas por agora: cole esta linha de novo mais tarde (algumas horas) ou com instagram.com/usuario no destino`
+          : `o anúncio leva ao Instagram, mas não achei o perfil de "${c.anuncio.pagina}" no buscador: cole a linha de novo com instagram.com/usuario no destino` });
       continue;
     }
     if (c.anuncio?.formulario) { descartados.push({ ...registro, motivo: 'o anúncio abre um formulário do Meta: sem página nem número para medir (cole o site ou o WhatsApp da página, se houver)' }); continue; }

@@ -137,6 +137,10 @@ Tudo está na `revisao-site`, sem deploy. São 205 testes (`npm.cmd run prospecc
     - o perfil achado só vale se o @ ou o nome tiver uma palavra própria da página;
     - WhatsApp sem número fica com "?".
   - Os 3 leads que a busca interrompida deixou foram descartados com motivo.
+  - **Segunda tentativa (23h13): 17 encontrados, 0 aproveitados.** O DuckDuckGo estava bloqueando as consultas automáticas, o que foi conferido à mão logo depois. Por isso nenhum perfil foi achado.
+    - Agora o motivo diz "bloqueou", e a busca para de consultar depois do bloqueio.
+    - **Próximo passo:** colar a mesma página de novo depois de algumas horas, por exemplo em 10/12 de manhã.
+    - **Ponto fraco:** a procura do perfil pelo nome depende do DuckDuckGo. Se o bloqueio se repetir, pensar em outro caminho, como o Gabriel colar o @ que aparece nas sugestões de anunciante da própria Biblioteca.
 
 **Estado em 06/12, à noite**
 - **Canais de aviso:**
