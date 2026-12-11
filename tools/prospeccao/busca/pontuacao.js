@@ -71,7 +71,7 @@ export const DESTINOS_ANUNCIO = {
 export const PLATAFORMAS_ANUNCIO = { meta: 'Meta (Facebook/Instagram)', google: 'Google Ads' };
 
 /** Valor do nicho pelo ticket médio. Regra simples e visível; o nome do nicho decide. */
-export const NICHOS_TICKET_ALTO = /cl[íi]nica|est[ée]tic|esteta|biom[ée]dic|odonto|dentist|dental|harmoniza|cirurgi|pl[áa]stic|med ?spa|cosmetic|dermat|implante|ortodont|aesthetic|plastic surg/i;
+export const NICHOS_TICKET_ALTO = /cl[íi]nica|est[ée]tic|esteta|biom[ée]dic|odonto|dentist|dental|harmoniza|cirurgi|pl[áa]stic|med ?spa|cosmetic|dermat|implante|ortodont|aesthetic|plastic surg|papada|preenchimento|bioestimulador|toxina|botox|lipo\b|lipoaspira|rinomodela|skinbooster/i;
 export const NICHOS_TICKET_MEDIO = /psic[óo]log|terap|therap|counsel|fisioter|nutri|fonoaudi/i;
 export const NICHOS_TICKET_BAIXO = /cleaning|limpeza|faxina|landscap|lawn|jardinag|pressure wash|handyman|pet groom|banho e tosa|car wash|lava.?jato|maid/i;
 

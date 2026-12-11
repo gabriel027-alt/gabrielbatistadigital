@@ -1,5 +1,5 @@
 {
-  "versao": 13,
+  "versao": 14,
   "observacao": "Modelos por lacunas (escritor padrão e reserva). Cada frase de fato só entra quando existe a prova do código indicado. Sem preço, sem promessa de resultado. {botao} vira o texto do botão entre aspas (sem caixa alta) ou uma descrição genérica. Versão 5 (02/12/2026): ângulo da perda concreta (anúncio com destino fraco, sem site, certificado inválido, link de agendamento quebrado), linguagem de clínica (agendar, sem promessa de resultado, sem antes e depois) e origem do número no WhatsApp.",
   "en": {
     "assunto": {
@@ -391,6 +391,20 @@
       "origem": "Encontrei este número na página de vocês ({ondeNumero}).",
       "origemAnuncio": "Encontrei este número no anúncio de vocês ({ondeNumero}).",
       "origemInstagram": "Encontrei este número no perfil de vocês no Instagram ({ondeNumero}).",
+      "achados": {
+        "anuncio:instagram": {
+          "fato": "O anúncio de vocês leva para o Instagram, e quem pesquisa {nicho} em {cidade} no Google não encontra uma página de vocês, só o perfil. Então quem não acha o perfil, ou clica no anúncio e não chega ao WhatsApp, acaba indo para outra clínica.",
+          "sugestao": "Uma página com o nome de vocês, que aparece no Google e leva direto ao WhatsApp, segura quem hoje se perde no caminho."
+        },
+        "anuncio:whatsapp-direto": {
+          "fato": "Quem pesquisa {nicho} em {cidade} no Google não encontra uma página de vocês, só o Instagram. Então tudo depende do anúncio pago e do perfil, e quem procura no Google acaba indo para outra clínica.",
+          "sugestao": "Uma página com o nome de vocês, que aparece no Google e leva ao WhatsApp, continua trazendo gente mesmo quando o anúncio para."
+        },
+        "anuncio:link-na-bio": {
+          "fato": "O anúncio de vocês leva para uma página de links, e quem pesquisa {nicho} em {cidade} no Google não encontra uma página de vocês. Então quem procura no Google acaba indo para outra clínica.",
+          "sugestao": "Uma página com o nome de vocês, que aparece no Google e leva direto ao WhatsApp, segura quem hoje se perde no caminho."
+        }
+      },
       "sequencia": {
         "saudacao": {
           "comNome": "Oi, {nome}, tudo bem?",
@@ -414,7 +428,8 @@
         },
         "curiosidade": {
           "semSite": "Fiquei curioso: hoje os {publico} chegam mais pelo direct ou pelo WhatsApp?",
-          "comSite": "Fiquei curioso: hoje os {publico} marcam mais pelo site ou direto pelo WhatsApp?"
+          "comSite": "Fiquei curioso: hoje os {publico} marcam mais pelo site ou direto pelo WhatsApp?",
+          "google": "Uma curiosidade: hoje quem pesquisa {nicho} em {cidade} no Google consegue chegar até {voce}, ou os {publico} novos vêm só pelo Instagram?"
         },
         "recusa": "Se não for o momento, é só me dizer que eu não escrevo mais.",
         "ponte": "Pergunto porque",

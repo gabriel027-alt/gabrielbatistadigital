@@ -114,6 +114,15 @@ function mensagensDe(rascunho) {
 }
 const rotuloMensagem = (i) => `Mensagem ${i + 1} · ${i < APOS_RESPOSTA ? 'agora' : 'depois que a pessoa responder'}`;
 
+/** Se quem responder for a recepção ou a equipe: as mensagens prontas, uma de cada vez. */
+function cartaoRecepcao(rascunho, lead) {
+  if (!rascunho?.recepcao?.length || lead.secretaria) return '';
+  const msgs = mensagensDe({ frases: rascunho.recepcao });
+  return html`<div class="cartao"><h3>Se quem responder for a recepção ou a equipe</h3>
+    <p class="suave">Se a resposta tratar você como paciente ("como posso ajudar?", "me envie uma foto"), não mande o elogio: mande estas, uma de cada vez. Se a pessoa disser que vai repassar, agradeça curto e espere.</p>
+    ${msgs.map((texto, i) => html`<div class="campo"><label for="rec-msg-${i}">Para a recepção · mensagem ${i + 1}</label><textarea id="rec-msg-${i}" readonly rows="3">${texto}</textarea> <button class="botao pequeno" type="button" data-copiar="rec-msg-${i}">Copiar</button></div>`)}</div>`;
+}
+
 /** Mensagens com um "Copiar" cada (você manda uma de cada vez). */
 function blocoMensagens(msgs, inicio, prefixo) {
   return msgs.map((texto, k) => {
@@ -259,7 +268,8 @@ export function paginaLead(ctx, leadId, { editar = false, instrucao = null, erro
       <div class="campo"><label for="env-numero">Para (WhatsApp público da empresa)</label><input id="env-numero" type="text" readonly value="${formatarBR(numero)}"> <button class="botao pequeno" type="button" data-copiar="env-numero">Copiar</button></div>
       ${seq
         ? html`<p><strong>Agora:</strong> envie a mensagem 1 (o link já abre com ela) e, um ou dois minutos depois, a 2. As mensagens 3 e 4 ficam guardadas para quando a pessoa responder.</p>
-          ${blocoMensagens(seq.slice(0, APOS_RESPOSTA), 0, 'env-msg')}`
+          ${blocoMensagens(seq.slice(0, APOS_RESPOSTA), 0, 'env-msg')}
+          ${cartaoRecepcao(rascunhoAtivo, lead)}`
         : html`<div class="campo"><label for="env-corpo">Mensagem</label><textarea id="env-corpo" readonly rows="10">${texto}</textarea> <button class="botao pequeno" type="button" data-copiar="env-corpo">Copiar mensagem</button></div>`}
       <p><a class="botao primario" href="${link}" target="_blank" rel="noopener noreferrer">Abrir no WhatsApp</a> <input id="env-link" type="text" readonly value="${link}" aria-label="Link wa.me para abrir no celular"> <button class="botao pequeno" type="button" data-copiar="env-link">Copiar link</button></p>
       <p class="ajuda">No computador, o link abre o WhatsApp que estiver conectado: confira que é o do chip. No celular, mande o link para você e abra no WhatsApp Business do chip.</p>
@@ -289,6 +299,7 @@ export function paginaLead(ctx, leadId, { editar = false, instrucao = null, erro
   // Sequência do WhatsApp: a dor e a solução, para mandar quando a pessoa responder.
   const continuacao = rascunho?.sequencia && ['enviado', 'respondeu', 'yes'].includes(lead.estado) ? mensagensDe(rascunho).slice(APOS_RESPOSTA) : [];
   const secaoResultado = ['enviado', 'respondeu', 'yes', 'recusou'].includes(lead.estado) ? html`<section class="cartao secao" aria-labelledby="t-res"><h2 id="t-res">Resposta</h2>
+    ${lead.estado === 'enviado' && !lead.resultado ? cartaoRecepcao(rascunho, lead) : ''}
     ${continuacao.length ? html`<div class="cartao"><h3>Quando a pessoa responder</h3><p class="suave">Responda primeiro ao que ela disse, com suas palavras. Depois, se couber, mande estas duas, uma de cada vez. Se ela disser "não", registre abaixo e pare.</p>${blocoMensagens(continuacao, APOS_RESPOSTA, 'cont-msg')}</div>` : ''}
     ${lead.resultado ? html`<p>${selo(lead.resultado.tipo === 'yes' ? 'ok' : lead.resultado.tipo === 'outra' ? 'atencao' : 'bloqueado', RESULTADOS[lead.resultado.tipo])} em ${dataHora(lead.resultado.data, config.fuso)}${lead.resultado.nota ? ` · ${lead.resultado.nota}` : ''}</p>` : html`<p class="suave">Enviado em ${dataHora(lead.enviadoEm, config.fuso)}. Sem resposta em uma semana: no máximo um lembrete curto.</p>`}
     ${lead.estado === 'recusou' ? html`<p class="suave">Na lista de recusa para sempre.</p>` : html`<form method="post" action="/lead/${lead.id}/resultado">${campoCsrf(ctx.sessao)}

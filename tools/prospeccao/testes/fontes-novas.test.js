@@ -133,7 +133,7 @@ test('anúncio colado com wa.me: lead sem site, número do anúncio, prova e tex
   const r = criarRascunhoModelo(ws, lead.id);
   const texto = r.frases.map((f) => f.texto).join(' ');
   assert.match(texto, /Vi seu WhatsApp no anúncio de vocês\./);
-  assert.match(texto, /anúncio leva direto para o WhatsApp/);
+  assert.match(texto, /no Google não encontra uma página de vocês, só o Instagram\. Então tudo depende do anúncio pago/);
 });
 
 test('sem duplicar: anúncio, Instagram e site do mesmo negócio viram um lead só', async () => {

@@ -347,3 +347,26 @@ test('análise acha o WhatsApp público e guarda onde (site local, navegador rea
   const sem = await analisarSite(`${raiz}/sem`, { navegador: nav, canal: 'whatsapp' });
   assert.match(sem.veredito.motivo, /sem WhatsApp público/);
 });
+
+test('anunciante sem site: pergunta do Google na 2ª mensagem e mensagens prontas para a recepção (textos v14)', () => {
+  const ws = criarWsTeste();
+  const numero = celular('31', '8888', '1234');
+  const lead = ws.leads.inserir({ empresa: 'Dra. Fulana Teste', empresaConferida: true, cidade: 'Belo Horizonte', regiao: 'MG', pais: 'BR', idioma: 'pt-BR', nicho: 'lipo de papada', canal: 'whatsapp', emails: [], instagram: { usuario: 'dra.fulanateste' }, whatsapp: { numero, onde: 'bio', origem: 'link' }, anuncio: { plataforma: 'meta', destino: 'whatsapp-direto' }, estado: 'analisado', nota: 70, motivos: [], fonte: 'teste' });
+  const semSite = ws.provas.inserir({ leadId: lead.id, codigo: 'sem-site', tipo: 'medicao', rotulo: 'Só WhatsApp na bio', valor: { id: 'whatsapp' }, conferida: true });
+  const anuncio = ws.provas.inserir({ leadId: lead.id, codigo: 'anuncio-ativo', tipo: 'conferencia', rotulo: 'Anúncio conferido', valor: { plataforma: 'meta', destino: 'whatsapp-direto' }, conferida: true });
+  const w = ws.provas.inserir({ leadId: lead.id, codigo: 'whatsapp-publico', tipo: 'contato', rotulo: 'WhatsApp na bio', valor: { numero, fonteNumero: 'instagram', ondeTexto: 'link da bio do Instagram' }, conferida: true });
+  const el = ws.provas.inserir({ leadId: lead.id, codigo: 'elogio', tipo: 'conferencia', rotulo: 'elogio', valor: { texto: 'Gostei muito do seu perfil: os procedimentos bem organizados.', opcoes: ['organizado'] }, conferida: true });
+  const r = escreverComModelo({ lead, provas: [semSite, anuncio, w, el], config: ws.config(), textos: ws.textos(), variante: 'A' });
+  const msg2 = montarCorpo(r.frases.filter((f) => f.paragrafo === 1));
+  assert.match(msg2, /quem pesquisa lipo de papada em Belo Horizonte no Google consegue chegar até você, ou os pacientes novos vêm só pelo Instagram\?/);
+  assert.match(msg2, /é só me dizer que eu não escrevo mais/);
+  assert.ok(r.recepcao?.length, 'traz as mensagens para a recepção');
+  const rec = [0, 1, 2].map((p) => montarCorpo(r.recepcao.filter((f) => f.paragrafo === p)));
+  assert.match(rec[0], /^Na verdade não sou paciente/);
+  assert.match(rec[1], /^Escrevo para avisar uma coisa que notei: quem pesquisa lipo de papada em Belo Horizonte no Google não encontra uma página de vocês.*depende do anúncio pago/);
+  assert.match(rec[2], /passar isso para a Dra\. Fulana.*não escrevo mais/);
+  // Marcada "tem secretária", a 2ª mensagem já é a da recepção e não há bloco à parte.
+  const sec = escreverComModelo({ lead: { ...lead, secretaria: true }, provas: [semSite, anuncio, w, el], config: ws.config(), textos: ws.textos(), variante: 'A' });
+  assert.equal(sec.recepcao, undefined);
+  assert.match(montarCorpo(sec.frases.filter((f) => f.paragrafo === 1)), /Na verdade não sou paciente/);
+});

@@ -25,7 +25,13 @@ test('sem secretária: a 2ª mensagem é a curiosidade; a dor fica para depois d
   const { ws, id } = await leadSemSite();
   const r = criarRascunhoModelo(ws, id);
   assert.doesNotMatch(mensagem(r, 1), /Escrevo para avisar/);
-  assert.match(mensagem(r, 1), /direct ou pelo WhatsApp\?/);
+  // Sem site e com Instagram: a pergunta do Google (textos v14, 11/12/2026).
+  assert.match(mensagem(r, 1), /^Uma curiosidade: hoje quem pesquisa cirurgia plástica em Belo Horizonte no Google consegue chegar até você, ou os pacientes novos vêm só pelo Instagram\?/);
+  // As mensagens da recepção ficam prontas, caso a equipe responda; sem bloqueio de copy ou estilo.
+  assert.match(r.recepcao.map((f) => f.texto).join(' '), /^Na verdade não sou paciente.*Escrevo para avisar uma coisa que notei: .*passar isso para a Dra\. Lua/);
+  const comoUma = { ...r, frases: [...r.frases.filter((f) => f.paragrafo === 0), ...r.recepcao.map((f) => ({ ...f, paragrafo: 1 }))] };
+  const bloqueios = [...revisarCopy(comoUma), ...revisarEstilo(comoUma)].filter((p) => p.severidade === 'bloqueio');
+  assert.deepEqual(bloqueios, []);
 });
 
 test('com secretária: a 2ª mensagem traz a dor como aviso útil e pede para repassar à médica', async () => {
