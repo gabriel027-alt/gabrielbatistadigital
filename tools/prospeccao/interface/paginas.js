@@ -191,8 +191,8 @@ export function paginaBuscar(ctx, { job = null, buscaId = null } = {}) {
 <form method="post" action="/buscar">${campoCsrf(ctx.sessao)}
   <div class="linha-form">
     <div class="campo"><label for="nicho">Nicho (em inglês para os EUA)</label><input id="nicho" name="nicho" type="text" required value="${ultimo.nicho || config.busca.nichosSugeridos[0]}" list="nichos"><datalist id="nichos">${config.busca.nichosSugeridos.map((n) => html`<option value="${n}">`)}</datalist></div>
-    <div class="campo"><label for="cidade">Cidade</label><input id="cidade" name="cidade" type="text" required value="${ultimo.cidade || 'Raleigh'}"><p class="ajuda">Para anúncios da Biblioteca do Brasil todo, escreva <strong>Brasil</strong>: cada lead fica com a cidade a conferir e a mensagem só sai depois que você anotar a cidade.</p></div>
-    <div class="campo"><label for="regiao">Estado / região</label><input id="regiao" name="regiao" type="text" value="${ultimo.regiao || 'NC'}"><p class="ajuda">Sigla do estado nos EUA. Define o fuso da manhã de envio.</p></div>
+    <div class="campo"><label for="cidade">Cidade</label><input id="cidade" name="cidade" type="text" required value="${(ultimo.pais || 'US') === 'BR' ? 'Brasil' : (ultimo.cidade || 'Raleigh')}"><p class="ajuda">Para anúncios da Biblioteca do Brasil todo, escreva <strong>Brasil</strong>: cada lead fica com a cidade a conferir e a mensagem só sai depois que você anotar a cidade.</p></div>
+    <div class="campo"><label for="regiao">Estado / região</label><input id="regiao" name="regiao" type="text" value="${(ultimo.pais || 'US') === 'BR' ? '' : (ultimo.regiao || 'NC')}"><p class="ajuda">Sigla do estado nos EUA. Define o fuso da manhã de envio.</p></div>
   </div>
   <div class="linha-form">
     <div class="campo"><label for="pais">País</label><select id="pais" name="pais">${Object.entries(PAISES).map(([c, p]) => html`<option value="${c}" ${c === (ultimo.pais || 'US') ? cru('selected') : ''}>${p.nome}${config.regras.paisesLiberados.includes(c) ? '' : ' (bloqueado para envio)'}</option>`)}</select></div>
@@ -201,9 +201,9 @@ export function paginaBuscar(ctx, { job = null, buscaId = null } = {}) {
     <div class="campo"><label for="maximo">Máximo por fonte</label><input id="maximo" name="maximo" type="number" min="1" max="25" value="10"></div>
   </div>
   <fieldset><legend>Fontes</legend>
-    <p class="ajuda">No Brasil a prioridade é quem não tem site: o Instagram vem marcado e roda primeiro. O buscador de sites fica em segundo plano e só qualifica site com problema grave.</p>
-    <label class="escolha"><input type="checkbox" name="fontes" value="instagram" data-padrao-br ${(ultimo.pais || 'US') === 'BR' ? cru('checked') : ''}> Instagram, pelo buscador (só lê o resultado da busca; nunca abre o Instagram; cada perfil vai para "Conferir à mão")</label>
-    <label class="escolha"><input type="checkbox" name="fontes" value="duckduckgo" checked> DuckDuckGo (sites; perfis de diretório só com WhatsApp entram antes)</label>
+    <p class="ajuda">As duas fontes do buscador vêm desmarcadas: a busca do dia é a colagem da Biblioteca, e o perfil de cada anunciante é procurado sozinho. Marque só quando quiser buscar também perfis e sites pelo buscador.</p>
+    <label class="escolha"><input type="checkbox" name="fontes" value="instagram"> Instagram, pelo buscador (só lê o resultado da busca; nunca abre o Instagram; cada perfil vai para "Conferir à mão")</label>
+    <label class="escolha"><input type="checkbox" name="fontes" value="duckduckgo"> DuckDuckGo (sites; perfis de diretório só com WhatsApp entram antes)</label>
     <label class="escolha"><input type="checkbox" name="fontes" value="expertise" data-padrao-us ${(ultimo.pais || 'US') === 'US' ? cru('checked') : ''}> Lista da Expertise.com (só EUA)</label>
     <div class="campo"><label for="expertiseUrl">Link da lista da Expertise.com (opcional)</label><input id="expertiseUrl" name="expertiseUrl" type="url" placeholder="https://www.expertise.com/nc/raleigh/house-cleaning-services"></div>
     <label class="escolha"><input type="checkbox" name="fontes" value="maps" disabled> Google Maps: precisa da sua aprovação (API Places oficial, com chave e faturamento)</label>
