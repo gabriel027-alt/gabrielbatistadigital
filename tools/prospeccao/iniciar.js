@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 // Um comando: `npm run prospeccao` (na raiz do repositório).
 import { spawn } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import path from 'node:path';
 import { Workspace } from './nucleo/workspace.js';
 import { pastaDados } from './nucleo/caminhos.js';
 import { criarServidor } from './interface/servidor.js';
@@ -9,9 +11,16 @@ import { avaliarRiscos } from './regras/operacoes.js';
 const idWorkspace = process.env.PROSPECCAO_WORKSPACE || 'gabriel';
 const porta = Number(process.env.PROSPECCAO_PORTA || 4317);
 
+// Abre no Chrome, onde o Gabriel trabalha (pedido de 11/12/2026); sem Chrome, no navegador padrão.
+const CHROME = [
+  path.join(process.env.ProgramFiles || 'C:\\Program Files', 'Google', 'Chrome', 'Application', 'chrome.exe'),
+  path.join(process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)', 'Google', 'Chrome', 'Application', 'chrome.exe'),
+  path.join(process.env.LOCALAPPDATA || '', 'Google', 'Chrome', 'Application', 'chrome.exe'),
+].find((p) => existsSync(p));
 const abrir = (url) => {
   if (!process.argv.includes('--sem-navegador') && process.platform === 'win32') {
-    spawn('cmd', ['/c', 'start', '', url], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+    if (CHROME) spawn(CHROME, [url], { detached: true, stdio: 'ignore' }).unref();
+    else spawn('cmd', ['/c', 'start', '', url], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
   }
 };
 
