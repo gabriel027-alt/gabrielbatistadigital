@@ -117,6 +117,16 @@ export function palavrasDoNome(nome) {
 }
 /** "J.A" ou "Harmonização Facial": genérico demais para achar o perfil certo pelo nome. */
 export const nomeGenerico = (nome) => palavrasDoNome(nome).length === 0;
+/** Prenomes comuns no Brasil (simples e compostos), sem sobrenome nenhum. */
+const PRENOME_COMUM = new Set(('maria ana clara julia juliana luiza luisa laura beatriz camila carolina fernanda gabriela gabriella isabela isabella larissa leticia mariana patricia paula rafaela renata vanessa amanda bruna carla daniela eduarda fabiana flavia helena jessica karina lais livia lucia luciana marcela natalia priscila sabrina sara sarah tatiana thais vitoria aline adriana alice andressa bianca cristina debora elisa erica giovanna heloisa ingrid jaqueline joana kelly lara lorena manuela marina monica nathalia raquel regina sandra silvia simone sofia sophia tamires valeria viviane yasmin cecilia luana jose joao pedro paulo lucas gabriel rafael felipe bruno carlos daniel eduardo fernando gustavo henrique joaquim leonardo marcelo marcos mateus matheus ricardo rodrigo thiago tiago vinicius andre antonio diego fabio guilherme igor julio leandro luiz luis marcio otavio renato roberto sergio victor vitor').split(' '));
+/**
+ * "Dra Maria Clara": só prenomes, sem sobrenome. O buscador acha qualquer pessoa com esse nome
+ * (em 10/12/2026 veio uma oftalmologista de outro estado). Nesses casos a ferramenta pede o @.
+ */
+export const soPrenome = (nome) => {
+  const palavras = palavrasDoNome(nome);
+  return palavras.length > 0 && palavras.every((p) => PRENOME_COMUM.has(p));
+};
 
 export async function buscarPerfilPorNome(nome, buscar = fetch, { relogio = Date.now, pais = 'BR', tavily = null } = {}) {
   const limpo = String(nome || '').replace(/["]/g, '').trim();

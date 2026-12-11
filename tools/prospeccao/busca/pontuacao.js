@@ -108,9 +108,15 @@ export const PERFIL_MINIMO = { seguidores: 1000, publicacoes: 100 };
 export const PERFIL_GRANDE = 100000;
 const BIO_TICKET_BAIXO = /sobrancelh|c[íi]lios|\blash|depila[çc]|unhas?\b|manicure|nail|alongamento|massag|drenagem|limpeza de pele|design de|brow|spa dos p[ée]s|podolog|maquiag|penteado|cabel|escova|tran[çc]as/i;
 const BIO_TICKET_ALTO = /fotodepila|est[ée]tica (facial|corporal|avan[çc]ada)|harmoniza|botox|toxina|preench|bioestimul|lipo|laser|implante|lentes?\b|ortodon|cirurg|\bfios\b|skinbooster|microagulh|criol|emagrec|ultraformer|hifu|micropigment|dermat|odonto|dentist|psic[óo]log|fisioter|nutri|m[ée]dic|biom[ée]dic|\bdra?\.? /i;
-export function filtroDePerfil(ig = {}) {
+/** Perfil sem publicação há mais de 1 ano quase não responde (caso de 10/12/2026: link quebrado, parado desde 10/2024). */
+export const DIAS_PERFIL_ABANDONADO = 365;
+export function filtroDePerfil(ig = {}, agoraMs = null) {
   if (ig.seguidores != null && ig.seguidores < PERFIL_MINIMO.seguidores) {
     return { codigo: 'perfil-pequeno', motivo: `perfil pequeno: ${ig.seguidores.toLocaleString('pt-BR')} seguidores, menos de ${PERFIL_MINIMO.seguidores.toLocaleString('pt-BR')} (${ig.fonteNumeros || 'fonte não anotada'})` };
+  }
+  const ultima = ig.ultimaPublicacao ? Date.parse(ig.ultimaPublicacao) : NaN;
+  if (agoraMs != null && Number.isFinite(ultima) && agoraMs - ultima > DIAS_PERFIL_ABANDONADO * 86400000) {
+    return { codigo: 'perfil-abandonado', motivo: `perfil abandonado: sem publicação desde ${ig.ultimaPublicacao.split('-').reverse().join('/')}, há mais de 1 ano (quase não responde)` };
   }
   const bio = ig.bioTexto || '';
   if (bio && BIO_TICKET_BAIXO.test(bio) && !BIO_TICKET_ALTO.test(bio)) {
@@ -192,7 +198,8 @@ export function pontuar({ achados = [], sinais = {}, emails = [], dominio = '', 
   if (ig?.seguidores >= PERFIL_GRANDE) add(-20, `perfil grande: ${ig.seguidores.toLocaleString('pt-BR')} seguidores (${PERFIL_GRANDE.toLocaleString('pt-BR')} ou mais costuma ter equipe e estrutura própria)`, 'sinal');
   else if (ig?.seguidores >= 1000) add(fraco ? 10 : 3, `${ig.seguidores.toLocaleString('pt-BR')} seguidores no Instagram (${ig.fonteNumeros || 'fonte não anotada'})`, 'sinal');
   if (ig?.publicacoes != null && ig.publicacoes < PERFIL_MINIMO.publicacoes) add(-8, `perfil recente ou pouco usado: ${ig.publicacoes} publicações (menos de ${PERFIL_MINIMO.publicacoes})`, 'sinal');
-  if (ig?.parado) add(3, `perfil do Instagram sem publicação desde ${ig.ultimaPublicacao.split('-').reverse().join('/')}`, 'sinal');
+  // Parado há 6 meses ou mais: a pessoa tende a não responder (10/12/2026). Antes somava +3, como se fosse dor.
+  if (ig?.parado) add(-8, `perfil do Instagram parado: sem publicação desde ${ig.ultimaPublicacao.split('-').reverse().join('/')} (tende a não responder)`, 'sinal');
   if (ig?.bioTemAgendar === 'nao') add(3, 'bio do Instagram sem chamada para agendar', 'sinal');
   const nichoValor = valorDoNicho(nicho);
   if (nichoValor) add(nichoValor.pontos, nichoValor.motivo, 'nicho');

@@ -8,7 +8,7 @@ import { formatarBR, normalizarBR } from '../regras/whatsapp.js';
 import { analisarSite, abrirNavegador, analiseSemVisita, analiseForaDoAr, plataformaSemSite, META_SEM_VISITA } from '../analise/analisar.js';
 import { salvarAnuncio, recalcularNota } from './anuncio.js';
 import { lerColagemAnuncios, candidatosDeAnuncios, destinoPeloLink, destinoPelaAnalise } from './anunciantes.js';
-import { buscarPerfisInstagram, buscarPerfilPorNome, nomeGenerico, usuarioInstagram, chaveInstagram, lerNumeroAbreviado, raizDaMarca } from './instagram.js';
+import { buscarPerfisInstagram, buscarPerfilPorNome, nomeGenerico, soPrenome, usuarioInstagram, chaveInstagram, lerNumeroAbreviado, raizDaMarca } from './instagram.js';
 import { MAPS_PENDENTE } from './maps.js';
 import { anotarCidade } from '../escrita/rascunhos.js';
 import { seguirLinkDaBio, ehEncurtador, ehPaginaDeLinks } from './seguir-link.js';
@@ -253,7 +253,7 @@ export async function conferirInstagram(ws, leadId, dados, { navegador = null, a
   }
   const r = gravarAnalise(ws, leadId, analise, { titulo: lead.empresa });
   // Filtro de perfil: pequeno ou só serviço barato sai da fila. Quem paga anúncio com destino fraco fica.
-  const filtro = filtroDePerfil(ig);
+  const filtro = filtroDePerfil(ig, agora);
   const agoraLead = ws.leads.obter(leadId);
   if (filtro && !r.unidoA && agoraLead.estado !== 'descartado' && !anuncioFraco(agoraLead.anuncio)) {
     ws.leads.atualizar(leadId, { estado: 'descartado', descarte: { motivo: filtro.motivo, filtro: filtro.codigo } });
@@ -433,6 +433,7 @@ export async function executarBusca(ws, pedido, { progresso = () => {}, buscar =
         continue;
       }
       if (nomeGenerico(c.anuncio.pagina)) { c.semPerfil = 'generico'; continue; }
+      if (soPrenome(c.anuncio.pagina)) { c.semPerfil = 'prenome'; continue; }
       // Buscador bloqueado duas vezes seguidas: não insiste nos outros (só gastaria tempo e prolongaria o bloqueio).
       if (fontesInfo.anuncios.bloqueado) { c.semPerfil = 'bloqueio'; continue; }
       progresso({ etapa: 'fontes', texto: `Procurando o Instagram de "${c.anuncio.pagina}"` });
@@ -490,6 +491,8 @@ export async function executarBusca(ws, pedido, { progresso = () => {}, buscar =
     if (c.semPerfil) {
       descartados.push({ ...registro, motivo: c.semPerfil === 'generico'
         ? `o anúncio leva ao Instagram e o nome da página ("${c.anuncio.pagina}") é genérico demais para achar o perfil certo: abra o anúncio, veja o @ e cole a linha com o @ no destino (ex.: @usuario no lugar de instagram)`
+        : c.semPerfil === 'prenome'
+          ? `a página "${c.anuncio.pagina}" tem só o primeiro nome, sem sobrenome: o buscador traria qualquer pessoa com esse nome. Na Biblioteca, digite o nome na busca (sem Enter), leia o @ na sugestão e cole a linha com o @ no destino (ex.: @usuario no lugar de instagram)`
         : c.semPerfil === 'bloqueio'
           ? `o anúncio leva ao Instagram, mas o buscador bloqueou as consultas automáticas por agora: cole esta linha de novo mais tarde (algumas horas) ou com o @ no destino (ex.: @usuario no lugar de instagram)`
           : `o anúncio leva ao Instagram, mas não achei o perfil de "${c.anuncio.pagina}" no buscador: cole a linha de novo com o @ no destino (ex.: @usuario no lugar de instagram)` });

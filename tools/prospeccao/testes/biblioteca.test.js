@@ -264,3 +264,11 @@ test('Tavily: unidade da mesma marca de uma rede já vista sai também; palavras
   assert.ok(busca.descartados.some((d) => /@redeexemplooficial é da mesma marca/.test(d.motivo)));
   assert.ok(busca.descartados.some((d) => /não achei o perfil de "Clínica Zuquirino/.test(d.motivo)));
 });
+test('anunciante só com o primeiro nome: pede o @ em vez de adivinhar o perfil', async () => {
+  const { soPrenome } = await import('../busca/instagram.js');
+  assert.equal(soPrenome('Dra Maria Clara'), true);
+  assert.equal(soPrenome('Dr. João Pedro'), true);
+  assert.equal(soPrenome('Dra. Ana Exemplar'), false);
+  assert.equal(soPrenome('Clínica Zuquirino'), false);
+  assert.equal(soPrenome('Harmonização Facial'), false, 'genérico é outro motivo');
+});

@@ -98,6 +98,20 @@ test('quarta aprovação do dia é bloqueada; cancelar libera a vaga; no dia seg
   assert.equal(situacaoLimite(ws).usados, 0);
 });
 
+test('envio registrado à mão (fora da Fila do dia) conta no limite do dia do canal', () => {
+  const ws = criarWsTeste();
+  const hoje = new Date(ws.relogio()).toISOString();
+  ws.leads.inserir({ empresa: 'Clínica Exemplo', canal: 'whatsapp', estado: 'enviado', enviadoEm: hoje });
+  ws.leads.inserir({ empresa: 'Estúdio Exemplo', canal: 'whatsapp', estado: 'respondeu', enviadoEm: hoje });
+  ws.leads.inserir({ empresa: 'Spa Exemplo', canal: 'email', estado: 'enviado', enviadoEm: hoje });
+  const daFila = ws.leads.inserir({ empresa: 'Fila Exemplo', canal: 'whatsapp', estado: 'enviado', enviadoEm: hoje });
+  ws.fila.inserir({ leadId: daFila.id, canal: 'whatsapp', estado: 'enviado', aprovadoEm: new Date(ws.relogio() - 86400000).toISOString() });
+  assert.equal(situacaoLimite(ws, ws.relogio(), 'whatsapp').usados, 2, 'os dois à mão; o da Fila contou no dia em que foi aprovado');
+  assert.equal(situacaoLimite(ws, ws.relogio(), 'email').usados, 1);
+  ws.avancar(24 * 3600000);
+  assert.equal(situacaoLimite(ws, ws.relogio(), 'whatsapp').usados, 0);
+});
+
 /* ---------- Agenda ---------- */
 test('agendamento cai na manhã do destinatário em dia útil', () => {
   // Terça 08:00 em Raleigh (antes da janela 08:30): 08:30 do mesmo dia.

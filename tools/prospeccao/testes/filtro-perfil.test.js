@@ -60,3 +60,14 @@ test('conferência à mão: perfil bom com poucas publicações continua na fila
   assert.equal(r.filtro, undefined);
   assert.notEqual(ws.leads.obter(id).estado, 'descartado');
 });
+
+test('perfil parado: mais de 1 ano descarta; de 6 a 12 meses perde pontos em vez de ganhar', () => {
+  const agora = Date.parse('2026-12-11T12:00:00Z');
+  assert.equal(filtroDePerfil({ seguidores: 5000, ultimaPublicacao: '2024-10-21' }, agora).codigo, 'perfil-abandonado');
+  assert.equal(filtroDePerfil({ seguidores: 5000, ultimaPublicacao: '2026-04-01' }, agora), null);
+  assert.equal(filtroDePerfil({ seguidores: 5000, ultimaPublicacao: '2024-10-21' }), null, 'sem relógio não descarta');
+  const parado = pontuar({ achados: [], sinais: { instagram: { seguidores: 5000, parado: true, ultimaPublicacao: '2026-04-01' } }, nicho: 'clínica de estética' });
+  const ativo = pontuar({ achados: [], sinais: { instagram: { seguidores: 5000, parado: false } }, nicho: 'clínica de estética' });
+  assert.equal(ativo.nota - parado.nota, 8);
+  assert.match(parado.motivos.find((m) => /parado/.test(m.motivo)).motivo, /tende a não responder/);
+});

@@ -18,9 +18,20 @@ export function usadosHoje(fila, fuso, agoraMs, canal = 'email') {
   return fila.filter((f) => !f.ensaio && f.estado !== 'cancelado' && (f.canal || 'email') === canal && dataLocal(Date.parse(f.aprovadoEm), fuso) === hoje).length;
 }
 
+/**
+ * Envios registrados à mão no dia (lead com `enviadoEm` hoje e nenhum item na Fila do dia, que já conta
+ * no dia da aprovação): escritos fora da Fila e marcados como enviados depois. Contam no mesmo limite (10/12/2026).
+ */
+export function enviadosAMaoHoje(leads, fila, fuso, agoraMs, canal = 'email') {
+  const hoje = dataLocal(agoraMs, fuso);
+  const daFila = new Set(fila.filter((f) => !f.ensaio && f.estado !== 'cancelado').map((f) => f.leadId));
+  return leads.filter((l) => l.enviadoEm && (l.canal || 'email') === canal && !daFila.has(l.id) && dataLocal(Date.parse(l.enviadoEm), fuso) === hoje).length;
+}
+
 export function situacaoLimite(ws, agoraMs = ws.relogio(), canal = 'email') {
   const config = ws.config();
   const limite = limiteEfetivo(config, canal);
-  const usados = usadosHoje(ws.fila.todos(), config.fuso, agoraMs, canal);
+  const fila = ws.fila.todos();
+  const usados = usadosHoje(fila, config.fuso, agoraMs, canal) + enviadosAMaoHoje(ws.leads.todos(), fila, config.fuso, agoraMs, canal);
   return { limite, usados, restante: Math.max(0, limite - usados), dentro: usados < limite, canal };
 }
