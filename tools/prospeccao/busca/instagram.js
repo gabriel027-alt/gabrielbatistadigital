@@ -143,7 +143,10 @@ export async function buscarPerfilPorNome(nome, buscar = fetch, { relogio = Date
   const perfil = perfisDoResultado(resultados, new Date(relogio()).toISOString(), tavily ? 'trecho do resultado da Tavily' : 'trecho do resultado do DuckDuckGo')
     .find((p) => {
       const doTitulo = palavrasDoNome(p.titulo);
-      return palavras.filter((w) => normalizar(p.instagram.usuario).replace(/[^a-z0-9]/g, '').includes(w) || doTitulo.includes(w)).length >= minimo;
+      const bate = (w) => normalizar(p.instagram.usuario).replace(/[^a-z0-9]/g, '').includes(w) || doTitulo.includes(w);
+      // O primeiro nome precisa bater sempre: uma página "Dra <nome> <sobrenome> <sobrenome>" casou com o perfil
+      // de outra pessoa só pelos dois sobrenomes (11/12/2026).
+      return bate(palavras[0]) && palavras.filter(bate).length >= minimo;
     }) || null;
   if (!perfil) return null;
   // Perfil pessoal que aponta o profissional na bio ("@dra.nome"): quem anuncia é o profissional.

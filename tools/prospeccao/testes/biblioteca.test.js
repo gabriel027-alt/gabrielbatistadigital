@@ -212,6 +212,9 @@ test('perfil pelo nome: com nome e sobrenome, os dois precisam bater (um sobreno
   const certa = { url: 'https://www.instagram.com/drlaisexemplo/', title: 'Laís Exemplo (@drlaisexemplo)', content: '' };
   assert.equal(await buscarPerfilPorNome('Dra Laís Exemplo - Harmonização Facial', tavily([outra]), { tavily: 'tvly-x' }), null);
   assert.equal((await buscarPerfilPorNome('Dra Laís Exemplo - Harmonização Facial', tavily([outra, certa]), { tavily: 'tvly-x' })).instagram.usuario, 'drlaisexemplo');
+  // Só os sobrenomes batendo (o primeiro nome não): outra pessoa.
+  const sobrenomes = { url: 'https://www.instagram.com/zuqui.ulous/', title: 'Fulvio Varella', content: '' };
+  assert.equal(await buscarPerfilPorNome('Dra Thalita Zuqui Varella', tavily([sobrenomes]), { tavily: 'tvly-x' }), null);
 });
 test('Tavily: rede que cita as outras unidades é descartada; perfil pessoal que aponta o @dra vira o profissional', async () => {
   const { executarBusca } = await import('../busca/buscar.js');
