@@ -1,3 +1,14 @@
+## Segundo dia de anunciantes do Meta — 11/12/2026 (Claude)
+
+- **3 de 3 envios no WhatsApp**, todos de anunciantes de "lipo de papada", registrados à mão (nomes só na ferramenta). Nos três, a recepção ou a equipe respondeu em minutos, e seguiu a versão "tem secretária":
+  - SP: a secretária disse que o doutor já tem equipe de marketing, vai repassar e perguntou se pode chamar o Gabriel. Ele respondeu que sim e que a página no Google complementa a divulgação. Resultado "respondeu outra coisa".
+  - RS: a recepção vai passar para a doutora, que retorna quando puder. A dor foi enviada como recado para ela ler.
+  - MG: a equipe tratou como paciente; foi a dor do Google e da dependência do anúncio pago (o anúncio leva direto ao WhatsApp).
+- Uma conversa do dia anterior respondeu ("usamos todos os 5 Instagram"); a resposta saiu às 9h com a dor do endereço fixo e a pergunta "anúncio, indicação ou Google?".
+- **Aprendizados:** com recepção, a mensagem curta funciona (repasse em 1 a 3 minutos). Agência sozinha não descarta; descarta estrutura completa (site, funil, equipe grande, agenda cheia, 40 mil+). Os bons alvos ficaram entre 4 mil e 33 mil seguidores, sem site. Mensagem automática de "retomar agendamento" de quem já recusou não se responde.
+- **Ferramenta (11/12):** `d221cdc` contador do WhatsApp conta envios à mão, prenome sozinho pede o @, perfil parado perde 8 pontos e com mais de 1 ano é descartado; `1c38ae1` busca abre com fontes do buscador desmarcadas e Cidade "Brasil"; `ad7a002` abre no Chrome; `6c47d48` o primeiro nome do anúncio precisa bater no perfil; `69867fd` mais motivos de descarte. Reiniciar o servidor com `npm.cmd run prospeccao -- --sem-navegador`.
+- **Pendência do Gabriel:** aprovar a rotação nova em Configurações (desde 09/12 as rodadas não buscam nada novo do Instagram).
+
 ## Primeiros envios para anunciantes do Meta — 10/12/2026 (Claude)
 
 - **3 de 3 envios no WhatsApp**, todos para leads vindos da Biblioteca de Anúncios (os primeiros de anúncio; antes, todos vinham da busca do Instagram). Nomes e números só na ferramenta. Registrados pelo Claude como enviados à mão (escritor `manual`, ator `claude-code`).
