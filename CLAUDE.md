@@ -6,7 +6,11 @@
 - **Leads antigos (setembro–outubro):** a retomada saiu do plano. Os sites daquela época eram amadores e quase todos pararam em silêncio depois de follow-ups. Pedir indicação aos amigos e mandar uma única mensagem a quem disse que gostou.
 - **Lição do histórico:** as vendas travaram no fechamento, não no preço (três opções, pedido de material antes do sinal, sem prazo, protótipos grandes antes do sim). Regra agora: uma opção, sinal primeiro, data fixa, pedir a decisão.
 - **Hospedagem:** o plano grátis da Vercel é só para uso não comercial; cliente vai para Cloudflare Pages grátis (conferir os termos antes do primeiro cliente) ou um plano pago.
-- **Pendências do Gabriel:** decidir recibo simples ou abrir MEI; ajeitar o perfil do WhatsApp Business do chip (foto, descrição, link da /clinicas, catálogo sem preço); aprovar a rotação em Configurações; autorizar a publicação da /clinicas com a oferta, quando ficar pronta.
+- **Atualização de 12/12, de manhã:**
+  - **Rotação:** aprovada pelo Gabriel; o Claude desligou o bloco dos EUA a pedido dele (foco em clínicas no Brasil em dezembro).
+  - **Perfil do WhatsApp:** em ajuste pelo Gabriel. Foto do rosto mantida, descrição nova, cobertura de 200 km, um item só de "Página para clínica" no catálogo, sem preço. O link do perfil aponta para o site principal, não para a /clinicas.
+  - **/clinicas:** decisão do Gabriel de deixar como está. Só ajustar (oferta, "projeto conceito", aviso de cookies) se o Google Ads voltar.
+  - **MEI:** web design não pode ser MEI (conferido na lista oficial). Dezembro como pessoa física, com recibo e renda declarada; em janeiro, ME no Simples Nacional com contador. O Gabriel vai pesquisar.
 ## Segundo dia de anunciantes do Meta — 11/12/2026 (Claude)
 
 - **3 de 3 envios no WhatsApp**, todos de anunciantes de "lipo de papada", registrados à mão (nomes só na ferramenta). Nos três, a recepção ou a equipe respondeu em minutos, e seguiu a versão "tem secretária":

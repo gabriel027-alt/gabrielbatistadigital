@@ -92,8 +92,10 @@ Use o Diagnóstico do especialista da ferramenta (`/lead/<id>/diagnostico`).
 - Fotos próprias, se quiser trocar as do Instagram.
 - Lista de procedimentos que quer destacar.
 
-**Recibo simples (sem MEI):**
+**Recibo simples (pessoa física):**
 > Recebi de [nome da clínica / CPF ou CNPJ] a quantia de R$ [valor], referente a [sinal / saldo] da criação de página na internet. [Cidade], [data]. Gabriel Batista, CPF [seu CPF].
+
+**Empresa (conferido em 12/12/2026):** criação de sites e web design **não pode ser MEI**; não há ocupação de web designer na lista oficial do Portal do Empreendedor, e abrir MEI com outra ocupação é irregular. Em dezembro, receber como pessoa física e **declarar** (carnê-leão quando quem paga é pessoa física; RPA se a clínica pedir, que pode reter imposto). Com vendas todo mês, abrir **ME no Simples Nacional com contador**: o Fator R (pró-labore de pelo menos 28% do faturamento) leva o imposto a começar perto de 6% (Anexo III) em vez de cerca de 15,5% (Anexo V). Confirmar tudo com o contador.
 
 ## Hospedagem das páginas dos clientes
 
