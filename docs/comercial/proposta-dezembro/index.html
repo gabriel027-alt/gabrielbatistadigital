@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proposta · Página para clínica · Gabriel Batista Digital</title>
+<style>
+  @page { size: A4; margin: 0; }
+  :root { --bg: #f4f3ed; --surface: #ecece2; --fg: #242b21; --muted: #596250; --accent: #4e631d; --line: #d0d6c4; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--fg); }
+  body { font-family: Manrope, "Segoe UI", Arial, sans-serif; font-size: 9.8pt; line-height: 1.45; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .folha { width: 210mm; min-height: 297mm; margin: 0 auto; padding: 13mm 16mm 10mm; display: flex; flex-direction: column; gap: 5mm; }
+  header { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid var(--line); padding-bottom: 4mm; }
+  .marca { font-weight: 700; letter-spacing: .02em; }
+  .marca span { color: var(--accent); }
+  .tipo { color: var(--muted); font-size: 9pt; text-transform: uppercase; letter-spacing: .12em; }
+  h1 { font-family: Georgia, "Times New Roman", serif; font-weight: 400; font-size: 24pt; line-height: 1.12; margin: 0; }
+  h1 em { color: var(--accent); }
+  .lead { font-size: 10.6pt; color: var(--muted); margin: 3mm 0 0; max-width: 150mm; }
+  h2 { font-size: 9pt; text-transform: uppercase; letter-spacing: .14em; color: var(--accent); margin: 0 0 2.5mm; }
+  .duas { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; }
+  ul { margin: 0; padding-left: 4.5mm; }
+  li { margin: 0 0 1mm; }
+  li::marker { color: var(--accent); }
+  .passos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3mm; counter-reset: passo; }
+  .passo { background: var(--surface); border-radius: 3mm; padding: 3.5mm; }
+  .passo::before { counter-increment: passo; content: counter(passo); display: block; font-family: Georgia, serif; font-size: 16pt; color: var(--accent); line-height: 1; margin-bottom: 1.5mm; }
+  .passo b { display: block; margin-bottom: .8mm; }
+  .passo p { margin: 0; color: var(--muted); font-size: 9.5pt; }
+  .preco { border: 1.5px solid var(--accent); border-radius: 4mm; padding: 4mm 6mm; display: grid; grid-template-columns: auto 1fr; gap: 3mm 8mm; align-items: center; }
+  .valor { font-family: Georgia, serif; font-size: 30pt; line-height: 1; }
+  .valor small { display: block; font-family: Manrope, Arial, sans-serif; font-size: 9pt; color: var(--muted); margin-top: 1.5mm; }
+  .riscado { text-decoration: line-through; color: var(--muted); }
+  .preco ul { font-size: 9.8pt; }
+  .proximo { background: var(--fg); color: var(--bg); border-radius: 4mm; padding: 4mm 6mm; }
+  .proximo h2 { color: #ddeb9e; }
+  .proximo p { margin: 0; font-size: 10.8pt; }
+  footer { margin-top: auto; border-top: 1px solid var(--line); padding-top: 3.5mm; display: flex; justify-content: space-between; color: var(--muted); font-size: 8.8pt; }
+  .nota { color: var(--muted); font-size: 8.8pt; margin: 0; }
+</style>
+</head>
+<body>
+<main class="folha">
+  <header>
+    <div class="marca">Gabriel Batista <span>Digital</span></div>
+    <div class="tipo">Proposta · Dezembro de 2026</div>
+  </header>
+
+  <section>
+    <h1>Uma página com o seu nome,<br>para quem te procura <em>no Google</em>.</h1>
+    <p class="lead">Hoje, quem pesquisa o seu procedimento na sua cidade encontra outras clínicas, e o seu trabalho fica só no Instagram e no anúncio. A página reúne tudo num endereço que é seu e leva a pessoa direto ao seu WhatsApp.</p>
+  </section>
+
+  <section class="duas">
+    <div>
+      <h2>O que você recebe</h2>
+      <ul>
+        <li>Página própria, com o nome da clínica ou o seu.</li>
+        <li>Seus procedimentos explicados com clareza, do jeito que você atende.</li>
+        <li>Resultados e depoimentos apresentados dentro das regras do seu conselho (CFM, CFO).</li>
+        <li>Botão do WhatsApp sempre à vista, com a mensagem já começada.</li>
+        <li>Feita primeiro para o celular, onde está quase todo mundo.</li>
+      </ul>
+    </div>
+    <div>
+      <h2>Pronta para ser encontrada</h2>
+      <ul>
+        <li>Título, descrição e dados da clínica preparados para o Google.</li>
+        <li>Endereço, mapa e horários, para quem quer chegar até você.</li>
+        <li>Rápida para abrir, mesmo com internet fraca.</li>
+        <li>Link pronto para a bio do Instagram e para os seus anúncios.</li>
+        <li>Um endereço que continua seu, mesmo se um perfil cair.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <h2>Como funciona</h2>
+    <div class="passos">
+      <div class="passo"><b>Você aprova</b><p>Responde "pode começar" e paga o sinal de 50% pelo Pix.</p></div>
+      <div class="passo"><b>Eu monto</b><p>Começo pelo que já está no seu Instagram. Você não precisa juntar nada para começar.</p></div>
+      <div class="passo"><b>Você confere</b><p>Até 2 rodadas de ajuste, por mensagem, no seu tempo.</p></div>
+      <div class="passo"><b>No ar em até 7 dias</b><p>Você paga os outros 50% quando a página estiver aprovada.</p></div>
+    </div>
+  </section>
+
+  <section class="preco">
+    <div class="valor">R$ 1.497<small>condição de lançamento · <span class="riscado">R$ 2.497</span></small></div>
+    <ul>
+      <li><b>Válida para fechamentos até 22/12/2026.</b></li>
+      <li>50% no início e 50% na entrega, pelo Pix.</li>
+      <li>Primeiro ano de hospedagem incluído.</li>
+      <li>Domínio registrado no nome da clínica (cerca de R$ 40 por ano, pago direto no Registro.br).</li>
+      <li>Mudanças depois da entrega: por pedido, com o valor combinado antes.</li>
+    </ul>
+  </section>
+
+  <section class="proximo">
+    <h2>Próximo passo</h2>
+    <p>Responda <b>"pode começar"</b> nesta conversa. Eu envio a chave Pix do sinal e a data de entrega, e começo no mesmo dia.</p>
+  </section>
+
+  <p class="nota">A página apresenta o seu trabalho e facilita o contato. Ela não promete número de pacientes nem resultado de procedimento.</p>
+
+  <footer>
+    <span>Gabriel Batista · gabrielbatistadigital.com.br</span>
+    <span>Proposta válida até 22/12/2026</span>
+  </footer>
+</main>
+</body>
+</html>
