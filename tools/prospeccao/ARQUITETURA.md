@@ -172,3 +172,10 @@ Todas entram por `executarBusca` (`busca/buscar.js`) como `fontes` e seguem o me
   - Não há canal de WhatsApp para o próprio Gabriel, porque exigiria automação do WhatsApp Web ou a API paga da Meta.
 - **Tela `/pulso`:** metas, as três prioridades, a operação e "Como avisar" (canais, horários, metas, teste e conexão do Telegram).
 - **Métricas:** envios anteriores à fila (importados à mão) agora contam nos Números.
+
+## Prévia, sequência de toques e avaliações do Google (12/12/2026)
+
+- **Prévia da página** (`previa/modelo-clinica.js`, `previa/gerar.js`): monta um HTML sozinho (sem fonte externa nem script) com o nome, a cidade, a área (estética, odontologia, cirurgia) e até 4 procedimentos, o do anúncio e os da bio primeiro. Sem promessa nem superlativo; com recepção, não promete "você fala direto". O gerador grava o HTML em `previas/<lead>/index.html` (ponto de partida da entrega) e três imagens em `capturas/<lead>/` (celular, página inteira e computador), com o navegador da ferramenta. Custo zero. Botão "Gerar prévia" no lead; `node cli.js previa <leadId>...`.
+- **Sequência de toques** (`nucleo/sequencia.js`): depois do WhatsApp (dia 0), dia 2 a prévia e dia 4 uma ligação de 2 minutos para a recepção; o dia 7 é o lembrete único que já existia. Só para WhatsApp enviado sem resposta; qualquer resposta registrada para a sequência. O lead mostra o toque devido com o texto pronto ("Já mandei", "Já liguei", "Pular"); o Pulso avisa como prioridade 1. Nada é enviado sozinho.
+- **Avaliações no Google sem site** (`pontuacao.js`, `anotarGoogle` em `busca/anuncio.js`): o Gabriel anota no lead o total de avaliações e a nota do Perfil da Empresa no Google. Com 30 ou mais e o achado `sem-site`, a nota sobe 20 (dor alta) e o lead qualifica (`google-avaliacoes-sem-site`).
+- Textos de venda, contrato e lista do conselho: `docs/comercial/KIT-FECHAMENTO-DEZEMBRO.md`, `CONTRATO-PAGINA-CLINICA.md`, `CHECKLIST-CFM-CFO.md`.

@@ -12,6 +12,8 @@ import { paginaConfiguracoes } from './pagina-config.js';
 import { paginaFunil } from './pagina-funil.js';
 import { paginaFilaDia } from './pagina-fila-dia.js';
 import { executarBusca, reanalisarLead, conferirInstagram } from '../busca/buscar.js';
+import { gerarPrevia } from '../previa/gerar.js';
+import { marcarToque } from '../nucleo/sequencia.js';
 import { lerPerfil } from '../busca/ler-perfil.js';
 import { lerPaginaBiblioteca } from '../busca/anunciantes.js';
 import { PONTOS } from '../diagnostico/especialista.js';
@@ -22,7 +24,7 @@ import { descobrirConversaTelegram } from '../pulso/canais.js';
 import { lerTextoDaImagem, imagemDeDataUrl } from '../nucleo/ocr-windows.js';
 import { lerRotacaoTexto, configRodada, migrarRotacao, aprovarProposta, alternarBloco } from '../rodada/rodada.js';
 import { validarNumeroProspeccao } from '../regras/whatsapp.js';
-import { salvarAnuncio, recalcularNota } from '../busca/anuncio.js';
+import { salvarAnuncio, recalcularNota, anotarGoogle } from '../busca/anuncio.js';
 import { aprovar } from '../regras/checklist.js';
 import { pausar, retomar, cancelarFila, marcarEnviado, registrarResultado, salvarRegras, conferirProva, confirmarNome } from '../regras/operacoes.js';
 import { Supressao } from '../regras/supressao.js';
@@ -370,12 +372,15 @@ export function criarServidor({ ws, porta = 4317, buscaFn = executarBusca, sessa
       conferirProva(ws, p.id, corpo.get('conferida') === '1');
       return voltar(`/lead/${p.leadId}#${p.id}`);
     }
-    if ((m = rota.match(/^\/lead\/([a-z0-9_]+)\/(rascunho|pedir-claude|importar-claude|api|descartar|resultado|anuncios|anuncio|nome|reanalisar|instagram|elogio|secretaria|cidade)$/))) {
+    if ((m = rota.match(/^\/lead\/([a-z0-9_]+)\/(rascunho|pedir-claude|importar-claude|api|descartar|resultado|anuncios|anuncio|nome|reanalisar|instagram|elogio|secretaria|cidade|previa|toque|google)$/))) {
       const [, id, acao] = m;
       try {
         // Vindo da Fila do dia ou do Funil, volta para lá.
         const retorno = ['/funil', '/fila-do-dia'].includes(corpo.get('voltar')) ? corpo.get('voltar') : null;
         if (acao === 'cidade') { anotarCidade(ws, id, corpo.get('cidade')); return voltar(retorno || `/lead/${id}`); }
+        if (acao === 'google') { anotarGoogle(ws, id, { avaliacoes: corpo.get('avaliacoes') || '', nota: corpo.get('nota') || '' }); return voltar(`/lead/${id}`); }
+        if (acao === 'toque') { marcarToque(ws, id, corpo.get('tipo'), { pulado: corpo.get('pulado') === '1' }); return voltar(retorno || `/lead/${id}`); }
+        if (acao === 'previa') { await gerarPrevia(ws, id, { ator: 'usuario' }); return voltar(`/lead/${id}#previa`); }
         if (acao === 'secretaria') { marcarSecretaria(ws, id, corpo.get('secretaria') === 'sim'); return voltar(retorno || `/lead/${id}#t-escrever`); }
         if (acao === 'elogio') { anotarElogio(ws, id, corpo.get('elogio'), { opcoes: corpo.getAll('opcoes'), print: corpo.get('print') || '' }); return voltar(retorno || `/lead/${id}#t-escrever`); }
         if (acao === 'instagram') {

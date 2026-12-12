@@ -1,0 +1,30 @@
+# Contrato de criação de página na internet
+
+Modelo simples, de uma página. Preencha os campos entre colchetes, mande em PDF e peça o "de acordo" por escrito no WhatsApp ou a assinatura digital gratuita do gov.br. Este modelo não substitui orientação jurídica.
+
+---
+
+**Contratante:** [nome da clínica ou profissional], [CPF ou CNPJ], [endereço].
+**Contratado:** Gabriel Batista, CPF [seu CPF], [cidade, UF].
+
+**1. Objeto.** Criação de uma página na internet para o contratante, com: apresentação do profissional, procedimentos, botão de contato pelo WhatsApp, endereço e informações para o Google, adaptada para celular.
+
+**2. Prazo.** A página será entregue para conferência em até 7 (sete) dias corridos depois do pagamento do sinal. O prazo para quando o contratado depender de uma resposta ou informação do contratante.
+
+**3. Ajustes.** Estão incluídas até 2 (duas) rodadas de ajuste, pedidas por escrito em até 15 dias depois da entrega. Mudanças depois disso ou fora do objeto são combinadas e cobradas à parte, com o valor informado antes.
+
+**4. Valor e pagamento.** R$ [1.497,00], em duas parcelas pelo Pix: 50% para começar e 50% quando o contratante aprovar a página, antes da publicação no domínio definitivo.
+
+**5. Hospedagem e domínio.** O primeiro ano de hospedagem está incluído. O domínio é registrado no nome do contratante, que paga a taxa direto ao registro. Depois do primeiro ano, a hospedagem pode ser renovada com o contratado ou transferida, sem custo de transferência.
+
+**6. Conteúdo e regras do conselho.** O contratante fornece ou aprova os textos, as fotos e o número do conselho profissional, e é responsável por eles perante o seu conselho (CFM, CFO ou outro). O contratado não publica promessa de resultado nem dado de paciente.
+
+**7. Propriedade.** Depois do pagamento integral, a página e o domínio pertencem ao contratante. O contratado pode mostrar a página no seu portfólio, salvo pedido contrário por escrito.
+
+**8. Cancelamento.** Se o contratante desistir antes da entrega, o sinal fica com o contratado pelo trabalho já feito. Se o contratado não entregar no prazo, devolve o sinal integralmente.
+
+**9. Dados pessoais.** Os dados do contratante são usados só para este serviço, conforme a LGPD.
+
+[Cidade], [data].
+
+Contratante: ______________________ Contratado: ______________________

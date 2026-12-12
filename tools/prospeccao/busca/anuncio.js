@@ -44,7 +44,19 @@ export function salvarAnuncio(ws, leadId, { plataforma, destino, fonte, extras =
 export function recalcularNota(ws, leadId) {
   const lead = ws.leads.obter(leadId);
   const analise = lead.analiseId ? ws.analises.obter(lead.analiseId) : null;
-  const r = pontuar({ achados: analise?.achados || [], sinais: { ...(analise?.sinais || {}), instagram: lead.instagram, secretaria: lead.secretaria }, emails: lead.emails, dominio: lead.dominio, anunciaGoogle: lead.sinais?.anunciaGoogle, nicho: lead.nicho, anuncio: lead.anuncio });
+  const r = pontuar({ achados: analise?.achados || [], sinais: { ...(analise?.sinais || {}), instagram: lead.instagram, secretaria: lead.secretaria, google: lead.google }, emails: lead.emails, dominio: lead.dominio, anunciaGoogle: lead.sinais?.anunciaGoogle, nicho: lead.nicho, anuncio: lead.anuncio });
   ws.leads.atualizar(leadId, { nota: r.nota, motivos: r.motivos });
   return r;
+}
+
+/** Avaliações do Perfil da Empresa no Google, conferidas à mão (Maps): total e nota. Vazio apaga. */
+export function anotarGoogle(ws, leadId, { avaliacoes = '', nota = '' } = {}, ator = 'usuario') {
+  const lead = ws.leads.obter(leadId);
+  if (!lead) throw new Error('Lead não encontrado.');
+  const total = parseInt(String(avaliacoes).replace(/\D/g, ''), 10);
+  const n = parseFloat(String(nota).replace(',', '.'));
+  const google = Number.isFinite(total) ? { avaliacoes: total, ...(Number.isFinite(n) && n > 0 && n <= 5 ? { nota: n } : {}), conferidoEm: new Date(ws.relogio()).toISOString() } : null;
+  ws.leads.atualizar(leadId, { google });
+  ws.registro.anotar({ acao: 'google-conferido', regra: 'conferencia-manual', ator, alvo: leadId, detalhe: google || { apagado: true } });
+  return recalcularNota(ws, leadId);
 }

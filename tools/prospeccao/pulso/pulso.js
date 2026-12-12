@@ -3,6 +3,7 @@ import path from 'node:path';
 import { dataLocal, partesLocais } from '../regras/agenda.js';
 import { limiteEfetivo } from '../regras/limite.js';
 import { etapaDe, DIA } from '../funil/funil.js';
+import { toqueDevido } from '../nucleo/sequencia.js';
 import { calcularMetricas } from '../metricas/metricas.js';
 import { configRodada, situacaoRotacao } from '../rodada/rodada.js';
 
@@ -89,6 +90,8 @@ export function montarPulso(ws, agora = ws.relogio()) {
       const h = horas(agora - Date.parse(l.resultado.data));
       add(1, `resposta:${l.id}:${l.resultado.data}`, `${l.empresa} respondeu${l.resultado.tipo === 'yes' ? ' que quer' : ''}`, `Registrado há ${h ? `${h}h` : 'menos de 1h'}. ${l.resultado.tipo === 'yes' ? 'Prepare o plano por escrito.' : 'Responda a pergunta.'}`, `/lead/${l.id}`);
     }
+    const toque = toqueDevido(l, agora);
+    if (toque) add(1, `toque:${l.id}:${toque.tipo}`, `Hoje: ${toque.titulo.toLowerCase()} · ${l.empresa}`, `Dia ${toque.dias} sem resposta. O texto está pronto no lead.`, `/lead/${l.id}#toque`);
     if (etapa === 'lembrete') add(1, `lembrete:${l.id}`, `Lembrete vencido: ${l.empresa}`, `Enviado há ${diasDe(agora - Date.parse(l.enviadoEm))} dias, sem resposta. Um lembrete curto (no máximo um).`, `/lead/${l.id}`);
   }
   for (const f of fila.filter((x) => x.estado === 'agendado' && Date.parse(x.agendadoPara) <= agora)) {

@@ -52,6 +52,8 @@ export const TETO_COSMETICO = 9;
 export const PESO_ANUNCIO_FRACO = 45;
 export const PESO_ANUNCIO_BOM = 5;
 export const PESO_REPUTACAO = 20;
+/** Muitas avaliações no Google (Maps) e nenhum site: tem gente procurando e nenhuma página para receber. */
+export const MUITAS_AVALIACOES_GOOGLE = 30;
 
 export const NIVEIS_QUALIFICAM = new Set(['muito-alto', 'alto']);
 
@@ -125,6 +127,12 @@ export function filtroDePerfil(ig = {}, agoraMs = null) {
   return null;
 }
 
+/** Avaliações no Google anotadas à mão (lead.google), sem site próprio. */
+export function googleSemSite(sinais = {}, achados = []) {
+  const g = sinais.google;
+  return Boolean(g?.avaliacoes >= MUITAS_AVALIACOES_GOOGLE && achados.some((a) => a.codigo === 'sem-site'));
+}
+
 /** Reputação forte: avaliações que o visitante vê na página, com a fonte. */
 export function reputacaoForte(sinais = {}) {
   const a = sinais.avaliacoes;
@@ -146,6 +154,7 @@ export function qualificar({ achados = [], sinais = {}, anuncio = null }) {
   for (const a of achados) if (NIVEIS_QUALIFICAM.has(NIVEL_ACHADO[a.codigo]) && !dores.includes(a.codigo)) dores.push(a.codigo);
   const fraco = achados.some((a) => ['alto', 'medio', 'muito-alto'].includes(NIVEL_ACHADO[a.codigo]));
   if (reputacaoForte(sinais) && fraco) dores.push('reputacao-forte-site-fraco');
+  if (googleSemSite(sinais, achados)) dores.push('google-avaliacoes-sem-site');
   if (dores.length) return { qualifica: true, motivo: dores.join(', '), dores };
   const detalhes = achados.filter((a) => NIVEL_ACHADO[a.codigo]).map((a) => a.codigo);
   return {
@@ -191,6 +200,10 @@ export function pontuar({ achados = [], sinais = {}, emails = [], dominio = '', 
     add(PESO_REPUTACAO, `reputação forte com site fraco: nota ${sinais.avaliacoes.nota}, ${sinais.avaliacoes.total} avaliações visíveis ("${sinais.avaliacoes.trecho}")`, 'alto');
   } else if (sinais.avaliacoes?.visivel && sinais.avaliacoes.total >= 20) {
     add(5, `${sinais.avaliacoes.total} avaliações visíveis na página inicial ("${sinais.avaliacoes.trecho}")`, 'sinal');
+  }
+  if (googleSemSite(sinais, achados)) {
+    const g = sinais.google;
+    add(PESO_REPUTACAO, `muitas avaliações no Google e nenhum site: ${g.avaliacoes} avaliações${g.nota ? `, nota ${g.nota}` : ''} (anotado à mão)`, 'alto');
   }
   // Instagram: seguidores como reputação (com a fonte do número), perfil parado e bio sem agendar. Só sinais.
   const ig = sinais.instagram;

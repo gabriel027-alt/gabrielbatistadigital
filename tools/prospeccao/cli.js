@@ -22,6 +22,20 @@ async function perguntar(texto) {
 }
 
 const comandos = {
+  /** Gera a prévia da página de um ou mais leads: previa <leadId> [<leadId>...] */
+  async previa() {
+    if (!args.length) throw new Error('uso: previa <leadId> [<leadId>...]');
+    const { gerarPrevia } = await import('./previa/gerar.js');
+    const { abrirNavegador } = await import('./analise/analisar.js');
+    const w = await ws();
+    const navegador = await abrirNavegador();
+    try {
+      for (const id of args) {
+        const r = await gerarPrevia(w, id, { navegador, ator: 'claude-code' });
+        console.log(`${id}: prévia gerada (${r.procedimentos.join(', ')})`);
+      }
+    } finally { await navegador.close(); }
+  },
   async backup() {
     const destino = args[0] || path.join(process.env.USERPROFILE || '.', 'Documents', `prospeccao-${new Date().toISOString().slice(0, 10)}.backup`);
     const frase = await perguntar('Frase da cópia (10+ caracteres; guarde num lugar seguro): ');

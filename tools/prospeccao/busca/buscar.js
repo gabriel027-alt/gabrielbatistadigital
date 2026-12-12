@@ -97,7 +97,7 @@ export function gravarAnalise(ws, leadId, analise, { titulo = '', nomeDiretorio 
   const emails = analise.medicoes.celular?.emails || [];
   salvarProvas(ws, lead, analise);
   const sinais = { ...analise.sinais, anunciaGoogle: lead.sinais?.anunciaGoogle || 'nao-conferido' };
-  const { nota, motivos } = pontuar({ achados: analise.achados, sinais: { ...sinais, instagram: lead.instagram, secretaria: lead.secretaria }, emails, dominio: lead.dominio, nicho: lead.nicho, anuncio: lead.anuncio });
+  const { nota, motivos } = pontuar({ achados: analise.achados, sinais: { ...sinais, instagram: lead.instagram, secretaria: lead.secretaria, google: lead.google }, emails, dominio: lead.dominio, nicho: lead.nicho, anuncio: lead.anuncio });
   // Sem site visitado (perfil do Instagram, wa.me): o nome vem do perfil. Nome já confirmado pelo Gabriel não muda.
   const semSite = !analise.medicoes.celular?.titulo;
   const nome = lead.empresaConferida
@@ -290,7 +290,7 @@ export async function reanalisarLead(ws, leadId, { navegador = null, analisar = 
     const destino = destinoPelaAnalise(analise);
     if (destino !== lead.anuncio.destino) lead.anuncio = { ...lead.anuncio, destino };
   }
-  const { nota, motivos } = pontuar({ achados: analise.achados, sinais: { ...analise.sinais, instagram: lead.instagram, secretaria: lead.secretaria }, emails, dominio: lead.dominio, anunciaGoogle: lead.sinais?.anunciaGoogle, nicho: lead.nicho, anuncio: lead.anuncio });
+  const { nota, motivos } = pontuar({ achados: analise.achados, sinais: { ...analise.sinais, instagram: lead.instagram, secretaria: lead.secretaria, google: lead.google }, emails, dominio: lead.dominio, anunciaGoogle: lead.sinais?.anunciaGoogle, nicho: lead.nicho, anuncio: lead.anuncio });
   // Anúncio conferido à mão com destino fraco qualifica mesmo sem dor no site (se houver contato e não for rede).
   const qualificaPorAnuncio = anuncioFraco(lead.anuncio) && !/franquia|sem e-mail|sem WhatsApp|não abriu|vazia/.test(analise.veredito.motivo);
   // Mesmos achados de antes: a regra nova de nota não descarta o que já estava pronto (rascunho guardado segue opcional).

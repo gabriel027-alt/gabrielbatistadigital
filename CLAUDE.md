@@ -1,3 +1,12 @@
+## Kit de vendas de dezembro — 12/12/2026 (Claude)
+
+- **Oferta decidida pelo Gabriel (11/12):** Página para clínica por R$ 1.497 (depois R$ 2.497), válida para fechamentos até 22/12/2026; no ar em até 7 dias; 2 rodadas de ajuste; 50% no início e 50% na entrega pelo Pix; primeiro ano de hospedagem incluído; domínio no nome da clínica; **sem mensalidade** (ele seguiu o conselho de que manutenção mensal não compensa para quem trabalha sozinho). Proposta em PDF: `docs/comercial/proposta-dezembro/`.
+- **Kit:** `docs/comercial/KIT-FECHAMENTO-DEZEMBRO.md` (sequência de 4 toques, roteiro da ligação, conversa de 15 minutos, respostas prontas, sinal, boas-vindas, recibo sem MEI, hospedagem), `CONTRATO-PAGINA-CLINICA.md` e `CHECKLIST-CFM-CFO.md`.
+- **Ferramenta:** prévia automática da página do lead (botão no lead e `node tools/prospeccao/cli.js previa <leadId>`), sequência dia 2 prévia / dia 4 ligação com aviso no Pulso, e a dor "muitas avaliações no Google e nenhum site" (campo no lead). Detalhes em `tools/prospeccao/ARQUITETURA.md`.
+- **Leads antigos (setembro–outubro):** a retomada saiu do plano. Os sites daquela época eram amadores e quase todos pararam em silêncio depois de follow-ups. Pedir indicação aos amigos e mandar uma única mensagem a quem disse que gostou.
+- **Lição do histórico:** as vendas travaram no fechamento, não no preço (três opções, pedido de material antes do sinal, sem prazo, protótipos grandes antes do sim). Regra agora: uma opção, sinal primeiro, data fixa, pedir a decisão.
+- **Hospedagem:** o plano grátis da Vercel é só para uso não comercial; cliente vai para Cloudflare Pages grátis (conferir os termos antes do primeiro cliente) ou um plano pago.
+- **Pendências do Gabriel:** decidir recibo simples ou abrir MEI; ajeitar o perfil do WhatsApp Business do chip (foto, descrição, link da /clinicas, catálogo sem preço); aprovar a rotação em Configurações; autorizar a publicação da /clinicas com a oferta, quando ficar pronta.
 ## Segundo dia de anunciantes do Meta — 11/12/2026 (Claude)
 
 - **3 de 3 envios no WhatsApp**, todos de anunciantes de "lipo de papada", registrados à mão (nomes só na ferramenta). Nos três, a recepção ou a equipe respondeu em minutos, e seguiu a versão "tem secretária":
