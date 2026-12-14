@@ -56,7 +56,11 @@ export function iniciais(nome = '') {
 /** Dados da página a partir do lead (só o que é público: nome, cidade, nicho, bio). */
 export function dadosDoLead(lead) {
   const area = areaDoNicho(lead.nicho);
-  const nome = (lead.contatoNome || lead.instagram?.nomePerfil || lead.empresa || '').trim();
+  // O contato pode ser só "Dra. Tavani" (bom para a saudação); a página usa o nome completo quando ele começa igual.
+  const contato = (lead.contatoNome || '').trim();
+  const completo = [lead.instagram?.nomePerfil, lead.empresa].map((n) => String(n || '').trim())
+    .find((n) => contato && n.length > contato.length && n.toLowerCase().startsWith(contato.toLowerCase()));
+  const nome = (completo || contato || lead.instagram?.nomePerfil || lead.empresa || '').trim();
   const cidade = String(lead.cidade || '').replace(/\s*[,(-]?\s*a confirmar\)?/i, '').trim();
   const texto = `${lead.nicho || ''} ${lead.instagram?.bioTexto || ''}`.toLowerCase();
   const lista = AREAS[area].procedimentos;

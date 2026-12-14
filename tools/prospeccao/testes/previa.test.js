@@ -23,6 +23,11 @@ test('prévia: o procedimento do anúncio vem primeiro, depois os da bio, no má
   assert.equal(iniciais('Dra. Lua de Prado'), 'LP');
 });
 
+test('prévia: contato curto ("Dra. Lua") usa o nome completo do lead na página', () => {
+  assert.equal(dadosDoLead(leadFicticio({ contatoNome: 'Dra. Lua', empresa: 'Dra. Lua Prado' })).nome, 'Dra. Lua Prado');
+  assert.equal(dadosDoLead(leadFicticio({ contatoNome: 'Dra. Lua', empresa: 'Clínica Sol' })).nome, 'Dra. Lua');
+});
+
 test('prévia: cidade "a confirmar" sai limpa; página sem promessa e com aviso de prévia', () => {
   const d = dadosDoLead(leadFicticio({ cidade: 'Belo Horizonte, a confirmar' }));
   assert.equal(d.cidade, 'Belo Horizonte');
