@@ -31,13 +31,11 @@ test("Vanguard opening draws the lines, reveals the house and plays back in reve
   await expect.poll(() => photoOpacity(page)).toBeLessThan(.05);
   await expect.poll(() => lineOffset(page)).toBeGreaterThan(.9);
 
-  await page.getByRole("button", { name: "Pausar animações" }).click();
-  await expect(root).not.toHaveAttribute("data-vanguard-animated", "true");
-  expect(await photoOpacity(page)).toBe(1);
-  await page.getByRole("button", { name: "Ativar animações" }).click();
-  await expect(root).toHaveAttribute("data-vanguard-animated", "true");
+  // No pause button since 14/12/2026 (the user's decision); reduced motion still shows the photograph.
+  await expect(page.getByRole("button", { name: /animações/ })).toHaveCount(0);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(root).not.toHaveAttribute("data-vanguard-animated", "true");
+  expect(await photoOpacity(page)).toBe(1);
   await expect(page.getByRole("button", { name: /animações/ })).toHaveCount(0);
   expect(errors).toEqual([]);
 });

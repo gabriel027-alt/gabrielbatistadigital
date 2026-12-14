@@ -1,24 +1,21 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { SplitText } from "gsap/SplitText";
-import styles from "@/app/propostas/vanguard/vanguard.module.css";
 
-/** The opening is played by the scroll: a blank sheet, the project's lines, then the photograph. */
+/**
+ * The opening is played by the scroll: a blank sheet, the project's lines, then the photograph.
+ * No pause button since 14/12/2026 (the user's decision); reduced motion still shows the static page.
+ */
 export function VanguardMotion() {
-  const [paused, setPaused] = useState(false);
-  const [available, setAvailable] = useState(false);
-
   useEffect(() => {
     const root = document.querySelector<HTMLElement>("[data-vanguard]");
     if (!root) return;
     gsap.registerPlugin(ScrollTrigger, SplitText);
     const media = gsap.matchMedia();
     media.add("(prefers-reduced-motion: no-preference)", () => {
-      setAvailable(true);
-      if (paused) return () => setAvailable(false);
       root.dataset.vanguardAnimated = "true";
       const title = root.querySelector<HTMLElement>("[data-vg-title]")!;
       const split = SplitText.create(title, { type: "words,chars", charsClass: "vg-char" });
@@ -140,12 +137,10 @@ export function VanguardMotion() {
         ctx.revert();
         split.revert();
         delete root.dataset.vanguardAnimated;
-        setAvailable(false);
       };
     });
     return () => media.revert();
-  }, [paused]);
+  }, []);
 
-  if (!available) return null;
-  return <button className={styles.motionControl} type="button" aria-pressed={paused} onClick={() => setPaused(value => !value)}>{paused ? "Ativar animações" : "Pausar animações"}</button>;
+  return null;
 }

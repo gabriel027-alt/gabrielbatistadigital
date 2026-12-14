@@ -1,11 +1,9 @@
 "use client";
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import styles from "@/app/propostas/aura/aura.module.css";
-const subscribe = () => () => {};
+/** No "Desativar animações" button since 14/12/2026 (the user's decision); reduced motion still shows the static page. */
 export function AuraMotion({ children }: { children: ReactNode }) {
   const root = useRef<HTMLDivElement>(null);
-  const hydrated = useSyncExternalStore(subscribe, () => true, () => false);
-  const [paused, setPaused] = useState(false);
   useEffect(()=>{
     const node=root.current;if(!node)return;
     const focusScene=(event:MouseEvent)=>{
@@ -20,7 +18,7 @@ export function AuraMotion({ children }: { children: ReactNode }) {
   },[]);
   useEffect(() => {
     const node = root.current;
-    if (!node || paused) return;
+    if (!node) return;
     let disposed = false;
     let revert: (() => void) | undefined;
     async function setup() {
@@ -51,9 +49,8 @@ export function AuraMotion({ children }: { children: ReactNode }) {
     }
     void setup();
     return () => { disposed = true; revert?.(); delete node.dataset.animated; };
-  }, [paused]);
-  return <div ref={root} className={styles.page} data-motion={paused ? "off" : "on"}>
+  }, []);
+  return <div ref={root} className={styles.page} data-motion="on">
     {children}
-    {hydrated && <button className={styles.motionControl} type="button" aria-pressed={paused} onClick={() => setPaused(value => !value)}>{paused ? "Ativar animações" : "Desativar animações"}</button>}
   </div>;
 }
