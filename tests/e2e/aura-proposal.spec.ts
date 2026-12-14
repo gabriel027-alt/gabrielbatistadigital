@@ -18,7 +18,7 @@ test("Aura editorial: navigation, content and responsive accessibility", async (
   expect(audit.violations).toEqual([]);
 });
 
-test("Aura scroll reverses and disabling motion restores static readable content", async ({ page }) => {
+test("Aura scroll reverses; reduced motion restores static readable content and there is no motion button", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/propostas/aura");
@@ -30,16 +30,11 @@ test("Aura scroll reverses and disabling motion restores static readable content
   await expect.poll(() => page.locator('[data-scene-intro]').evaluate(el => Number(getComputedStyle(el).opacity))).toBeLessThan(.1);
   await page.evaluate(() => scrollTo(0, 0));
   expect(await portrait.evaluate(el => getComputedStyle(el).clipPath)).toBe('none');
-  await page.getByRole("button", { name: "Desativar animações" }).click();
-  await expect(page.getByRole("button", { name: "Ativar animações" })).toHaveAttribute("aria-pressed", "true");
-  await expect(page.locator('[data-motion]')).not.toHaveAttribute('data-animated', 'true');
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  expect(await portrait.evaluate(el => getComputedStyle(el).clipPath)).toBe('none');
-  await page.getByRole("button", { name: "Ativar animações" }).click();
-  await expect(page.locator('[data-motion]')).toHaveAttribute('data-animated', 'true');
+  // Since 14/12/2026 (the user's decision) there is no button to turn motion off.
+  await expect(page.getByRole("button", { name: /animações/ })).toHaveCount(0);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(page.locator('[data-motion]')).not.toHaveAttribute('data-animated', 'true');
-  await expect(page.getByRole("button", { name: "Desativar animações" })).toBeHidden();
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   expect(await portrait.evaluate(el => getComputedStyle(el).clipPath)).toBe('none');
 });
 
@@ -99,14 +94,9 @@ test("Aura camera draws intermediate views and reverses without loading a 3D mod
   expect(models).toEqual([]);
   await page.getByRole('link',{name:'O olhar Aura ↓',exact:true}).click();
   await expect(page).toHaveURL(/#aura-avaliacao$/);
-  await page.getByRole('button',{name:'Desativar animações'}).click();
-  await expect(track).not.toHaveAttribute('data-sequence-animated','true');
-  for(let i=0;i<5;i++)await expect(notes.nth(i)).toBeVisible();
-  await page.getByRole('button',{name:'Ativar animações'}).click();
-  await track.evaluate(el=>scrollTo(0,el.getBoundingClientRect().top+scrollY-350));
-  await expect(track).toHaveAttribute('data-sequence-animated','true');
   await page.emulateMedia({reducedMotion:'reduce'});
   await expect(track).not.toHaveAttribute('data-sequence-animated','true');
+  for(let i=0;i<5;i++)await expect(notes.nth(i)).toBeVisible();
 });
 
 test("Aura continuous camera keeps mobile copy visible and supports evaluation navigation",async({page})=>{

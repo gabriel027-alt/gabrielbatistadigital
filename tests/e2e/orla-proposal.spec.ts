@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
-test("Orla gallery travels, reverses, supports shortcuts and motion pause", async ({ page }) => {
+test("Orla gallery travels, reverses, supports shortcuts and has no motion button", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const errors: string[] = [];
   page.on("pageerror", error => errors.push(error.message));
@@ -21,13 +21,11 @@ test("Orla gallery travels, reverses, supports shortcuts and motion pause", asyn
   await expect.poll(x).toBeGreaterThan(-1);
   await page.getByRole("button", { name: "O convívio", exact: true }).click();
   await expect(page.getByRole("button", { name: "O convívio", exact: true })).toHaveAttribute("aria-current", "true");
-  await page.getByRole("button", { name: "Pausar animações" }).click();
-  await expect(page.locator("[data-orla]")).not.toHaveAttribute("data-orla-animated", "true");
-  expect(await journey.evaluate(el => (el as HTMLElement).offsetHeight)).toBeGreaterThan(900);
-  await page.getByRole("button", { name: "Ativar animações" }).click();
-  await expect(page.locator("[data-orla]")).toHaveAttribute("data-orla-animated", "true");
+  // No pause button since 14/12/2026 (the user's decision); reduced motion still gives the static route.
+  await expect(page.getByRole("button", { name: /animações/ })).toHaveCount(0);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(page.locator("[data-orla]")).not.toHaveAttribute("data-orla-animated", "true");
+  expect(await journey.evaluate(el => (el as HTMLElement).offsetHeight)).toBeGreaterThan(900);
   await expect(page.getByRole("button", { name: /animações/ })).toHaveCount(0);
   expect(errors).toEqual([]);
 });

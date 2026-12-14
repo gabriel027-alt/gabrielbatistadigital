@@ -1,22 +1,17 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import gsap from "gsap";
-import styles from "@/app/propostas/orla/orla.module.css";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
+/** No pause button since 14/12/2026 (the user's decision); reduced motion still shows the static page. */
 export function OrlaMotion() {
-  const [paused, setPaused] = useState(false);
-  const [available, setAvailable] = useState(false);
-
   useEffect(() => {
     const root = document.querySelector<HTMLElement>("[data-orla]");
     if (!root) return;
     gsap.registerPlugin(ScrollTrigger);
     const media = gsap.matchMedia();
     media.add("(prefers-reduced-motion: no-preference)", () => {
-      setAvailable(true);
-      if (paused) return () => setAvailable(false);
       const journey = root.querySelector<HTMLElement>("[data-orla-journey]")!;
       const rail = root.querySelector<HTMLElement>("[data-orla-rail]")!;
       const tabs = root.querySelector<HTMLElement>("[data-orla-tabs]")!;
@@ -54,12 +49,10 @@ export function OrlaMotion() {
         tabs.hidden = true;
         tabs.removeEventListener("click", jump);
         images.forEach(img => img.removeEventListener("load", refresh));
-        setAvailable(false);
       };
     });
     return () => media.revert();
-  }, [paused]);
+  }, []);
 
-  if (!available) return null;
-  return <button className={styles.motionControl} type="button" aria-pressed={paused} onClick={() => setPaused(value => !value)}>{paused ? "Ativar animações" : "Pausar animações"}</button>;
+  return null;
 }
