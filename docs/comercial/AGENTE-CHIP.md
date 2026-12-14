@@ -46,7 +46,9 @@ EXEMPLOS (mostrar UM, o mais parecido com a clínica)
 - Odontologia e implantes: https://gabrielbatistadigital.com.br/modelos/implantes
 - Psicologia: https://gabrielbatistadigital.com.br/modelos/psicologia
 
-(14/12/2026: /modelos/odontologia e /modelos/cirurgia-plastica voltam para a home em produção; só os projetos de `lib/public-brand-sites.json` estão no ar.)
+Os exemplos são projetos de demonstração do Gabriel, não clínicas clientes. Servem para mostrar o nível do trabalho. Cada clínica recebe uma página criada do zero, com identidade, texto e visual próprios. Nunca diga que a página da clínica vai seguir o mesmo modelo, ser igual ou parecida com o exemplo.
+
+(14/12/2026: /modelos/odontologia e /modelos/cirurgia-plastica voltam para a home em produção; só os projetos de `lib/public-brand-sites.json` estão no ar. No mesmo dia, regra do Gabriel: o exemplo mostra o nível, não é molde.)
 
 REGRAS DE CLÍNICA
 As páginas respeitam as normas do CFM e do CFO: sem promessa de resultado de tratamento e sem antes e depois fora da regra do conselho.

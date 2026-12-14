@@ -15,7 +15,7 @@ test('sequência: nada no dia 1; prévia no dia 2; ligação no dia 4; para com 
   const l = leadEnviado();
   assert.equal(toqueDevido(l, T0 + 1 * DIA), null);
   assert.equal(toqueDevido(l, T0 + 2 * DIA).tipo, 'previa');
-  assert.match(toqueDevido({ ...l, secretaria: true }, T0 + 2 * DIA).textoRecepcao, /A da Dra\. Lua seguiria esse padrão/);
+  assert.match(toqueDevido({ ...l, secretaria: true }, T0 + 2 * DIA).textoRecepcao, /a da Dra\. Lua seria criada do zero/);
   assert.match(toqueDevido({ ...l, nicho: 'harmonização facial' }, T0 + 2 * DIA).texto, /gabrielbatistadigital\.com\.br\/propostas\/aura/);
   assert.match(toqueDevido({ ...l, nicho: 'dentista estético' }, T0 + 2 * DIA).texto, /modelos\/implantes/);
   assert.equal(toqueDevido({ ...l, toques: [{ tipo: 'previa' }] }, T0 + 3 * DIA), null);

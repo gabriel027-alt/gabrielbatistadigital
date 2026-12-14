@@ -21,8 +21,10 @@ export const TOQUES = [
   {
     // O tipo continua 'previa' para valer o que já foi marcado como feito.
     tipo: 'previa', dia: 2, titulo: 'Mandar um projeto de exemplo',
-    texto: 'Para você ter uma ideia, separei uma página que eu fiz para {area}: {exemplo} A sua seguiria esse padrão, com o seu nome e os seus procedimentos. O que achou?',
-    textoRecepcao: 'Para facilitar, separei uma página que eu fiz para {area}: {exemplo} A da {nome} seguiria esse padrão, com o nome e os procedimentos dela. Consegue mostrar para ela?',
+    // 14/12/2026, regra do Gabriel: o exemplo mostra o nível, não é um molde. Cada clínica recebe um design novo,
+    // criado do zero; nunca dizer que a página dela "segue esse padrão" nem chamar o modelo de cliente.
+    texto: 'Para você ter uma ideia do nível, separei um projeto que eu criei para {area}: {exemplo} A sua não seria uma cópia: eu crio a página do zero, com a identidade, o nome e os procedimentos da sua clínica. O que achou?',
+    textoRecepcao: 'Para facilitar, separei um projeto que eu criei para {area}: {exemplo} É para mostrar o nível do trabalho: a da {nome} seria criada do zero, com a identidade e os procedimentos dela. Consegue mostrar para ela?',
   },
   {
     tipo: 'ligacao', dia: 4, titulo: 'Ligar para a recepção (2 minutos)',
