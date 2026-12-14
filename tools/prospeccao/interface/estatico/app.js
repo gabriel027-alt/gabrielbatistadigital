@@ -145,7 +145,7 @@
       const leitor = new FileReader();
       leitor.onload = () => { img.src = leitor.result; }; // data: (o CSP não libera blob:)
       img.onload = () => {
-        campo.value = reduzir(img, 1100);
+        campo.value = reduzir(img, 1100, zona.dataset.tipo === 'jpeg' ? 'image/jpeg' : 'image/png');
         previa.src = campo.value;
         previa.hidden = false;
         zona.dataset.temPrint = 'sim';

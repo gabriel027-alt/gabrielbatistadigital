@@ -130,7 +130,7 @@ function cartaoToque(lead, ctx) {
   if (!t) return '';
   const texto = lead.secretaria && t.textoRecepcao ? t.textoRecepcao : t.texto;
   return html`<div class="cartao" id="toque"><h3>Hoje, dia ${t.dias}: ${t.titulo}</h3>
-    <p class="suave">${t.tipo === 'previa' ? (lead.previa ? 'Mande a imagem do celular da Prévia da página e, logo depois, este texto.' : 'Gere a prévia (ao lado) e mande a imagem do celular com este texto.') : 'Ligue para o número do WhatsApp. Não venda por telefone: só confirme que chegou e peça um horário.'}</p>
+    <p class="suave">${t.tipo === 'previa' ? 'Mande este texto com o link: o WhatsApp mostra a capa do projeto. Abra o link antes, para conferir que está no ar.' :'Ligue para o número do WhatsApp. Não venda por telefone: só confirme que chegou e peça um horário.'}</p>
     <div class="campo"><label for="toque-txt">${t.tipo === 'ligacao' ? 'Roteiro da ligação' : 'Texto'}</label><textarea id="toque-txt" readonly rows="4">${texto}</textarea> <button class="botao pequeno" type="button" data-copiar="toque-txt">Copiar</button></div>
     <form method="post" action="/lead/${lead.id}/toque" class="linha-form">${campoCsrf(ctx.sessao)}<input type="hidden" name="tipo" value="${t.tipo}">
       <button class="botao pequeno" type="submit">${t.tipo === 'ligacao' ? 'Já liguei' : 'Já mandei'}</button>
@@ -143,13 +143,24 @@ function cartaoPrevia(lead, ctx, config) {
   if (lead.canal !== 'whatsapp' || lead.estado === 'descartado') return '';
   const p = lead.previa;
   const v = p ? encodeURIComponent(p.geradaEm) : '';
-  const rotulos = { celular: 'Celular (primeira tela)', completa: 'Página inteira', pc: 'Computador' };
+  const rotulos = { celular: 'Celular (primeira tela)', pc: 'Computador' };
+  const id = lead.id;
   return html`<section class="cartao" id="previa" aria-labelledby="t-previa"><h2 id="t-previa">Prévia da página</h2>
-    ${p ? html`<p class="suave">Gerada em ${dataHora(p.geradaEm, config.fuso)} · ${(p.procedimentos || []).join(', ')}. Mande a imagem do celular primeiro; a da página inteira, se a pessoa pedir mais.</p>
-      <p>${Object.entries(rotulos).map(([k, rotulo]) => html`<a href="/capturas/${lead.id}/${p.arquivos[k]}?v=${v}" target="_blank" rel="noopener">${rotulo}</a> `)}</p>
-      <img src="/capturas/${lead.id}/${p.arquivos.celular}?v=${v}" alt="Prévia da página no celular" style="max-width:220px;border-radius:12px;border:1px solid #ddd">`
-      : html`<p class="suave">Monta uma página com o nome, a cidade e os procedimentos do lead, e tira as imagens do celular e do computador. Sem custo; usa só informações públicas.</p>`}
-    ${lead.cidade ? html`<form method="post" action="/lead/${lead.id}/previa">${campoCsrf(ctx.sessao)}<button class="botao pequeno" type="submit">${p ? 'Gerar de novo' : 'Gerar prévia'}</button></form>` : html`<p class="ajuda">Anote a cidade antes de gerar.</p>`}
+    ${p ? html`<p class="suave">Gerada em ${dataHora(p.geradaEm, config.fuso)}${p.comFoto ? ' · com foto' : ' · sem foto (com as iniciais)'}. Mande só a imagem do celular: é a primeira tela.</p>
+      <p>${Object.entries(rotulos).filter(([k]) => p.arquivos[k]).map(([k, rotulo]) => html`<a href="/capturas/${id}/${p.arquivos[k]}?v=${v}" target="_blank" rel="noopener">${rotulo}</a> `)}</p>
+      <img src="/capturas/${id}/${p.arquivos.celular}?v=${v}" alt="Prévia da página no celular" style="max-width:220px;border-radius:12px;border:1px solid #ddd">`
+      : html`<p class="suave">Monta a primeira tela da página, com a foto, o nome, a cidade e os procedimentos do lead, e tira as imagens do celular e do computador. Sem custo.</p>`}
+    ${lead.cidade ? html`<form method="post" action="/lead/${id}/previa">${campoCsrf(ctx.sessao)}
+      <div class="campo"><span class="suave">Foto ${p?.comFoto ? '(já tem; cole outra para trocar)' : '(recomendado: sem foto, a prévia fica só com as iniciais)'}</span>
+        <p class="ajuda">Abra um post com o rosto dela bem iluminado (não a foto redonda do perfil, que é pequena), recorte só a foto com Win+Shift+S e cole aqui.</p>
+        <div class="colar-print" tabindex="0" data-colar-print data-tipo="jpeg" role="group" aria-label="Área para colar a foto">
+          <p>Clique aqui e cole a foto (Ctrl+V), ou <label class="botao pequeno">escolha o arquivo<input type="file" accept="image/*" data-arquivo-print class="sr"></label></p>
+          <img data-previa-print alt="Foto colada" hidden style="max-width:160px">
+        </div>
+        <input type="hidden" name="foto" data-campo-print></div>
+      <div class="campo"><label for="frase-${id}">Frase de destaque (opcional; sem "melhor", prêmio ou promessa)</label>
+        <input id="frase-${id}" name="frase" type="text" maxlength="90" value="${lead.previaFrase || ''}" placeholder="${p?.frase || 'Realçando contornos, preservando sua essência'}"></div>
+      <button class="botao pequeno primario" type="submit">${p ? 'Gerar de novo' : 'Gerar prévia'}</button></form>` : html`<p class="ajuda">Anote a cidade antes de gerar.</p>`}
   </section>`;
 }
 

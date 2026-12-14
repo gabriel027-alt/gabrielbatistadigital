@@ -4,15 +4,36 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { dadosDoLead, montarPaginaClinica } from './modelo-clinica.js';
 
+// Só a primeira tela (14/12/2026): o resto da página ainda é genérico e não deve ir ao lead.
 export const ARQUIVOS_PREVIA = {
   celular: 'previa-celular.png',
-  completa: 'previa-completa.png',
   pc: 'previa-pc.png',
 };
+
+const TIPOS_FOTO = { png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp' };
 
 /** Pasta do HTML da prévia do lead (fora do Git, dentro do workspace). */
 export function pastaPrevia(ws, leadId) {
   return path.join(ws.pasta, 'previas', leadId);
+}
+
+/** Guarda a foto colada pelo Gabriel (de um post da própria pessoa) para a prévia. */
+export function salvarFotoPrevia(ws, leadId, dataUrl) {
+  const m = /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/.exec(String(dataUrl || '').trim());
+  if (!m) throw new Error('Foto inválida: cole uma imagem (PNG, JPEG ou WebP).');
+  const ext = m[1] === 'jpeg' ? 'jpg' : m[1];
+  const pasta = pastaPrevia(ws, leadId);
+  fs.mkdirSync(pasta, { recursive: true });
+  for (const e of Object.keys(TIPOS_FOTO)) fs.rmSync(path.join(pasta, `foto.${e}`), { force: true });
+  fs.writeFileSync(path.join(pasta, `foto.${ext}`), Buffer.from(m[2], 'base64'));
+}
+
+function fotoComoDataUrl(pasta) {
+  for (const [ext, tipo] of Object.entries(TIPOS_FOTO)) {
+    const arq = path.join(pasta, `foto.${ext}`);
+    if (fs.existsSync(arq)) return `data:${tipo};base64,${fs.readFileSync(arq).toString('base64')}`;
+  }
+  return '';
 }
 
 /**
@@ -26,9 +47,10 @@ export async function gerarPrevia(ws, leadId, { navegador = null, abrir = null, 
   if (!dados.nome) throw new Error('Falta o nome do lead para montar a prévia.');
   if (!dados.cidade) throw new Error('Falta a cidade do lead para montar a prévia.');
 
-  const html = montarPaginaClinica(dados, { previa: true });
   const pasta = pastaPrevia(ws, leadId);
   fs.mkdirSync(pasta, { recursive: true });
+  dados.foto = fotoComoDataUrl(pasta);
+  const html = montarPaginaClinica(dados, { previa: true });
   const arquivoHtml = path.join(pasta, 'index.html');
   fs.writeFileSync(arquivoHtml, html);
 
@@ -39,20 +61,21 @@ export async function gerarPrevia(ws, leadId, { navegador = null, abrir = null, 
   try {
     const celular = await nav.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
     await celular.setContent(html, { waitUntil: 'load' });
-    await celular.screenshot({ path: path.join(capturas, ARQUIVOS_PREVIA.celular) });
-    // Na imagem da página inteira, o botão flutuante cobriria o meio do conteúdo.
+    // Na primeira tela, o botão flutuante cobriria os procedimentos.
     await celular.addStyleTag({ content: '.flutuante{display:none}' });
-    await celular.screenshot({ path: path.join(capturas, ARQUIVOS_PREVIA.completa), fullPage: true });
+    await celular.screenshot({ path: path.join(capturas, ARQUIVOS_PREVIA.celular) });
     await celular.close();
+    fs.rmSync(path.join(capturas, 'previa-completa.png'), { force: true });
     const pc = await nav.newPage({ viewport: { width: 1366, height: 768 } });
     await pc.setContent(html, { waitUntil: 'load' });
+    await pc.addStyleTag({ content: '.flutuante{display:none}' });
     await pc.screenshot({ path: path.join(capturas, ARQUIVOS_PREVIA.pc) });
     await pc.close();
   } finally {
     if (proprio) await proprio.close();
   }
 
-  const previa = { geradaEm: new Date(relogio()).toISOString(), arquivos: { ...ARQUIVOS_PREVIA }, procedimentos: dados.procedimentos.map((p) => p.titulo) };
+  const previa = { geradaEm: new Date(relogio()).toISOString(), arquivos: { ...ARQUIVOS_PREVIA }, procedimentos: dados.procedimentos.map((p) => p.titulo), comFoto: Boolean(dados.foto), frase: dados.frase || '' };
   ws.leads.atualizar(leadId, { previa });
   ws.registro.anotar({ acao: 'previa-gerada', regra: 'previa-sem-custo', ator, alvo: leadId, detalhe: { procedimentos: previa.procedimentos } });
   return { ...previa, html: arquivoHtml };

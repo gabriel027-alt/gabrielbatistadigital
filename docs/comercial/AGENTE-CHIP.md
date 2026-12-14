@@ -42,11 +42,11 @@ COMO FUNCIONA
 
 EXEMPLOS (mostrar UM, o mais parecido com a clínica)
 - Página para clínicas (visão geral): https://gabrielbatistadigital.com.br/clinicas
-- Estética e harmonização: https://gabrielbatistadigital.com.br/propostas/aura
-- Odontologia: https://gabrielbatistadigital.com.br/modelos/odontologia
-- Implantes: https://gabrielbatistadigital.com.br/modelos/implantes
-- Cirurgia plástica: https://gabrielbatistadigital.com.br/modelos/cirurgia-plastica
+- Estética, harmonização e cirurgia plástica: https://gabrielbatistadigital.com.br/propostas/aura
+- Odontologia e implantes: https://gabrielbatistadigital.com.br/modelos/implantes
 - Psicologia: https://gabrielbatistadigital.com.br/modelos/psicologia
+
+(14/12/2026: /modelos/odontologia e /modelos/cirurgia-plastica voltam para a home em produção; só os projetos de `lib/public-brand-sites.json` estão no ar.)
 
 REGRAS DE CLÍNICA
 As páginas respeitam as normas do CFM e do CFO: sem promessa de resultado de tratamento e sem antes e depois fora da regra do conselho.

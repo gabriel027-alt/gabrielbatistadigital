@@ -1,15 +1,28 @@
 // Sequência de toques depois do primeiro WhatsApp (dia 0):
-//   dia 2: a prévia da página; dia 4: ligação de 2 minutos para a recepção;
-//   dia 7: o lembrete único (já existente). Qualquer resposta para a sequência.
+//   dia 2: um projeto pronto do portfólio (o mais parecido com a área); dia 4: ligação de 2 minutos
+//   para a recepção; dia 7: o lembrete único (já existente). Qualquer resposta para a sequência.
 // Nada é enviado sozinho: a ferramenta só lembra e deixa o texto pronto.
+// 14/12/2026: o Gabriel preferiu mandar um projeto dele, no padrão do design system, à prévia gerada.
+import { areaDoNicho } from '../previa/modelo-clinica.js';
 
 const DIA = 24 * 60 * 60 * 1000;
 
+/**
+ * O projeto público do portfólio mais parecido com a área do lead. Só os de lib/public-brand-sites.json estão no ar
+ * (os demais modelos voltam para a home em produção): Aura (estética) e Cerne (implantes). Cirurgia usa a Aura.
+ */
+export const EXEMPLOS = {
+  estetica: { url: 'https://www.gabrielbatistadigital.com.br/propostas/aura', area: 'clínica de estética' },
+  odonto: { url: 'https://www.gabrielbatistadigital.com.br/modelos/implantes', area: 'clínica odontológica' },
+  cirurgia: { url: 'https://www.gabrielbatistadigital.com.br/propostas/aura', area: 'clínica de estética' },
+};
+
 export const TOQUES = [
   {
-    tipo: 'previa', dia: 2, titulo: 'Mandar a prévia da página',
-    texto: 'Montei uma prévia de como ficaria uma página sua, com o que já está no seu Instagram. É assim que ela apareceria para quem pesquisa no Google. O que achou?',
-    textoRecepcao: 'Para facilitar, montei uma prévia de como ficaria a página da {nome}. Consegue mostrar para ela?',
+    // O tipo continua 'previa' para valer o que já foi marcado como feito.
+    tipo: 'previa', dia: 2, titulo: 'Mandar um projeto de exemplo',
+    texto: 'Para você ter uma ideia, separei uma página que eu fiz para {area}: {exemplo} A sua seguiria esse padrão, com o seu nome e os seus procedimentos. O que achou?',
+    textoRecepcao: 'Para facilitar, separei uma página que eu fiz para {area}: {exemplo} A da {nome} seguiria esse padrão, com o nome e os procedimentos dela. Consegue mostrar para ela?',
   },
   {
     tipo: 'ligacao', dia: 4, titulo: 'Ligar para a recepção (2 minutos)',
@@ -30,7 +43,8 @@ export function toqueDevido(lead, agora = Date.now()) {
   const t = TOQUES.find((x) => dias >= x.dia && !feitos.has(x.tipo));
   if (!t) return null;
   const nome = lead.contatoNome || lead.empresa || 'doutora';
-  const preencher = (s) => s && s.replaceAll('{nome}', nome);
+  const ex = EXEMPLOS[areaDoNicho(lead.nicho)] || EXEMPLOS.estetica;
+  const preencher = (s) => s && s.replaceAll('{nome}', nome).replaceAll('{exemplo}', ex.url).replaceAll('{area}', ex.area);
   return { ...t, dias, texto: preencher(t.texto), textoRecepcao: preencher(t.textoRecepcao) };
 }
 

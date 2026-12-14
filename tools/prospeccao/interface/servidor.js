@@ -12,7 +12,7 @@ import { paginaConfiguracoes } from './pagina-config.js';
 import { paginaFunil } from './pagina-funil.js';
 import { paginaFilaDia } from './pagina-fila-dia.js';
 import { executarBusca, reanalisarLead, conferirInstagram } from '../busca/buscar.js';
-import { gerarPrevia } from '../previa/gerar.js';
+import { gerarPrevia, salvarFotoPrevia } from '../previa/gerar.js';
 import { marcarToque } from '../nucleo/sequencia.js';
 import { lerPerfil } from '../busca/ler-perfil.js';
 import { lerPaginaBiblioteca } from '../busca/anunciantes.js';
@@ -380,7 +380,13 @@ export function criarServidor({ ws, porta = 4317, buscaFn = executarBusca, sessa
         if (acao === 'cidade') { anotarCidade(ws, id, corpo.get('cidade')); return voltar(retorno || `/lead/${id}`); }
         if (acao === 'google') { anotarGoogle(ws, id, { avaliacoes: corpo.get('avaliacoes') || '', nota: corpo.get('nota') || '' }); return voltar(`/lead/${id}`); }
         if (acao === 'toque') { marcarToque(ws, id, corpo.get('tipo'), { pulado: corpo.get('pulado') === '1' }); return voltar(retorno || `/lead/${id}`); }
-        if (acao === 'previa') { await gerarPrevia(ws, id, { ator: 'usuario' }); return voltar(`/lead/${id}#previa`); }
+        if (acao === 'previa') {
+          if (corpo.get('foto')) salvarFotoPrevia(ws, id, corpo.get('foto'));
+          const frase = (corpo.get('frase') || '').trim().slice(0, 90);
+          if (frase || corpo.has('frase')) ws.leads.atualizar(id, { previaFrase: frase });
+          await gerarPrevia(ws, id, { ator: 'usuario' });
+          return voltar(`/lead/${id}#previa`);
+        }
         if (acao === 'secretaria') { marcarSecretaria(ws, id, corpo.get('secretaria') === 'sim'); return voltar(retorno || `/lead/${id}#t-escrever`); }
         if (acao === 'elogio') { anotarElogio(ws, id, corpo.get('elogio'), { opcoes: corpo.getAll('opcoes'), print: corpo.get('print') || '' }); return voltar(retorno || `/lead/${id}#t-escrever`); }
         if (acao === 'instagram') {

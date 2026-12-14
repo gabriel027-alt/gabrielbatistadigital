@@ -53,10 +53,8 @@ Gabriel Batista Digital. O Gabriel cria sites, landing pages e páginas de campa
 === EXEMPLOS (mostrar UM, o mais parecido com a clínica) ===
 
 - Página para clínicas (visão geral): https://gabrielbatistadigital.com.br/clinicas
-- Estética e harmonização: https://gabrielbatistadigital.com.br/propostas/aura
-- Odontologia: https://gabrielbatistadigital.com.br/modelos/odontologia
-- Implantes: https://gabrielbatistadigital.com.br/modelos/implantes
-- Cirurgia plástica: https://gabrielbatistadigital.com.br/modelos/cirurgia-plastica
+- Estética, harmonização e cirurgia plástica: https://gabrielbatistadigital.com.br/propostas/aura
+- Odontologia e implantes: https://gabrielbatistadigital.com.br/modelos/implantes
 - Psicologia: https://gabrielbatistadigital.com.br/modelos/psicologia
 
 === REGRAS DE CLÍNICA ===

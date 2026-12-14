@@ -2,8 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { dadosDoLead, montarPaginaClinica, iniciais, areaDoNicho } from '../previa/modelo-clinica.js';
-import { gerarPrevia } from '../previa/gerar.js';
+import { dadosDoLead, montarPaginaClinica, iniciais, areaDoNicho, fraseDaBio } from '../previa/modelo-clinica.js';
+import { gerarPrevia, salvarFotoPrevia } from '../previa/gerar.js';
 import { criarWsTeste } from './ajuda.js';
 
 const NUM = '5531955556666'; // segredos:permitir
@@ -32,20 +32,45 @@ test('prévia: cidade "a confirmar" sai limpa; página sem promessa e com aviso 
   const d = dadosDoLead(leadFicticio({ cidade: 'Belo Horizonte, a confirmar' }));
   assert.equal(d.cidade, 'Belo Horizonte');
   const html = montarPaginaClinica(d, { previa: true });
-  assert.match(html, /Prévia feita por Gabriel Batista Digital/);
+  assert.match(html, /Prévia · Gabriel Batista Digital/);
   assert.match(html, new RegExp(`wa\\.me/${NUM}`));
-  assert.match(html, /Harmonização facial em Belo Horizonte/);
+  assert.match(html, /Harmonização facial · Belo Horizonte/);
+  assert.match(html, /Dra\. Lua<br><em>Prado<\/em>/);
   assert.doesNotMatch(html, /melhor|garant|antes e depois/i);
-  assert.doesNotMatch(montarPaginaClinica(d), /Prévia feita/);
+  assert.doesNotMatch(montarPaginaClinica(d), /Prévia ·/);
 });
 
 test('prévia: com recepção, não promete falar direto com a doutora', () => {
   const html = montarPaginaClinica(dadosDoLead(leadFicticio({ secretaria: true })));
-  assert.doesNotMatch(html, /Você fala direto/);
-  assert.match(html, /Resposta rápida/);
+  assert.doesNotMatch(html, /direto com/);
+  assert.match(html, /no horário de atendimento/);
 });
 
-test('prévia: grava o HTML, as 3 imagens e a marca no lead', async () => {
+test('prévia: frase de destaque vem da bio (com vírgula), da mão do Gabriel, e nunca com superlativo', () => {
+  assert.equal(fraseDaBio('Harmonização | Lipo de Papada · Realçando contornos, preservando sua essência · Agende sua consulta'), 'Realçando contornos, preservando sua essência');
+  assert.equal(fraseDaBio('Cirurgião dentista · wa.me na bio'), '');
+  assert.equal(fraseDaBio('A melhor clínica, referência em BH'), '');
+  assert.equal(dadosDoLead(leadFicticio({ previaFrase: 'Cuidado, técnica e naturalidade' })).frase, 'Cuidado, técnica e naturalidade');
+  assert.equal(dadosDoLead(leadFicticio({ previaFrase: 'O melhor resultado, garantido' })).frase, '');
+  assert.equal(dadosDoLead(leadFicticio({ contatoNome: 'Dr. Sebastião', empresa: 'Dr. Sebastião Pereira', instagram: { nomePerfil: 'DR. SEBASTIÃO PEREIRA • ARARAQUARA, SP' } })).nome, 'Dr. Sebastião Pereira');
+});
+
+test('prévia: a foto colada entra na página; sem foto, as iniciais', async () => {
+  const ws = criarWsTeste();
+  const lead = ws.leads.inserir(leadFicticio({ estado: 'enviado' }));
+  const pagina = { setContent: async () => {}, addStyleTag: async () => {}, close: async () => {}, screenshot: async ({ path: p }) => fs.writeFileSync(p, 'png') };
+  const navegador = { newPage: async () => pagina };
+  let r = await gerarPrevia(ws, lead.id, { navegador });
+  assert.match(fs.readFileSync(r.html, 'utf8'), /class="monograma"/);
+  assert.equal(ws.leads.obter(lead.id).previa.comFoto, false);
+  salvarFotoPrevia(ws, lead.id, 'data:image/jpeg;base64,/9j/AAAA');
+  r = await gerarPrevia(ws, lead.id, { navegador });
+  assert.match(fs.readFileSync(r.html, 'utf8'), /<img src="data:image\/jpeg;base64,\/9j\/AAAA"/);
+  assert.equal(ws.leads.obter(lead.id).previa.comFoto, true);
+  assert.throws(() => salvarFotoPrevia(ws, lead.id, 'data:text/html;base64,AAAA'), /Foto inválida/);
+});
+
+test('prévia: grava o HTML, as imagens da primeira tela e a marca no lead', async () => {
   const ws = criarWsTeste();
   const lead = ws.leads.inserir(leadFicticio({ empresa: 'Dra. Lua Prado', estado: 'enviado' }));
   const fotos = [];
@@ -53,7 +78,7 @@ test('prévia: grava o HTML, as 3 imagens e a marca no lead', async () => {
     screenshot: async ({ path: p }) => { fotos.push(path.basename(p)); fs.writeFileSync(p, 'png'); } };
   const navegador = { newPage: async () => pagina };
   const r = await gerarPrevia(ws, lead.id, { navegador });
-  assert.deepEqual(fotos, ['previa-celular.png', 'previa-completa.png', 'previa-pc.png']);
+  assert.deepEqual(fotos, ['previa-celular.png', 'previa-pc.png']);
   assert.ok(fs.existsSync(r.html));
   assert.equal(ws.leads.obter(lead.id).previa.arquivos.celular, 'previa-celular.png');
   await assert.rejects(gerarPrevia(ws, ws.leads.inserir(leadFicticio({ cidade: '' })).id, { navegador }), /cidade/);
