@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { montarFolha, gravarFolha } from '../pulso/folha-do-dia.js';
-import { atualizarFolha } from '../pulso/avisos.js';
+import { atualizarFolha, verificarAvisos } from '../pulso/avisos.js';
 import { montarPulso } from '../pulso/pulso.js';
 import { textoManha } from '../pulso/texto.js';
 import { criarWsTeste } from './ajuda.js';
@@ -48,6 +48,24 @@ test('folha do dia: grava no workspace e no Drive configurado; a rotina só roda
   assert.equal(atualizarFolha(ws, Date.parse('2026-12-19T13:00:00Z')), null); // sábado
   assert.ok(atualizarFolha(ws, AGORA));
   assert.ok(fs.existsSync(path.join(drive, 'folha-do-dia.html')));
+});
+
+test('aviso da manhã no Telegram: depois do resumo, uma mensagem por lead com número e texto', async () => {
+  const ws = preparar();
+  ws.alterarConfig((c) => { c.folha = { ligada: false }; c.avisos = { ...(c.avisos || {}), canais: { windows: false, email: false, telegram: true } }; });
+  const tg = [];
+  // 8h30 em Brasília de uma terça.
+  const r = await verificarAvisos(ws, { agora: Date.parse('2026-12-15T11:31:00Z'), enviar: async () => ({ ok: ['telegram'], erros: [] }), enviarTelegram: async (m) => { tg.push(m.texto); } });
+  assert.equal(r[0].tipo, 'manha');
+  assert.equal(tg.length, 3);
+  assert.match(tg[0], /^Hoje: 1 ligação\(ões\) e 1 áudio/);
+  assert.match(tg[1], /1\/2 · LIGAR · Dr\. Paulo/);
+  assert.match(tg[1], new RegExp(`tel:\\+${NUM}[\\s\\S]*wa\\.me/${NUM}`));
+  assert.match(tg[2], /2\/2 · ÁUDIO 30 s · Dra\. Lua/);
+  // Sem op.enviarTelegram num envio de teste, nada sai pela rede.
+  const ws2 = preparar();
+  ws2.alterarConfig((c) => { c.folha = { ligada: false }; c.avisos = { ...(c.avisos || {}), canais: { windows: false, email: false, telegram: true } }; });
+  await verificarAvisos(ws2, { agora: Date.parse('2026-12-15T11:31:00Z'), enviar: async () => ({ ok: [], erros: [] }) });
 });
 
 test('aviso da manhã: a lista do dia pelo nome vem primeiro', () => {

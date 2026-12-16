@@ -3,8 +3,8 @@ import { lerJSON, gravarJSON, comTrava } from '../nucleo/armazenamento.js';
 import { partesLocais, emSilencio } from '../regras/agenda.js';
 import { montarPulso, configPulso } from './pulso.js';
 import { textoManha, textoFimDoDia, textoUrgente, ENDERECO } from './texto.js';
-import { enviarPorCanais } from './canais.js';
-import { gravarFolha } from './folha-do-dia.js';
+import { enviarPorCanais, enviarTelegram } from './canais.js';
+import { gravarFolha, mensagensPorLead } from './folha-do-dia.js';
 
 /**
  * Quando avisar. Pode ser chamado a qualquer hora e quantas vezes quiser (servidor a cada 5 min,
@@ -79,6 +79,18 @@ export async function verificarAvisos(ws, op = {}) {
     const r = await enviar(s.msg, { canais, privado: ws.privado(), link: ENDERECO });
     ws.registro.anotar({ acao: 'aviso-enviado', regra: 'pulso', ator: 'sistema', detalhe: { tipo: s.tipo, titulo: s.msg.titulo, ok: r.ok, erros: r.erros } });
     resultado.push({ tipo: s.tipo, titulo: s.msg.titulo, ...r });
+    // Depois do aviso da manhã, uma mensagem por lead no Telegram (16/12/2026, pedido do Gabriel).
+    // Com um envio de teste (op.enviar) e sem op.enviarTelegram, nada sai pela rede.
+    const tg = op.enviarTelegram || (op.enviar ? null : enviarTelegram);
+    if (tg && s.tipo === 'manha' && canais.telegram && config.folha?.telegramPorLead !== false) {
+      const pv = ws.privado();
+      let enviadas = 0;
+      const erros = [];
+      for (const texto of mensagensPorLead(ws, agora)) {
+        try { await tg({ token: pv.telegramToken, chatId: pv.telegramChatId, texto }); enviadas++; } catch (e) { erros.push(e.message); break; }
+      }
+      ws.registro.anotar({ acao: 'aviso-por-lead', regra: 'pulso', ator: 'sistema', detalhe: { enviadas, erros } });
+    }
   }
   return resultado;
 }

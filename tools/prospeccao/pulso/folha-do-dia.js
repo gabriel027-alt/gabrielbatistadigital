@@ -87,6 +87,32 @@ ${outros.length ? `<h3>Áudios e projetos</h3>${outros.map((i) => cartao(i, todo
 <script>${js}</script></body></html>`;
 }
 
+/**
+ * Uma mensagem por lead para o Telegram (16/12/2026, pedido do Gabriel), na ordem da folha: tipo, nome, número com
+ * os links de ligar e do WhatsApp, quem atende, a dor e o texto. A primeira mensagem é o resumo do dia.
+ */
+export function mensagensPorLead(ws, agora = ws.relogio()) {
+  const itens = toquesDoDia(ws, agora);
+  if (!itens.length) return [];
+  const lig = itens.filter((i) => i.t.tipo === 'ligacao').length;
+  const msgs = [`Hoje: ${lig} ligação(ões) e ${itens.length - lig} áudio(s). Uma mensagem por lead, na ordem. Ligue das 9h às 11h30 ou das 14h às 17h30; os áudios, à tarde.`];
+  itens.forEach(({ l, t }, i) => {
+    const num = l.whatsapp?.numero;
+    const ligar = t.tipo === 'ligacao';
+    const texto = ligar ? textoDoToque(l, 'ligacao') : (l.secretaria && t.textoRecepcao ? t.textoRecepcao : t.texto);
+    const tipo = ligar ? (t.recepcao ? 'LIGAR (recepção já respondeu)' : 'LIGAR') : t.tipo === 'audio' ? 'ÁUDIO 30 s' : 'PROJETO DE EXEMPLO';
+    msgs.push([
+      `${i + 1}/${itens.length} · ${tipo} · ${nomeDe(l)}`,
+      [l.cidade, l.nicho, l.instagram?.usuario && `@${l.instagram.usuario}`].filter(Boolean).join(' · '),
+      num ? `Número: +${num}\nLigar: tel:+${num}\nWhatsApp: https://wa.me/${num}` : 'Sem número na ferramenta: use a conversa que você já tem.',
+      l.roteiro?.secretariaNome ? `Quem atende: ${l.roteiro.secretariaNome}` : '',
+      `Dor: ${dorDe(l)}`,
+      `${ligar ? 'Abertura' : t.tipo === 'audio' ? 'Texto do áudio' : 'Mensagem'}:\n${texto}`,
+    ].filter(Boolean).join('\n\n'));
+  });
+  return msgs;
+}
+
 /** Grava a folha no workspace (guarda 14 dias) e na pasta do Drive configurada. Devolve onde gravou. */
 export function gravarFolha(ws, agora = ws.relogio()) {
   const html = montarFolha(ws, agora);
