@@ -298,3 +298,10 @@ main.largo { max-width: 1640px; }
 .secao dl.num { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; }
 .secao dl.num dt { font-weight: 600; }
 .secao dl.num dd { margin: 0; }
+
+/* Copiloto da conversa */
+.momento { border-top: 1px solid var(--linha, #0002); padding: .6rem 0; }
+.momento p { margin: .2rem 0; }
+.momento .fala, .fala-ia { font-size: 1.02rem; }
+.fala-ia { white-space: pre-wrap; font-family: inherit; background: var(--fundo-suave, #0000000a); padding: .8rem; border-radius: .5rem; }
+.momento .sua { font-size: .8rem; font-weight: 600; text-decoration: underline; }

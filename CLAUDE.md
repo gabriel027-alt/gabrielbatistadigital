@@ -1,3 +1,9 @@
+## Ligações e copiloto da conversa — 16/12/2026 (Claude)
+
+- **Manhã de 16/12:** 10 ligações e 7 áudios devidos. A dor do Google foi conferida pelo Gabriel e salva em 5 leads. O Gabriel avalia que quase todos têm recepção, então toda ligação abre pela recepção e pede o nome de quem atende.
+- **Folha do dia no celular:** HTML gerado a partir da ferramenta, fora do Git (`%USERPROFILE%\GB-Digital\prospeccao\folhas`), porque a ferramenta só abre no notebook. Os resultados ele passa pelo chat e o Claude registra.
+- **Copiloto da conversa** (pedido do Gabriel): todos os caminhos (recepção, transferido para o gestor/dono, marketing ou agência, doutora, preço e decisão, improviso), busca pelo que a pessoa disse, respostas próprias e **"Pedir à IA"** pelo Claude Code logado no notebook (assinatura dele, não a API). **Pendente:** instalar o Claude Code oficial e fazer o login, porque o que vem dentro do app não aceita chamada de fora. Detalhes em `tools/prospeccao/ARQUITETURA.md`, seção de 16/12.
+
 ## Placar e virada para a ligação — 15/12/2026 (Claude)
 
 - **15/12:** 10 envios para anunciantes do Meta ("harmonização facial"), com o gargalo e o link da Aura já no primeiro contato; 4 recepções responderam e vão repassar. Registrados na ferramenta.

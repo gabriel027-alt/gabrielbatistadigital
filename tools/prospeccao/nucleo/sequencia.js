@@ -114,9 +114,18 @@ export function preencher(s, lead) {
   if (!s) return s;
   const ex = EXEMPLOS[areaDoNicho(lead.nicho)] || EXEMPLOS.estetica;
   const sec = (lead.roteiro?.secretariaNome || '').trim();
-  return s.replaceAll('{nome}', nomeDe(lead)).replaceAll('{exemplo}', ex.url).replaceAll('{area}', ex.area)
+  const f = s.replaceAll('{nome}', nomeDe(lead)).replaceAll('{exemplo}', ex.url).replaceAll('{area}', ex.area)
     .replaceAll('{dor}', dorDe(lead)).replaceAll('{secretariaPergunta}', sec ? ` É a ${sec}?` : '')
     .replaceAll('{secretaria}', sec ? `, ${sec}` : '');
+  return /^Dr\.? /.test(nomeDe(lead)) ? masculino(f) : f;
+}
+
+/** Textos escritos para "a doutora": com "Dr. Sebastião", viram "do Dr.", "ele", "o doutor" (16/12/2026). */
+export function masculino(s) {
+  return s.replace(/\b(d|n)a Dr\. /g, '$1o Dr. ').replace(/\ba Dr\. /g, 'o Dr. ')
+    .replace(/\bdela\b/g, 'dele').replace(/\bDela\b/g, 'Dele').replace(/\bnela\b/g, 'nele').replace(/\bela\b/g, 'ele').replace(/\bEla\b/g, 'Ele')
+    .replace(/\b(d|n)a doutora\b/g, '$1o doutor').replace(/\ba doutora\b/g, 'o doutor').replace(/\bA doutora\b/g, 'O doutor').replace(/\bdoutora\b/g, 'doutor')
+    .replace(/\bocupada\b/g, 'ocupado');
 }
 
 /** O texto de um toque para este lead: o escrito à mão no lead, se houver; senão, o modelo preenchido. */

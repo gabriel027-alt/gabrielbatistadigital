@@ -48,7 +48,7 @@ export function cartaoToque(lead, ctx, { voltar = '', compacto = false } = {}) {
   return html`<div class="cartao" id="${compacto ? id : 'toque'}"><h3>${compacto ? html`<a href="/lead/${lead.id}">${lead.empresa}</a> · ` : ''}${t.recepcao ? 'Recepção parada' : `Dia ${t.dias}`}: ${t.titulo}${t.tentativas ? ` (tentativa ${t.tentativas + 1})` : ''}</h3>
     <p class="suave">${ajuda}</p>
     ${t.tipo !== 'previa' ? html`<p>${lead.roteiro?.secretariaNome ? html`Quem atende: <strong>${lead.roteiro.secretariaNome}</strong> · ` : ''}A dor: ${dorDe(lead)}</p>` : ''}
-    ${t.tipo === 'ligacao' && tel ? html`<p><a class="botao primario" href="${tel}">Ligar para ${formatarBR(lead.whatsapp.numero)}</a></p>` : ''}
+    ${t.tipo === 'ligacao' && tel ? html`<p><a class="botao primario" href="${tel}">Ligar para ${formatarBR(lead.whatsapp.numero)}</a> <a class="botao secundario" href="/lead/${lead.id}#copiloto">Abrir o copiloto da conversa</a></p>` : ''}
     <div class="campo"><label for="${id}-txt">${{ previa: 'Texto', audio: 'O que falar no áudio', ligacao: 'Como abrir a ligação' }[t.tipo]}</label><textarea id="${id}-txt" readonly rows="5">${texto}</textarea> <button class="botao pequeno" type="button" data-copiar="${id}-txt">Copiar</button></div>
     ${t.tipo === 'ligacao' ? html`${roteiroCompleto(lead)}${formLigacao(lead, ctx, { voltar, prefixo: compacto ? 'fd' : 'lig' })}
       <form method="post" action="/lead/${lead.id}/toque" class="linha-form">${campoCsrf(ctx.sessao)}${campoVoltar(voltar)}<input type="hidden" name="tipo" value="ligacao"><button class="botao pequeno secundario" type="submit" name="pulado" value="1">Pular a ligação</button></form>`

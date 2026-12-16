@@ -1,5 +1,6 @@
 import { html, cru, dataHora } from './html.js';
 import { cartaoToque, cartaoConversa, cartaoRoteiro } from './cartao-roteiro.js';
+import { cartaoCopiloto } from './cartao-copiloto.js';
 import { pagina, selo, seloNivel, campoCsrf } from './layout.js';
 import { seloLead } from './paginas.js';
 import { listaDeVerificacao } from '../regras/checklist.js';
@@ -359,7 +360,7 @@ ${lead.estado !== 'descartado' ? html`<form method="post" action="/lead/${lead.i
 </form>` : ''}
 ${lead.motivos?.length ? html`<details class="cartao"><summary><strong>Por que a nota ${lead.nota}</strong></summary><p class="suave">Dor forte primeiro. Só dor muito alta ou alta qualifica um lead; detalhes apoiam a mensagem, nunca qualificam sozinhos.</p><ul>${lead.motivos.map((m) => html`<li><span class="num">${m.pontos >= 0 ? '+' : ''}${m.pontos}</span> ${m.nivel ? html`<strong>${ROTULO_NIVEL[m.nivel] || m.nivel}:</strong> ` : ''}${m.motivo}</li>`)}</ul></details>` : ''}
 <div class="duas secao">
-  <div>${secaoRascunho}${secaoEnvio}${secaoResultado}${cartaoRoteiro(lead, ctx, config)}</div>
+  <div>${secaoRascunho}${secaoEnvio}${secaoResultado}${cartaoRoteiro(lead, ctx, config)}${cartaoCopiloto(lead, ctx)}</div>
   <div>${cartaoPrevia(lead, ctx, config)}${painelProva(lead, analise, provas, config, ctx)}
   <section class="cartao" aria-labelledby="t-hist"><h2 id="t-hist">Histórico</h2>${historico.length ? html`<ul>${historico.map((h) => html`<li><span class="num">${dataHora(h.data, config.fuso)}</span> · ${h.acao} <span class="suave">(${h.regra || '—'}, ${h.ator})</span></li>`)}</ul>` : html`<p class="suave">Vazio.</p>`}</section></div>
 </div>`;

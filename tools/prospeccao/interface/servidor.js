@@ -29,6 +29,8 @@ import { aprovar } from '../regras/checklist.js';
 import { pausar, retomar, cancelarFila, marcarEnviado, registrarResultado, salvarRegras, conferirProva, confirmarNome } from '../regras/operacoes.js';
 import { Supressao } from '../regras/supressao.js';
 import { sugerirElogio } from '../escrita/sugerir-elogio.js';
+import { pedirIA } from '../escrita/copiloto-ia.js';
+import { respostasProprias, salvarResposta, apagarResposta } from '../nucleo/conversa.js';
 import { criarRascunhoModelo, anotarElogio, marcarSecretaria, anotarCidade, opcoesElogio, criarRascunhoApi, pedirAoClaudeCode, importarDoClaudeCode, editarRascunho, descartarLead } from '../escrita/rascunhos.js';
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
@@ -115,7 +117,7 @@ export function criarServidor({ ws, porta = 4317, buscaFn = executarBusca, sessa
       if (!fonte || !fs.existsSync(fonte)) return enviar(res, 404, '', 'text/plain');
       return enviar(res, 200, fs.readFileSync(fonte), 'font/woff2', { 'Cache-Control': 'max-age=86400' });
     }
-    const tipos = { 'estilo.css': 'text/css; charset=utf-8', 'app.js': 'text/javascript; charset=utf-8' };
+    const tipos = { 'estilo.css': 'text/css; charset=utf-8', 'app.js': 'text/javascript; charset=utf-8', 'copiloto.js': 'text/javascript; charset=utf-8' };
     if (!tipos[nome]) return enviar(res, 404, 'não encontrado', 'text/plain');
     return enviar(res, 200, fs.readFileSync(path.join(ESTATICO, nome)), tipos[nome]);
   }
@@ -365,6 +367,25 @@ export function criarServidor({ ws, porta = 4317, buscaFn = executarBusca, sessa
       ws.leads.atualizar(lead.id, { diagnostico: { ...(lead.diagnostico || {}), marcados, atualizadoEm: new Date(ws.relogio()).toISOString() } });
       ws.registro.anotar({ acao: 'diagnostico-marcado', regra: 'conferencia-manual', ator: 'usuario', alvo: lead.id, detalhe: { marcados } });
       return voltar(`/lead/${lead.id}/diagnostico`);
+    }
+    if (rota === '/api/copiloto') {
+      // A IA do copiloto: só quando o Gabriel aperta o botão; usa o Claude Code logado neste computador.
+      const json = (status, dados) => enviar(res, status, JSON.stringify(dados), 'application/json; charset=utf-8');
+      try {
+        const lead = ws.leads.obter(corpo.get('lead') || '');
+        if (!lead) return json(404, { erro: 'Lead não encontrado.' });
+        const texto = await pedirIA({ ws, lead, etapa: corpo.get('etapa') || 'qualquer', disse: corpo.get('disse'), contexto: corpo.get('contexto'), proprias: respostasProprias(ws) });
+        return json(200, { texto });
+      } catch (e) { return json(400, { erro: e.message }); }
+    }
+    if (rota === '/conversa/resposta' || rota === '/conversa/resposta/apagar') {
+      const leadVolta = ws.leads.obter(corpo.get('lead') || '');
+      const destino = leadVolta ? `/lead/${leadVolta.id}#copiloto` : '/';
+      try {
+        if (rota === '/conversa/resposta') salvarResposta(ws, { etapa: corpo.get('etapa'), quando: corpo.get('quando'), fala: corpo.get('fala'), palavras: corpo.get('palavras') || '' });
+        else apagarResposta(ws, corpo.get('id') || '');
+        return voltar(destino);
+      } catch (e) { return voltar(leadVolta ? `/lead/${leadVolta.id}?erro=${encodeURIComponent(e.message)}#copiloto` : '/'); }
     }
     if ((m = rota.match(/^\/prova\/([a-z0-9_]+)\/conferir$/))) {
       const p = ws.provas.obter(m[1]);

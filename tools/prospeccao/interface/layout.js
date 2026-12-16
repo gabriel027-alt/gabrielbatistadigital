@@ -63,6 +63,7 @@ export function pagina({ ws, sessao, tema, titulo, atual, corpo, barra = null, a
 <link rel="stylesheet" href="/estatico/tema.css?v=${VERSAO}">
 <link rel="stylesheet" href="/estatico/estilo.css?v=${VERSAO}">
 <script src="/estatico/app.js?v=${VERSAO}" defer></script>
+<script src="/estatico/copiloto.js?v=${VERSAO}" defer></script>
 </head>
 <body>
 <a class="pular" href="#conteudo">Pular para o conteúdo</a>
