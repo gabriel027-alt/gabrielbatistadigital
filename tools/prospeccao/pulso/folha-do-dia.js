@@ -27,7 +27,7 @@ export function toquesDoDia(ws, agora) {
 function cartao({ l, t }, todos) {
   const n = l.whatsapp?.numero || '';
   const ligar = t.tipo === 'ligacao';
-  const texto = ligar ? textoDoToque(l, 'ligacao') : (l.secretaria && t.textoRecepcao ? t.textoRecepcao : t.texto);
+  const texto = textoDoToque(l, t.tipo);
   const mom = (m) => `<div class="momento" data-etapa="${m.etapa}" data-chave="${esc(normalizar(`${m.quando} ${m.palavras.join(' ')}`))}" data-palavras="${esc(m.palavras.map(normalizar).join('|'))}"><p><b>${esc(m.quando)}</b></p><p>${esc(falaPara(m, l))}</p>${m.depois ? `<p class="dep">${esc(m.depois)}</p>` : ''}</div>`;
   const copiloto = ligar ? `<div class="ramos"><b>Copiloto: escreva o que disseram</b><div class="cop" data-copiloto="${esc(l.id)}">
 <label>Com quem está falando <select data-copiloto-etapa>${Object.entries(ETAPAS).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select></label>
@@ -99,7 +99,7 @@ export function mensagensPorLead(ws, agora = ws.relogio()) {
   itens.forEach(({ l, t }, i) => {
     const num = l.whatsapp?.numero;
     const ligar = t.tipo === 'ligacao';
-    const texto = ligar ? textoDoToque(l, 'ligacao') : (l.secretaria && t.textoRecepcao ? t.textoRecepcao : t.texto);
+    const texto = textoDoToque(l, t.tipo);
     const tipo = ligar ? (t.recepcao ? 'LIGAR (recepção já respondeu)' : 'LIGAR') : t.tipo === 'audio' ? 'ÁUDIO 30 s' : 'PROJETO DE EXEMPLO';
     msgs.push([
       `${i + 1}/${itens.length} · ${tipo} · ${nomeDe(l)}`,
