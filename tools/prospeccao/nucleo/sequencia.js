@@ -115,7 +115,7 @@ export function preencher(s, lead) {
   const ex = EXEMPLOS[areaDoNicho(lead.nicho)] || EXEMPLOS.estetica;
   const sec = (lead.roteiro?.secretariaNome || '').trim();
   const f = s.replaceAll('{nome}', nomeDe(lead)).replaceAll('{exemplo}', ex.url).replaceAll('{area}', ex.area)
-    .replaceAll('{dor}', dorDe(lead)).replaceAll('{secretariaPergunta}', sec ? ` É a ${sec}?` : '')
+    .replaceAll('{dor}', dorDe(lead)).replaceAll('{secretariaPergunta}', sec ? ` É a ${sec}?` : ' Com quem eu falo?')
     .replaceAll('{secretaria}', sec ? `, ${sec}` : '');
   return /^Dr\.? /.test(nomeDe(lead)) ? masculino(f) : f;
 }

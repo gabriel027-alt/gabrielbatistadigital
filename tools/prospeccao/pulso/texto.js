@@ -37,11 +37,27 @@ function blocoOperacao(o) {
   return linhas;
 }
 
+/** A lista do dia pelo nome (16/12/2026): quem ligar, para quem gravar áudio; o resto está na folha do Drive. */
+export function blocoToques(toques = []) {
+  if (!toques.length) return [];
+  const nomes = (tipo) => toques.filter((t) => t.tipo === tipo).map((t) => `${t.nome}${t.recepcao ? ' (recepção)' : ''}`);
+  const linhas = [];
+  const lig = nomes('ligacao');
+  const aud = nomes('audio');
+  const prev = nomes('previa');
+  if (lig.length) linhas.push(`LIGAR HOJE (${lig.length}): ${lig.join(', ')}`);
+  if (aud.length) linhas.push(`ÁUDIO HOJE (${aud.length}): ${aud.join(', ')}`);
+  if (prev.length) linhas.push(`PROJETO DE EXEMPLO (${prev.length}): ${prev.join(', ')}`);
+  linhas.push('Folha com botão de ligar, roteiro e copiloto: Google Drive > Copiloto de vendas > folha-do-dia.html', '');
+  return linhas;
+}
+
 /** 8h30: o plano do dia, por prioridade. */
 export function textoManha(p) {
   const agora = p.alertas.filter((a) => a.prioridade === 1).length;
   const titulo = agora ? `Bom dia: ${agora} coisa(s) urgente(s) e o plano de hoje` : 'Bom dia: o plano de hoje';
   const corpo = [
+    ...blocoToques(p.toques),
     'METAS DE HOJE',
     ...p.metas.map(linhaMeta),
     ...blocoAlertas(p.alertas, [1, 2]),

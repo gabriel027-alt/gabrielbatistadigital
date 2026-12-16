@@ -161,5 +161,8 @@ export function montarPulso(ws, agora = ws.relogio()) {
     motivosDescarte: motivos.slice(0, 4),
   };
 
-  return { data: new Date(agora).toISOString(), hoje, metas: lista, metasCumpridas, metasValidas, alertas, operacao };
+  // Para o aviso da manhã: quem ligar e para quem gravar áudio hoje, pelo nome.
+  const toques = leads.map((l) => ({ l, t: toqueDevido(l, agora) })).filter((x) => x.t)
+    .map(({ l, t }) => ({ tipo: t.tipo, nome: l.contatoNome || l.empresa, recepcao: Boolean(t.recepcao) }));
+  return { data: new Date(agora).toISOString(), hoje, metas: lista, metasCumpridas, metasValidas, alertas, operacao, toques };
 }

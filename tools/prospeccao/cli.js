@@ -137,10 +137,17 @@ const comandos = {
     const t = textoManha(montarPulso(ws()));
     console.log(`${t.titulo}\n\n${t.corpo}`);
   },
+  /** Gera agora a folha do dia para o celular (workspace e Drive). A rotina dos avisos já faz isso nos dias úteis. */
+  async folha() {
+    const { gravarFolha } = await import('./pulso/folha-do-dia.js');
+    const r = gravarFolha(ws());
+    for (const f of r.locais) console.log(f);
+    for (const e of r.erros) console.log(`Erro: ${e}`);
+  },
 };
 
 if (!comandos[comando]) {
-  console.log('Comandos: rodada [--maximo N] [--forcar] · backup [destino] · restaurar <arquivo> <pasta> · verificar-segredos [--preparados] · instalar-hook · resumo · pulso · avisos [--teste|--manha|--fim] · pedir <leadId> · importar <leadId> · registro');
+  console.log('Comandos: rodada [--maximo N] [--forcar] · backup [destino] · restaurar <arquivo> <pasta> · verificar-segredos [--preparados] · instalar-hook · resumo · pulso · avisos [--teste|--manha|--fim] · folha · pedir <leadId> · importar <leadId> · registro');
   process.exitCode = comando ? 1 : 0;
 } else {
   try {

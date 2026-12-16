@@ -4,6 +4,7 @@ import { partesLocais, emSilencio } from '../regras/agenda.js';
 import { montarPulso, configPulso } from './pulso.js';
 import { textoManha, textoFimDoDia, textoUrgente, ENDERECO } from './texto.js';
 import { enviarPorCanais } from './canais.js';
+import { gravarFolha } from './folha-do-dia.js';
 
 /**
  * Quando avisar. Pode ser chamado a qualquer hora e quantas vezes quiser (servidor a cada 5 min,
@@ -29,6 +30,7 @@ export async function verificarAvisos(ws, op = {}) {
   const agora = op.agora ?? ws.relogio();
   const enviar = op.enviar || enviarPorCanais;
   const config = ws.config();
+  atualizarFolha(ws, agora, config, op);
   const { avisos } = configPulso(config);
   const canais = avisos.canais;
   if (!canais.windows && !canais.email && !canais.telegram) return [];
@@ -79,4 +81,19 @@ export async function verificarAvisos(ws, op = {}) {
     resultado.push({ tipo: s.tipo, titulo: s.msg.titulo, ...r });
   }
   return resultado;
+}
+
+/**
+ * Folha do dia para o celular (pulso/folha-do-dia.js): nos dias úteis, das 8h às 20h, a cada chamada (a tarefa do
+ * Windows roda a cada 15 min), para o Drive ter sempre a versão com o que já foi registrado. Não depende dos canais.
+ */
+export function atualizarFolha(ws, agora, config = ws.config(), op = {}) {
+  if (op.enviar || config?.folha?.ligada === false) return null; // testes de aviso não mexem em arquivos
+  const p = partesLocais(agora, config?.fuso);
+  const min = p.hora * 60 + p.minuto;
+  if (['Sat', 'Sun'].includes(p.diaSemana) || min < 8 * 60 || min > 20 * 60) return null;
+  try { return gravarFolha(ws, agora); } catch (e) {
+    ws.registro.anotar({ acao: 'folha-do-dia-erro', regra: 'rotina', ator: 'sistema', detalhe: { erro: e.message } });
+    return null;
+  }
 }
