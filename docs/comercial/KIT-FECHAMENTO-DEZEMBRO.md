@@ -25,7 +25,8 @@ Qualquer resposta para a sequência: daí em diante é conversa.
 |---|---|---|
 | 0 | WhatsApp | A abordagem da ferramenta (versão normal ou "tem secretária"). |
 | 2 | WhatsApp | A prévia da página (imagem do celular) e uma pergunta. |
-| 4 | Ligação | 2 minutos com a recepção, só para confirmar que chegou. |
+| 3 | Áudio | 30 segundos, gravado por você (15/12/2026). Texto pronto no lead. |
+| 4 | Ligação | Marcar 10 minutos com a doutora (roteiro completo no lead, em "Áudio e ligação"). Também 2 dias depois de a recepção dizer "vou repassar". |
 | 7 | WhatsApp | Último toque, curto, e para. |
 
 **Dia 2, com a prévia** (mande a imagem `previa-celular.png` junto):

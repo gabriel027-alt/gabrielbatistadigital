@@ -9,6 +9,8 @@ import { APOS_RESPOSTA } from '../escrita/escritor-modelo.js';
 import { formElogio } from './form-elogio.js';
 import { formDescartar } from './form-descartar.js';
 import { porPrioridade } from '../nucleo/prioridade.js';
+import { toqueDevido, conversaPendente } from '../nucleo/sequencia.js';
+import { cartaoToque, cartaoConversa } from './cartao-roteiro.js';
 
 /**
  * Fila do dia: tudo o que a rodada deixou pronto, numa tela só, na ordem do que rende mais.
@@ -78,12 +80,20 @@ export function paginaFilaDia(ctx) {
   const semRascunho = ws.leads.filtrar((l) => l.estado === 'analisado').sort(porPrioridade);
   const conferir = ws.leads.filtrar((l) => l.estado === 'conferir').sort(porPrioridade);
   const aguardando = ws.leads.filtrar((l) => l.estado === 'enviado');
-  const passos = fila.length + prontos.length + semRascunho.length + conferir.length;
+  // Conversas marcadas, ligações, áudios e projetos de exemplo devidos hoje, cada um com o texto do lead.
+  const conversas = ws.leads.filtrar((l) => conversaPendente(l));
+  const ordemToque = { ligacao: 0, audio: 1, previa: 2 };
+  const toques = ws.leads.filtrar((l) => toqueDevido(l, agora)).sort((a, b) => ordemToque[toqueDevido(a, agora).tipo] - ordemToque[toqueDevido(b, agora).tipo] || porPrioridade(a, b));
+  const passos = conversas.length + toques.length + fila.length + prontos.length + semRascunho.length + conferir.length;
 
   const corpo = html`
 <div class="cabeca"><div><h1>Fila do dia</h1><p class="suave">A rodada busca, analisa e escreve sozinha. Aqui ficam só os passos que precisam de você, em ordem: enviar, aprovar, escrever, conferir. Nada sai sozinho.</p></div></div>
 <p class="suave">Hoje: WhatsApp ${limWhats.usados}/${limWhats.limite} · e-mail ${limEmail.usados}/${limEmail.limite} · ${aguardando.length} aguardando resposta (<a href="/funil">Funil</a>)${config.regras.pausado ? ' · ferramenta pausada' : ''}</p>
 ${passos ? '' : html`<p class="vazio">Nada para você agora. A próxima rodada traz mais.</p>`}
+
+${conversas.length + toques.length ? html`<section class="secao" aria-labelledby="t-fd-toq"><h2 id="t-fd-toq">Primeiro: conversas, ligações e áudios (${conversas.length + toques.length})</h2>
+  <p class="suave">Quem já recebeu a mensagem e não respondeu. Cada texto está ajustado ao lead (quem atende e a dor); para mudar, abra o lead em "Áudio e ligação".</p>
+  <div class="lista-leads">${conversas.map((l) => cartaoConversa(l, ctx, { voltar: VOLTAR, compacto: true }))}${toques.map((l) => cartaoToque(l, ctx, { voltar: VOLTAR, compacto: true }))}</div></section>` : ''}
 
 ${fila.length ? html`<section class="secao" aria-labelledby="t-fd-env"><h2 id="t-fd-env">1. Enviar (${fila.length})</h2>
   <p class="suave">Toque no link, mande, copie a 2ª mensagem, mande, e marque "Já enviei". Cerca de 1 minuto por lead.</p>

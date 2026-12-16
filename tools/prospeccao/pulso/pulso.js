@@ -3,7 +3,7 @@ import path from 'node:path';
 import { dataLocal, partesLocais } from '../regras/agenda.js';
 import { limiteEfetivo } from '../regras/limite.js';
 import { etapaDe, DIA } from '../funil/funil.js';
-import { toqueDevido } from '../nucleo/sequencia.js';
+import { toqueDevido, conversaPendente } from '../nucleo/sequencia.js';
 import { calcularMetricas } from '../metricas/metricas.js';
 import { configRodada, situacaoRotacao } from '../rodada/rodada.js';
 
@@ -91,7 +91,8 @@ export function montarPulso(ws, agora = ws.relogio()) {
       add(1, `resposta:${l.id}:${l.resultado.data}`, `${l.empresa} respondeu${l.resultado.tipo === 'yes' ? ' que quer' : ''}`, `Registrado há ${h ? `${h}h` : 'menos de 1h'}. ${l.resultado.tipo === 'yes' ? 'Prepare o plano por escrito.' : 'Responda a pergunta.'}`, `/lead/${l.id}`);
     }
     const toque = toqueDevido(l, agora);
-    if (toque) add(1, `toque:${l.id}:${toque.tipo}`, `Hoje: ${toque.titulo.toLowerCase()} · ${l.empresa}`, `Dia ${toque.dias} sem resposta. O texto está pronto no lead.`, `/lead/${l.id}#toque`);
+    if (toque) add(1, `toque:${l.id}:${toque.tipo}`, `Hoje: ${toque.titulo.toLowerCase()} · ${l.empresa}`, toque.recepcao ? 'A recepção disse que ia repassar e a doutora não voltou. O roteiro está pronto no lead.' : `Dia ${toque.dias} sem resposta. O texto está pronto no lead.`, `/lead/${l.id}#toque`);
+    if (conversaPendente(l)) add(1, `conversa:${l.id}`, `Conversa marcada: ${l.empresa}`, `Combinado: ${l.conversaMarcada.quando}. Abra o Diagnóstico antes de ligar.`, `/lead/${l.id}`);
     if (etapa === 'lembrete') add(1, `lembrete:${l.id}`, `Lembrete vencido: ${l.empresa}`, `Enviado há ${diasDe(agora - Date.parse(l.enviadoEm))} dias, sem resposta. Um lembrete curto (no máximo um).`, `/lead/${l.id}`);
   }
   for (const f of fila.filter((x) => x.estado === 'agendado' && Date.parse(x.agendadoPara) <= agora)) {

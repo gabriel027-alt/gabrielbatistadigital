@@ -1,3 +1,9 @@
+## Placar e virada para a ligação — 15/12/2026 (Claude)
+
+- **15/12:** 10 envios para anunciantes do Meta ("harmonização facial"), com o gargalo e o link da Aura já no primeiro contato; 4 recepções responderam e vão repassar. Registrados na ferramenta.
+- **Placar no Brasil (07–15/12):** 33 abordagens, cerca de 14 com alguma resposta, **nenhuma conversa com a doutora**. Tudo parou em "vou repassar". Conclusão com o Gabriel: o próximo passo de quem tem recepção é **ligar para marcar 10 minutos com a doutora**, e metade dos envios vai para profissionais sem secretária ("agende comigo" na bio).
+- **Ferramenta:** áudio de 30 s (voz real dele; a ideia de clonar a voz para ligar ficou de fora: engana a recepção, há regras da Anatel e custo) e ligação com roteiro por lead, registro do resultado e conversa marcada. Detalhes em `tools/prospeccao/ARQUITETURA.md`, seção de 15/12.
+
 ## Kit de vendas de dezembro — 12/12/2026 (Claude)
 
 - **Oferta decidida pelo Gabriel (11/12):** Página para clínica por R$ 1.497 (depois R$ 2.497), válida para fechamentos até 22/12/2026; no ar em até 7 dias; 2 rodadas de ajuste; 50% no início e 50% na entrega pelo Pix; primeiro ano de hospedagem incluído; domínio no nome da clínica; **sem mensalidade** (ele seguiu o conselho de que manutenção mensal não compensa para quem trabalha sozinho). Proposta em PDF: `docs/comercial/proposta-dezembro/`.

@@ -1,5 +1,5 @@
 import { html, cru, dataHora } from './html.js';
-import { toqueDevido } from '../nucleo/sequencia.js';
+import { cartaoToque, cartaoConversa, cartaoRoteiro } from './cartao-roteiro.js';
 import { pagina, selo, seloNivel, campoCsrf } from './layout.js';
 import { seloLead } from './paginas.js';
 import { listaDeVerificacao } from '../regras/checklist.js';
@@ -122,20 +122,6 @@ function cartaoRecepcao(rascunho, lead) {
   return html`<div class="cartao"><h3>Se quem responder for a recepção ou a equipe</h3>
     <p class="suave">Se a resposta tratar você como paciente ("como posso ajudar?", "me envie uma foto"), não mande o elogio: mande estas, uma de cada vez. Se a pessoa disser que vai repassar, agradeça curto e espere.</p>
     ${msgs.map((texto, i) => html`<div class="campo"><label for="rec-msg-${i}">Para a recepção · mensagem ${i + 1}</label><textarea id="rec-msg-${i}" readonly rows="3">${texto}</textarea> <button class="botao pequeno" type="button" data-copiar="rec-msg-${i}">Copiar</button></div>`)}</div>`;
-}
-
-/** O toque da sequência que está devido hoje (dia 2: prévia; dia 4: ligação), com o texto pronto. */
-function cartaoToque(lead, ctx) {
-  const t = toqueDevido(lead, ctx.ws.relogio());
-  if (!t) return '';
-  const texto = lead.secretaria && t.textoRecepcao ? t.textoRecepcao : t.texto;
-  return html`<div class="cartao" id="toque"><h3>Hoje, dia ${t.dias}: ${t.titulo}</h3>
-    <p class="suave">${t.tipo === 'previa' ? 'Mande este texto com o link: o WhatsApp mostra a capa do projeto. Abra o link antes, para conferir que está no ar.' :'Ligue para o número do WhatsApp. Não venda por telefone: só confirme que chegou e peça um horário.'}</p>
-    <div class="campo"><label for="toque-txt">${t.tipo === 'ligacao' ? 'Roteiro da ligação' : 'Texto'}</label><textarea id="toque-txt" readonly rows="4">${texto}</textarea> <button class="botao pequeno" type="button" data-copiar="toque-txt">Copiar</button></div>
-    <form method="post" action="/lead/${lead.id}/toque" class="linha-form">${campoCsrf(ctx.sessao)}<input type="hidden" name="tipo" value="${t.tipo}">
-      <button class="botao pequeno" type="submit">${t.tipo === 'ligacao' ? 'Já liguei' : 'Já mandei'}</button>
-      <button class="botao pequeno secundario" type="submit" name="pulado" value="1">Pular</button></form>
-    <p class="ajuda">Se a pessoa respondeu, registre a resposta abaixo: a sequência para sozinha.</p></div>`;
 }
 
 /** Prévia da página do lead: imagens para mandar no WhatsApp (dia 2 da sequência ou quando pedirem um exemplo). */
@@ -340,7 +326,7 @@ export function paginaLead(ctx, leadId, { editar = false, instrucao = null, erro
   // Sequência do WhatsApp: a dor e a solução, para mandar quando a pessoa responder.
   const continuacao = rascunho?.sequencia && ['enviado', 'respondeu', 'yes'].includes(lead.estado) ? mensagensDe(rascunho).slice(APOS_RESPOSTA) : [];
   const secaoResultado = ['enviado', 'respondeu', 'yes', 'recusou'].includes(lead.estado) ? html`<section class="cartao secao" aria-labelledby="t-res"><h2 id="t-res">Resposta</h2>
-    ${cartaoToque(lead, ctx)}${lead.estado === 'enviado' && !lead.resultado ? cartaoRecepcao(rascunho, lead) : ''}
+    ${cartaoConversa(lead, ctx)}${cartaoToque(lead, ctx)}${lead.estado === 'enviado' && !lead.resultado ? cartaoRecepcao(rascunho, lead) : ''}
     ${continuacao.length ? html`<div class="cartao"><h3>Quando a pessoa responder</h3><p class="suave">Responda primeiro ao que ela disse, com suas palavras. Depois, se couber, mande estas duas, uma de cada vez. Se ela disser "não", registre abaixo e pare.</p>${blocoMensagens(continuacao, APOS_RESPOSTA, 'cont-msg')}</div>` : ''}
     ${lead.resultado ? html`<p>${selo(lead.resultado.tipo === 'yes' ? 'ok' : lead.resultado.tipo === 'outra' ? 'atencao' : 'bloqueado', RESULTADOS[lead.resultado.tipo])} em ${dataHora(lead.resultado.data, config.fuso)}${lead.resultado.nota ? ` · ${lead.resultado.nota}` : ''}</p>` : html`<p class="suave">Enviado em ${dataHora(lead.enviadoEm, config.fuso)}. Sem resposta em uma semana: no máximo um lembrete curto.</p>`}
     ${lead.estado === 'recusou' ? html`<p class="suave">Na lista de recusa para sempre.</p>` : html`<form method="post" action="/lead/${lead.id}/resultado">${campoCsrf(ctx.sessao)}
@@ -373,7 +359,7 @@ ${lead.estado !== 'descartado' ? html`<form method="post" action="/lead/${lead.i
 </form>` : ''}
 ${lead.motivos?.length ? html`<details class="cartao"><summary><strong>Por que a nota ${lead.nota}</strong></summary><p class="suave">Dor forte primeiro. Só dor muito alta ou alta qualifica um lead; detalhes apoiam a mensagem, nunca qualificam sozinhos.</p><ul>${lead.motivos.map((m) => html`<li><span class="num">${m.pontos >= 0 ? '+' : ''}${m.pontos}</span> ${m.nivel ? html`<strong>${ROTULO_NIVEL[m.nivel] || m.nivel}:</strong> ` : ''}${m.motivo}</li>`)}</ul></details>` : ''}
 <div class="duas secao">
-  <div>${secaoRascunho}${secaoEnvio}${secaoResultado}</div>
+  <div>${secaoRascunho}${secaoEnvio}${secaoResultado}${cartaoRoteiro(lead, ctx, config)}</div>
   <div>${cartaoPrevia(lead, ctx, config)}${painelProva(lead, analise, provas, config, ctx)}
   <section class="cartao" aria-labelledby="t-hist"><h2 id="t-hist">Histórico</h2>${historico.length ? html`<ul>${historico.map((h) => html`<li><span class="num">${dataHora(h.data, config.fuso)}</span> · ${h.acao} <span class="suave">(${h.regra || '—'}, ${h.ator})</span></li>`)}</ul>` : html`<p class="suave">Vazio.</p>`}</section></div>
 </div>`;

@@ -13,7 +13,7 @@ import { paginaFunil } from './pagina-funil.js';
 import { paginaFilaDia } from './pagina-fila-dia.js';
 import { executarBusca, reanalisarLead, conferirInstagram } from '../busca/buscar.js';
 import { gerarPrevia, salvarFotoPrevia } from '../previa/gerar.js';
-import { marcarToque } from '../nucleo/sequencia.js';
+import { marcarToque, salvarRoteiro, registrarLigacao, concluirConversa } from '../nucleo/sequencia.js';
 import { lerPerfil } from '../busca/ler-perfil.js';
 import { lerPaginaBiblioteca } from '../busca/anunciantes.js';
 import { PONTOS } from '../diagnostico/especialista.js';
@@ -372,13 +372,16 @@ export function criarServidor({ ws, porta = 4317, buscaFn = executarBusca, sessa
       conferirProva(ws, p.id, corpo.get('conferida') === '1');
       return voltar(`/lead/${p.leadId}#${p.id}`);
     }
-    if ((m = rota.match(/^\/lead\/([a-z0-9_]+)\/(rascunho|pedir-claude|importar-claude|api|descartar|resultado|anuncios|anuncio|nome|reanalisar|instagram|elogio|secretaria|cidade|previa|toque|google)$/))) {
+    if ((m = rota.match(/^\/lead\/([a-z0-9_]+)\/(rascunho|pedir-claude|importar-claude|api|descartar|resultado|anuncios|anuncio|nome|reanalisar|instagram|elogio|secretaria|cidade|previa|toque|google|roteiro|ligacao|conversa-feita)$/))) {
       const [, id, acao] = m;
       try {
         // Vindo da Fila do dia ou do Funil, volta para lá.
         const retorno = ['/funil', '/fila-do-dia'].includes(corpo.get('voltar')) ? corpo.get('voltar') : null;
         if (acao === 'cidade') { anotarCidade(ws, id, corpo.get('cidade')); return voltar(retorno || `/lead/${id}`); }
         if (acao === 'google') { anotarGoogle(ws, id, { avaliacoes: corpo.get('avaliacoes') || '', nota: corpo.get('nota') || '' }); return voltar(`/lead/${id}`); }
+        if (acao === 'roteiro') { salvarRoteiro(ws, id, { secretariaNome: corpo.get('secretariaNome'), dor: corpo.get('dor'), audio: corpo.get('audio'), ligacao: corpo.get('ligacao') }); return voltar(`/lead/${id}#roteiro`); }
+        if (acao === 'ligacao') { registrarLigacao(ws, id, { resultado: corpo.get('resultado'), quando: corpo.get('quando') || '', nota: corpo.get('nota') || '' }); return voltar(retorno || `/lead/${id}#roteiro`); }
+        if (acao === 'conversa-feita') { concluirConversa(ws, id); return voltar(retorno || `/lead/${id}#t-res`); }
         if (acao === 'toque') { marcarToque(ws, id, corpo.get('tipo'), { pulado: corpo.get('pulado') === '1' }); return voltar(retorno || `/lead/${id}`); }
         if (acao === 'previa') {
           if (corpo.get('foto')) salvarFotoPrevia(ws, id, corpo.get('foto'));
