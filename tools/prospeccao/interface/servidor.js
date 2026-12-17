@@ -400,7 +400,7 @@ export function criarServidor({ ws, porta = 4317, buscaFn = executarBusca, sessa
         const retorno = ['/funil', '/fila-do-dia'].includes(corpo.get('voltar')) ? corpo.get('voltar') : null;
         if (acao === 'cidade') { anotarCidade(ws, id, corpo.get('cidade')); return voltar(retorno || `/lead/${id}`); }
         if (acao === 'google') { anotarGoogle(ws, id, { avaliacoes: corpo.get('avaliacoes') || '', nota: corpo.get('nota') || '' }); return voltar(`/lead/${id}`); }
-        if (acao === 'roteiro') { salvarRoteiro(ws, id, { secretariaNome: corpo.get('secretariaNome'), dor: corpo.get('dor'), audio: corpo.get('audio'), ligacao: corpo.get('ligacao') }); return voltar(`/lead/${id}#roteiro`); }
+        if (acao === 'roteiro') { salvarRoteiro(ws, id, { secretariaNome: corpo.get('secretariaNome'), dor: corpo.get('dor'), audio: corpo.get('audio'), ligacao: corpo.get('ligacao'), telefone: corpo.get('telefone') || '' }); return voltar(`/lead/${id}#roteiro`); }
         if (acao === 'ligacao') { registrarLigacao(ws, id, { resultado: corpo.get('resultado'), quando: corpo.get('quando') || '', nota: corpo.get('nota') || '' }); return voltar(retorno || `/lead/${id}#roteiro`); }
         if (acao === 'conversa-feita') { concluirConversa(ws, id); return voltar(retorno || `/lead/${id}#t-res`); }
         if (acao === 'toque') { marcarToque(ws, id, corpo.get('tipo'), { pulado: corpo.get('pulado') === '1' }); return voltar(retorno || `/lead/${id}`); }

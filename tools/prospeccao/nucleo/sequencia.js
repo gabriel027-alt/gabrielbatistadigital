@@ -177,12 +177,31 @@ export function marcarToque(ws, leadId, tipo, { pulado = false, ator = 'usuario'
   return toques;
 }
 
+/**
+ * Telefone do Google (17/12/2026): muitas clínicas atendem o WhatsApp por uma plataforma da Meta, sem celular
+ * nenhum; a ligação de WhatsApp fica em "Conectando..." e a discada cai na caixa postal. O fixo do perfil no Google
+ * é o que a recepção atende. Guarda só dígitos com o 55 ("553132221234").
+ */
+export function normalizarTelefone(s) {
+  let d = String(s || '').replace(/\D/g, '').replace(/^0+/, '');
+  if (d.length === 10 || d.length === 11) d = `55${d}`;
+  return /^55\d{10,11}$/.test(d) ? d : '';
+}
+
+/** O número para ligar: o do Google, quando anotado; senão, o do WhatsApp. */
+export function numeroParaLigar(lead) {
+  const g = lead.roteiro?.telefone;
+  return g ? { numero: g, google: true } : lead.whatsapp?.numero ? { numero: lead.whatsapp.numero, google: false } : null;
+}
+
 /** Guarda o que é próprio do lead para os textos: nome de quem atende, a dor em uma frase e textos escritos à mão. */
-export function salvarRoteiro(ws, leadId, { secretariaNome = '', dor = '', audio = '', ligacao = '' } = {}, ator = 'usuario') {
+export function salvarRoteiro(ws, leadId, { secretariaNome = '', dor = '', audio = '', ligacao = '', telefone = '' } = {}, ator = 'usuario') {
   const lead = ws.leads.obter(leadId);
   if (!lead) throw new Error('Lead não encontrado.');
   const limpo = (s, max) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, max);
-  const roteiro = { secretariaNome: limpo(secretariaNome, 40), dor: limpo(dor, 300), audio: limpo(audio, 900), ligacao: limpo(ligacao, 900) };
+  const tel = normalizarTelefone(telefone);
+  if (String(telefone || '').trim() && !tel) throw new Error('Telefone do Google: use o DDD e o número, como (31) 3222-1234.');
+  const roteiro = { secretariaNome: limpo(secretariaNome, 40), dor: limpo(dor, 300), audio: limpo(audio, 900), ligacao: limpo(ligacao, 900), ...(tel ? { telefone: tel } : {}) };
   ws.leads.atualizar(leadId, { roteiro });
   ws.registro.anotar({ acao: 'roteiro-salvo', regra: 'sequencia-de-toques', ator, alvo: leadId });
   return roteiro;

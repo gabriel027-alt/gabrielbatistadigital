@@ -1,7 +1,7 @@
 import { html, dataHora } from './html.js';
 import { campoCsrf } from './layout.js';
 import { formatarBR } from '../regras/whatsapp.js';
-import { toqueDevido, textoDoToque, preencher, dorDe, ROTEIRO_LIGACAO, RESULTADOS_LIGACAO, TOQUES, conversaPendente } from '../nucleo/sequencia.js';
+import { toqueDevido, textoDoToque, preencher, dorDe, ROTEIRO_LIGACAO, RESULTADOS_LIGACAO, TOQUES, conversaPendente, numeroParaLigar } from '../nucleo/sequencia.js';
 
 /**
  * Áudio e ligação, ajustados a cada lead: o toque devido hoje com o texto pronto, o roteiro completo da ligação,
@@ -9,7 +9,9 @@ import { toqueDevido, textoDoToque, preencher, dorDe, ROTEIRO_LIGACAO, RESULTADO
  * Usado na página do lead e na Fila do dia.
  */
 
-const telDe = (lead) => (lead.whatsapp?.numero ? `tel:+${lead.whatsapp.numero}` : '');
+const telDe = (lead) => { const n = numeroParaLigar(lead); return n ? `tel:+${n.numero}` : ''; };
+/** "Ligar para (31) …" com a origem do número. */
+const rotuloLigar = (lead) => { const n = numeroParaLigar(lead); return n ? `Ligar para ${formatarBR(n.numero)}${n.google ? ' (Google)' : ''}` : ''; };
 
 function campoVoltar(voltar) {
   return voltar ? html`<input type="hidden" name="voltar" value="${voltar}">` : '';
@@ -42,13 +44,13 @@ export function cartaoToque(lead, ctx, { voltar = '', compacto = false } = {}) {
   const ajuda = {
     previa: 'Mande este texto com o link: o WhatsApp mostra a capa do projeto. Abra o link antes, para conferir que está no ar.',
     audio: 'Grave com a sua voz, no WhatsApp do chip, lendo com calma e sorrindo (uns 30 segundos). Não leia como robô: pode mudar as palavras.',
-    ligacao: t.recepcao ? 'A recepção disse que ia repassar e a doutora não voltou. Ligue para marcar 10 minutos com ela.' : 'Ligue para o número do WhatsApp. Não venda por telefone: o objetivo é marcar 10 minutos com a doutora.',
+    ligacao: `${t.recepcao ? 'A recepção disse que ia repassar e a doutora não voltou. Ligue para marcar 10 minutos com ela.' : 'Não venda por telefone: o objetivo é marcar 10 minutos com a doutora.'}${lead.roteiro?.telefone ? '' : ' Antes, procure a clínica no Google e anote o telefone do perfil em \"Áudio e ligação\": o número do WhatsApp costuma ser de plataforma e não toca.'}`,
   }[t.tipo];
   const tel = telDe(lead);
   return html`<div class="cartao" id="${compacto ? id : 'toque'}"><h3>${compacto ? html`<a href="/lead/${lead.id}">${lead.empresa}</a> · ` : ''}${t.recepcao ? 'Recepção parada' : `Dia ${t.dias}`}: ${t.titulo}${t.tentativas ? ` (tentativa ${t.tentativas + 1})` : ''}</h3>
     <p class="suave">${ajuda}</p>
     ${t.tipo !== 'previa' ? html`<p>${lead.roteiro?.secretariaNome ? html`Quem atende: <strong>${lead.roteiro.secretariaNome}</strong> · ` : ''}A dor: ${dorDe(lead)}</p>` : ''}
-    ${t.tipo === 'ligacao' && tel ? html`<p><a class="botao primario" href="${tel}">Ligar para ${formatarBR(lead.whatsapp.numero)}</a> <a class="botao secundario" href="/lead/${lead.id}#copiloto">Abrir o copiloto da conversa</a></p>` : ''}
+    ${t.tipo === 'ligacao' && tel ? html`<p><a class="botao primario" href="${tel}">${rotuloLigar(lead)}</a> <a class="botao secundario" href="/lead/${lead.id}#copiloto">Abrir o copiloto da conversa</a></p>` : ''}
     <div class="campo"><label for="${id}-txt">${{ previa: 'Texto', audio: 'O que falar no áudio', ligacao: 'Como abrir a ligação' }[t.tipo]}</label><textarea id="${id}-txt" readonly rows="5">${texto}</textarea> <button class="botao pequeno" type="button" data-copiar="${id}-txt">Copiar</button></div>
     ${t.tipo === 'ligacao' ? html`${roteiroCompleto(lead)}${formLigacao(lead, ctx, { voltar, prefixo: compacto ? 'fd' : 'lig' })}
       <form method="post" action="/lead/${lead.id}/toque" class="linha-form">${campoCsrf(ctx.sessao)}${campoVoltar(voltar)}<input type="hidden" name="tipo" value="ligacao"><button class="botao pequeno secundario" type="submit" name="pulado" value="1">Pular a ligação</button></form>`
@@ -65,7 +67,7 @@ export function cartaoConversa(lead, ctx, { voltar = '', compacto = false } = {}
   return html`<div class="cartao"><h3>${compacto ? html`<a href="/lead/${lead.id}">${lead.empresa}</a> · ` : ''}Conversa marcada: ${c.quando}</h3>
     ${c.nota ? html`<p class="suave">${c.nota}</p>` : ''}
     <p class="suave">Siga a "Conversa de 15 minutos" do kit: pergunte antes de falar, mostre a perda com os números dela (<a href="/lead/${lead.id}/diagnostico">Diagnóstico</a>), mostre o projeto e peça a decisão.</p>
-    ${lead.whatsapp?.numero ? html`<p><a class="botao primario" href="${telDe(lead)}">Ligar para ${formatarBR(lead.whatsapp.numero)}</a></p>` : ''}
+    ${telDe(lead) ? html`<p><a class="botao primario" href="${telDe(lead)}">${rotuloLigar(lead)}</a></p>` : ''}
     <form method="post" action="/lead/${lead.id}/conversa-feita" class="linha-form">${campoCsrf(ctx.sessao)}${campoVoltar(voltar)}<button class="botao pequeno" type="submit">Conversa feita</button></form>
     ${compacto ? '' : html`<p class="ajuda">Depois, registre a resposta abaixo ("yes", outra coisa ou "no").</p>`}</div>`;
 }
@@ -84,6 +86,7 @@ export function cartaoRoteiro(lead, ctx, config) {
     ${feitos.length || ligacoes.length ? html`<ul>${[...feitos, ...ligacoes].map((x) => html`<li>${x}</li>`)}</ul>` : html`<p class="suave">Nenhum toque feito ainda.</p>`}
     <form method="post" action="/lead/${lead.id}/roteiro">${campoCsrf(ctx.sessao)}
       <div class="campo"><label for="rot-sec">Nome de quem atende (secretária ou recepção)</label><input id="rot-sec" name="secretariaNome" type="text" value="${r.secretariaNome || ''}" placeholder="Larissa"></div>
+      <div class="campo"><label for="rot-tel">Telefone do Google (o fixo do perfil da clínica)</label><input id="rot-tel" name="telefone" type="tel" value="${r.telefone ? formatarBR(r.telefone) : ''}" placeholder="(31) 3222-1234"><p class="ajuda">É o número que a recepção atende. O do WhatsApp costuma ser de plataforma: a ligação não toca e cai na caixa postal.</p></div>
       <div class="campo largo"><label for="rot-dor">A dor dela, em uma frase (entra depois de "Notei que")</label><input id="rot-dor" name="dor" type="text" value="${r.dor || ''}" placeholder="o anúncio leva direto para o WhatsApp, sem uma página com os resultados">
         <p class="ajuda">Sem "você" nem "ela": serve para a doutora e para a recepção. Vazio, usa: ${dorDe({ ...lead, roteiro: { ...r, dor: '' } })}</p></div>
       <div class="campo largo"><label for="rot-audio">Áudio escrito à mão (vazio = modelo)</label><textarea id="rot-audio" name="audio" rows="4" placeholder="${padrao('audio')}">${r.audio || ''}</textarea></div>

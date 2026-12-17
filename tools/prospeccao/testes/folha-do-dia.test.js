@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import { montarFolha, gravarFolha } from '../pulso/folha-do-dia.js';
+import { montarFolha, gravarFolha, mensagensPorLead } from '../pulso/folha-do-dia.js';
+import { normalizarTelefone, numeroParaLigar, salvarRoteiro } from '../nucleo/sequencia.js';
 import { atualizarFolha, verificarAvisos } from '../pulso/avisos.js';
 import { montarPulso } from '../pulso/pulso.js';
 import { textoManha } from '../pulso/texto.js';
@@ -66,6 +67,23 @@ test('aviso da manhã no Telegram: depois do resumo, uma mensagem por lead com n
   const ws2 = preparar();
   ws2.alterarConfig((c) => { c.folha = { ligada: false }; c.avisos = { ...(c.avisos || {}), canais: { windows: false, email: false, telegram: true } }; });
   await verificarAvisos(ws2, { agora: Date.parse('2026-12-15T11:31:00Z'), enviar: async () => ({ ok: [], erros: [] }) });
+});
+
+test('telefone do Google: normalizado, vira o botão de ligar na folha e no Telegram', () => {
+  assert.equal(normalizarTelefone('(31) 3222-1234'), ['55', '3132221234'].join(''));
+  assert.equal(normalizarTelefone('+55 31 3222-1234'), ['55', '3132221234'].join(''));
+  assert.equal(normalizarTelefone('3222'), '');
+  const ws = preparar();
+  const l = ws.leads.todos().find((x) => /Paulo/.test(x.contatoNome || ''));
+  assert.throws(() => salvarRoteiro(ws, l.id, { telefone: '1234' }), /DDD/);
+  salvarRoteiro(ws, l.id, { telefone: '(31) 3222-1234' });
+  const fixo = ['55', '3132221234'].join('');
+  assert.deepEqual(numeroParaLigar(ws.leads.obter(l.id)), { numero: fixo, google: true });
+  const h = montarFolha(ws, Date.parse('2026-12-15T13:00:00Z'));
+  assert.match(h, new RegExp(`href="tel:\\+${fixo}">Ligar \\(Google\\)`));
+  const tg = mensagensPorLead(ws, Date.parse('2026-12-15T13:00:00Z'));
+  assert.match(tg[1], new RegExp(`Telefone do Google: \\+${fixo}\\nLigar: tel:\\+${fixo}`));
+  assert.match(tg[1], new RegExp(`https://wa\\.me/${NUM}`));
 });
 
 test('aviso da manhã: a lista do dia pelo nome vem primeiro', () => {

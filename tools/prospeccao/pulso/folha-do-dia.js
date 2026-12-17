@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { toqueDevido, textoDoToque, dorDe } from '../nucleo/sequencia.js';
+import { toqueDevido, textoDoToque, dorDe, numeroParaLigar } from '../nucleo/sequencia.js';
 import { ETAPAS, MOMENTOS, normalizar, respostasProprias, falaPara } from '../nucleo/conversa.js';
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
@@ -26,6 +26,8 @@ export function toquesDoDia(ws, agora) {
 
 function cartao({ l, t }, todos) {
   const n = l.whatsapp?.numero || '';
+  // Telefone do Google: o que a recepção atende (o do WhatsApp pode ser de plataforma e não tocar).
+  const g = numeroParaLigar(l)?.google ? l.roteiro.telefone : '';
   const ligar = t.tipo === 'ligacao';
   const texto = textoDoToque(l, t.tipo);
   const mom = (m) => `<div class="momento" data-etapa="${m.etapa}" data-chave="${esc(normalizar(`${m.quando} ${m.palavras.join(' ')}`))}" data-palavras="${esc(m.palavras.map(normalizar).join('|'))}"><p><b>${esc(m.quando)}</b></p><p>${esc(falaPara(m, l))}</p>${m.depois ? `<p class="dep">${esc(m.depois)}</p>` : ''}</div>`;
@@ -39,7 +41,7 @@ ${Object.entries(ETAPAS).map(([k, v]) => `<details><summary>${esc(v)}</summary>$
 <div class="top"><span class="tag ${t.tipo}">${rotulo}${t.tentativas ? ` · tentativa ${t.tentativas + 1}` : ''}</span><span class="dia">${t.dias != null ? `dia ${t.dias}` : ''}</span></div>
 <h2>${esc(nomeDe(l))}</h2>
 <p class="sub">${esc([l.cidade, l.nicho, l.instagram?.usuario && `@${l.instagram.usuario}`].filter(Boolean).join(' · '))}${l.roteiro?.secretariaNome ? ` · atende: ${esc(l.roteiro.secretariaNome)}` : ''}</p>
-${n ? `<div class="bts">${ligar ? `<a class="b" href="tel:+${esc(n)}">Ligar</a>` : ''}<a class="b s" href="https://wa.me/${esc(n)}">WhatsApp</a></div>` : '<p class="sem">Sem número na ferramenta: use a conversa que você já tem.</p>'}
+${n || g ? `<div class="bts">${ligar && (g || n) ? `<a class="b" href="tel:+${esc(g || n)}">${g ? 'Ligar (Google)' : 'Ligar'}</a>` : ''}${n ? `<a class="b s" href="https://wa.me/${esc(n)}">WhatsApp</a>` : ''}</div>${ligar && !g ? '<p class="sem">Sem o telefone do Google: o número do WhatsApp pode ser de plataforma e não tocar. Procure a clínica no Google e ligue para o telefone do perfil.</p>' : ''}` : '<p class="sem">Sem número na ferramenta: use a conversa que você já tem.</p>'}
 <p class="dor"><b>Dor:</b> ${esc(dorDe(l))}</p>
 <div class="txt"><b>${ligar ? 'Abertura' : t.tipo === 'audio' ? 'Texto do áudio' : 'Mensagem'}</b><p>${esc(texto)}</p></div>
 ${copiloto}
@@ -104,7 +106,7 @@ export function mensagensPorLead(ws, agora = ws.relogio()) {
     msgs.push([
       `${i + 1}/${itens.length} · ${tipo} · ${nomeDe(l)}`,
       [l.cidade, l.nicho, l.instagram?.usuario && `@${l.instagram.usuario}`].filter(Boolean).join(' · '),
-      num ? `Número: +${num}\nLigar: tel:+${num}\nWhatsApp: https://wa.me/${num}` : 'Sem número na ferramenta: use a conversa que você já tem.',
+      num || l.roteiro?.telefone ? [l.roteiro?.telefone ? `Telefone do Google: +${l.roteiro.telefone}\nLigar: tel:+${l.roteiro.telefone}` : ligar ? 'Sem o telefone do Google: o número do WhatsApp pode ser de plataforma e não tocar. Procure a clínica no Google e ligue para o telefone do perfil.' : '', num ? `WhatsApp: +${num}${ligar && !l.roteiro?.telefone ? `\nLigar: tel:+${num}` : ''}\nhttps://wa.me/${num}` : ''].filter(Boolean).join('\n') : 'Sem número na ferramenta: use a conversa que você já tem.',
       l.roteiro?.secretariaNome ? `Quem atende: ${l.roteiro.secretariaNome}` : '',
       `Dor: ${dorDe(l)}`,
       `${ligar ? 'Abertura' : t.tipo === 'audio' ? 'Texto do áudio' : 'Mensagem'}:\n${texto}`,
