@@ -70,7 +70,7 @@
 .siteTopo{display:flex;flex-direction:column}
 .siteTopo strong{font-family:var(--cf-display),sans-serif;font-size:26px;font-weight:500;letter-spacing:-.03em}
 .siteTopo span{color:var(--soft)}
-.siteFoto{display:grid;place-items:end start;padding:12px;height:170px;border-radius:14px;color:#fff;font-size:12px;font-weight:600;background:linear-gradient(160deg,#efe4dc,#c98d6c)}
+.siteFoto{position:relative;overflow:hidden;height:170px;border-radius:14px;color:#fff;font-size:12px;font-weight:600;background:linear-gradient(160deg,#efe4dc,#c98d6c)}
 .siteLista{margin:0;padding:0;list-style:none}
 .siteLista li{padding:10px 0;border-bottom:1px solid #2b211d1a}
 .siteBotao{margin-top:auto;padding:14px;border-radius:999px;background:var(--copper);color:#fff;text-align:center;font-weight:700}
@@ -154,3 +154,4 @@
 .zapCampo span{flex:1;padding:8px 12px;border-radius:20px;background:#fff;color:#111b21}
 .zapCampo i{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#00a884;color:#fff;font-style:normal;font-size:14px}
 .legenda{text-align:center;color:#888;font-size:11px}
+.siteFoto img{object-fit:cover;object-position:50% 60%}

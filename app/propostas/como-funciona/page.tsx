@@ -155,7 +155,7 @@ export default async function ComoFunciona({ searchParams }: Props) {
             <Celular rotulo="A sua página aberta no celular">
               <div className={styles.site}>
                 <div className={styles.siteTopo + " " + styles.item} style={{ "--i": 0 } as React.CSSProperties}><strong>Seu nome</strong><span>{a.procedimento}{cidade ? ` · ${cidade}` : ""}</span></div>
-                <div className={styles.siteFoto + " " + styles.item} style={{ "--i": 1 } as React.CSSProperties} aria-hidden="true">Fotos do seu espaço e do seu trabalho</div>
+                <div className={styles.siteFoto + " " + styles.item} style={n(1)}><Image src="/images/como-funciona/espaco.webp" alt="" fill sizes="270px" /></div>
                 <ul className={styles.siteLista + " " + styles.item} style={{ "--i": 2 } as React.CSSProperties}><li>Como funciona</li><li>Para quem é indicado</li><li>Endereço e horários</li></ul>
                 <span className={styles.siteBotao + " " + styles.item} style={{ "--i": 3 } as React.CSSProperties}>Agendar pelo WhatsApp</span>
               </div>
