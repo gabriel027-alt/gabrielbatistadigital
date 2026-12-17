@@ -869,3 +869,15 @@
 .endingVoice{margin-top:18px!important;font-style:italic}
 @media(max-width:899px){.heroWho{margin-top:14px;font-size:13px}}
 @media(min-width:900px){.heroCopy{top:19%}.heroOffer p{max-width:520px}}
+
+/* 17/12/2026, seen on the user's phone with battery saving on (reduced motion, so no scroll scene): the phone hero
+   kept the copy pinned to the bottom of a stage that had shrunk to the header and a boxed portrait, so the title rose
+   over the menu. On phones the stage is always one screen tall with the portrait full-bleed behind the copy, and a
+   dark fall at the bottom keeps the copy readable where the scroll scene is not running. */
+@media(max-width:899px){
+  .stage{height:100svh;min-height:600px}
+  .portrait{position:absolute;inset:0 0 auto;height:64%;margin:0;aspect-ratio:auto;z-index:-1}
+  .portrait img{width:100%;height:100%;transform:none;object-position:70% 20%}
+  .stage::after{content:"";position:absolute;inset:auto 0 0;height:58%;z-index:-1;pointer-events:none;background:linear-gradient(transparent,#201714cc 45%,#201714 100%)}
+  :global([data-sequence-animated="true"]) .stage::after{display:none}
+}

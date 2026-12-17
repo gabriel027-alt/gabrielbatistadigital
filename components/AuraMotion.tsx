@@ -34,7 +34,8 @@ export function AuraMotion({ children }: { children: ReactNode }) {
           node.dataset.animated = "true";
           const select = gsap.utils.selector(node);
           const chars = select("[data-hero-glyph]");
-          gsap.from(chars, { yPercent: 90, rotationX: -65, opacity: 0, stagger: .013, duration: .85, ease: "power3.out", clearProps: "all" });
+          // Phones skip the letter entrance: the second line passed under the offer text while it ran (17/12/2026).
+          if (context.conditions?.desktop) gsap.from(chars, { yPercent: 90, rotationX: -65, opacity: 0, stagger: .013, duration: .85, ease: "power3.out", clearProps: "all" });
           ScrollTrigger.refresh();
           return () => {
             delete node.dataset.animated;
