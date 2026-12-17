@@ -94,7 +94,10 @@
 .nivel{max-width:720px;margin:0;color:var(--soft)}
 .nivel a{display:inline-flex;align-items:center;gap:6px;color:var(--ink);font-weight:700;text-underline-offset:4px}
 
-.final{padding:clamp(72px,14vh,150px) 5vw;background:var(--peach);text-align:center}
+.final{display:grid;gap:36px;justify-items:center;padding:clamp(56px,12vh,140px) 5vw;background:var(--peach);text-align:center}
+.finalFoto{position:relative;margin:0;width:min(420px,100%);aspect-ratio:3/4;border-radius:24px;overflow:hidden}
+.finalFoto img{object-fit:cover;object-position:50% 30%}
+@media(min-width:900px){.final{grid-template-columns:minmax(0,.8fr) minmax(0,1fr);align-items:center;text-align:left}.final p{margin-left:0!important}}
 .final h2{font-size:clamp(34px,5.4vw,64px);margin-bottom:20px}
 .final p{max-width:600px;margin:0 auto 14px;font-size:clamp(17px,1.6vw,20px)}
 .outro{font-size:14px!important;color:var(--soft)}
