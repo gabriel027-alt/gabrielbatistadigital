@@ -1,0 +1,160 @@
+/* "Como funciona" (17/12/2026): paper page of the studio, one step per screen, each with a phone drawn in CSS. Losses
+   are marked in copper; the turn to "with a page" changes to the dark studio tone. Nothing covers the text. */
+.page{--paper:#faf6ef;--ink:#2b211d;--soft:#5a463d;--copper:#a24a2a;--peach:#f4d9c6;--dark:#201714;min-height:100vh;background:var(--paper);color:var(--ink);font-family:var(--font-manrope),system-ui,sans-serif;font-size:17px;line-height:1.6}
+.page h1,.page h2{font-family:var(--cf-display),var(--font-manrope),sans-serif;font-optical-sizing:auto;font-weight:500;letter-spacing:-.04em;line-height:1.05;margin:0}
+.skip{position:absolute;left:16px;top:-80px;z-index:40;padding:12px 16px;background:var(--dark);color:var(--paper)}
+.skip:focus{top:16px}
+.header{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;padding:14px 5vw;background:#faf6efe6;backdrop-filter:blur(10px)}
+.logo{font-weight:600;color:var(--ink);text-decoration:none;letter-spacing:-.02em}
+.logo span{color:#c4372b;margin:0 4px}
+.headerLink{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-size:14px;font-weight:600;color:var(--ink);text-decoration:none}
+
+.hero{display:grid;gap:40px;align-items:center;padding:clamp(40px,10vh,120px) 5vw clamp(56px,10vh,110px)}
+.heroFoto{position:relative;margin:0;aspect-ratio:3/4;max-height:70svh;width:100%;border-radius:24px;overflow:hidden;background:#201714}
+.heroFoto img{object-fit:cover;object-position:50% 40%}
+@media(min-width:900px){.hero{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);min-height:calc(100svh - 72px)}.heroFoto{max-height:78svh;justify-self:end}}
+.eyebrow{margin:0 0 18px;font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--copper)}
+.hero h1{font-size:clamp(40px,6vw,84px)}
+.sub{max-width:640px;margin:24px 0 32px;font-size:clamp(17px,1.6vw,20px);color:var(--soft)}
+.descer{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 22px;border-radius:999px;background:var(--dark);color:var(--paper);font-weight:600;text-decoration:none}
+.descer:hover{background:#000}
+
+.passos{list-style:none;margin:0;padding:0}
+.passo{display:grid;grid-template-columns:1fr;gap:36px;align-items:center;padding:clamp(56px,10vh,110px) 5vw;border-top:1px solid #2b211d1a}
+.texto{max-width:560px}
+.numero{margin:0 0 14px;font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--soft)}
+.perda{color:var(--copper)}
+.passo h2{font-size:clamp(30px,4.4vw,54px);margin-bottom:18px}
+.passo p{margin:0 0 14px}
+.nota{font-size:14px;color:#cdb9ab}
+.virada{background:var(--dark);color:#ecdcd0;border-top:0}
+.virada h2{color:var(--paper)}
+.virada .numero{color:#ffbc95}
+
+@media(min-width:900px){
+  .passo{grid-template-columns:minmax(0,1fr) auto;gap:8vw;min-height:88vh}
+  .passo:nth-child(even) .texto{order:2}
+}
+
+/* The phone */
+.celular{justify-self:center;width:min(300px,80vw);margin:0;padding:12px;border-radius:44px;background:#1a1411;box-shadow:0 30px 60px -30px #2b211d80,inset 0 0 0 1px #ffffff14}
+.tela{position:relative;display:flex;flex-direction:column;gap:12px;min-height:460px;padding:44px 16px 20px;border-radius:34px;background:#fff;color:#202124;font-size:13px;line-height:1.4;overflow:hidden}
+.tela::before{content:"";position:absolute;top:12px;left:50%;width:84px;height:22px;border-radius:12px;background:#1a1411;transform:translateX(-50%)}
+.busca{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 16px;border-radius:24px;box-shadow:0 1px 6px #20212433;font-size:14px}
+.lupa{flex:none;width:14px;height:14px;border:2px solid #70757a;border-radius:50%;position:relative}
+.lupa::after{content:"";position:absolute;right:-5px;bottom:-4px;width:6px;height:2px;background:#70757a;transform:rotate(45deg)}
+.consulta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cursor{flex:none;width:1px;height:18px;margin-left:-8px;background:#202124;animation:piscar 1s steps(1) infinite}
+@keyframes piscar{50%{opacity:0}}
+.sugestoes{display:flex;flex-direction:column}
+.sugestoes span{padding:12px 4px;border-bottom:1px solid #eee;color:#3c4043}
+.sugestoes span::before{content:"⌕";margin-right:12px;color:#9aa0a6}
+.mapa{position:relative;flex:none;height:78px;border-radius:12px;background:linear-gradient(135deg,#e8f0e3,#dfe9f3);overflow:hidden}
+.mapa::before{content:"";position:absolute;inset:44% -10% auto;height:8px;background:#fff;transform:rotate(-8deg)}
+.pino{position:absolute;width:14px;height:14px;border-radius:50% 50% 50% 0;background:#ea4335;transform:rotate(-45deg)}
+.pino:nth-child(1){left:22%;top:26%}.pino:nth-child(2){left:58%;top:54%}.pino:nth-child(3){left:76%;top:18%}
+.vazio{display:grid;place-items:center;flex:none;min-height:52px;border:2px dashed var(--copper);border-radius:12px;color:var(--copper);font-weight:700}
+
+.avatar{flex:none;width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,#f4d9c6,#c98d6c);box-shadow:0 0 0 3px #fff,0 0 0 5px #d6249f}
+.grade{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;margin:0 -16px}
+.grade span{aspect-ratio:1;background:linear-gradient(160deg,#efe4dc,#d9c2b2)}
+.grade span:nth-child(odd){background:linear-gradient(160deg,#e6d6cb,#cfae98)}
+.duvidas{position:absolute;inset:auto 14px 18px;z-index:2;display:flex;flex-wrap:wrap;gap:8px}
+.duvidas span{padding:8px 12px;border-radius:18px 18px 18px 4px;background:var(--dark);color:#fff;font-weight:600}
+
+.foraDoAr{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;flex:1;text-align:center;color:#555}
+.foraDoAr .avatar{filter:grayscale(1);opacity:.5;box-shadow:none}
+.foraDoAr strong{color:#202124;font-size:15px}
+
+.site{display:flex;flex-direction:column;gap:12px;margin:-44px -16px -20px;padding:52px 18px 22px;min-height:500px;background:var(--paper);color:var(--ink)}
+.siteTopo{display:flex;flex-direction:column}
+.siteTopo strong{font-family:var(--cf-display),sans-serif;font-size:26px;font-weight:500;letter-spacing:-.03em}
+.siteTopo span{color:var(--soft)}
+.siteFoto{position:relative;overflow:hidden;height:170px;border-radius:14px;color:#fff;font-size:12px;font-weight:600;background:linear-gradient(160deg,#efe4dc,#c98d6c)}
+.siteLista{margin:0;padding:0;list-style:none}
+.siteLista li{padding:10px 0;border-bottom:1px solid #2b211d1a}
+.siteBotao{margin-top:auto;padding:14px;border-radius:999px;background:var(--copper);color:#fff;text-align:center;font-weight:700}
+
+/* Steps come in when they reach the screen; the component adds data-visivel. Without JavaScript, or with reduced
+   motion, everything is visible from the start. */
+:global(html[data-cf-anima="true"]) [data-passo]:not([data-visivel]) .texto{opacity:0;transform:translateY(24px)}
+:global(html[data-cf-anima="true"]) [data-passo]:not([data-visivel]) .item{opacity:0;transform:translateY(14px)}
+.texto,.item{transition:opacity .6s ease,transform .6s cubic-bezier(.2,.7,.2,1)}
+.item{transition-delay:calc(var(--i,0) * 180ms + 300ms)}
+@media(prefers-reduced-motion:reduce){.texto,.item{transition:none}.cursor{animation:none}}
+
+.como{padding:clamp(64px,12vh,130px) 5vw;border-top:1px solid #2b211d1a}
+.como h2{font-size:clamp(34px,5vw,60px);margin-bottom:36px}
+.etapas{display:grid;gap:28px;margin:0 0 44px;padding:0;list-style:none;counter-reset:etapa}
+.etapas li{display:flex;flex-direction:column;gap:6px;padding-top:18px;border-top:2px solid var(--copper);counter-increment:etapa}
+.etapas li::before{content:counter(etapa,decimal-leading-zero);font-size:13px;font-weight:700;color:var(--copper)}
+.etapas strong{font-size:20px}
+.etapas span{color:var(--soft)}
+@media(min-width:900px){.etapas{grid-template-columns:repeat(4,1fr)}}
+.nivel{max-width:720px;margin:0;color:var(--soft)}
+.nivel a{display:inline-flex;align-items:center;gap:6px;color:var(--ink);font-weight:700;text-underline-offset:4px}
+
+.final{display:grid;gap:36px;justify-items:center;padding:clamp(56px,12vh,140px) 5vw;background:var(--peach);text-align:center}
+.finalFoto{position:relative;margin:0;width:min(420px,100%);aspect-ratio:3/4;border-radius:24px;overflow:hidden}
+.finalFoto img{object-fit:cover;object-position:50% 30%}
+@media(min-width:900px){.final{grid-template-columns:minmax(0,.8fr) minmax(0,1fr);align-items:center;text-align:left}.final p{margin-left:0!important}}
+.final h2{font-size:clamp(34px,5.4vw,64px);margin-bottom:20px}
+.final p{max-width:600px;margin:0 auto 14px;font-size:clamp(17px,1.6vw,20px)}
+.outro{font-size:14px!important;color:var(--soft)}
+.outro a{color:var(--ink);font-weight:700;text-underline-offset:4px}
+.footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;padding:28px 5vw;background:var(--dark);color:#cdb9ab;font-size:13px}
+
+/* 17/12/2026, the user's review: screens close to the real Google, Instagram and WhatsApp so the professional
+   recognises them at once; layout and colours only, never a brand's logo. */
+.abas{display:flex;gap:16px;margin:-2px -16px 0;padding:0 16px;border-bottom:1px solid #ebebeb;color:#70757a;font-size:12px;white-space:nowrap;overflow:hidden}
+.abas span{padding:8px 0}
+.abaAtiva{color:#1a0dab;border-bottom:3px solid #1a0dab;font-weight:600}
+.lugar{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #ebebeb}
+.lugar>div:first-child{display:flex;flex-direction:column;min-width:0}
+.lugar strong{color:#1a0dab;font-size:14px;font-weight:500}
+.lugar span{color:#4d5156;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.estrelas{color:#fbbc04;font-weight:400;letter-spacing:-1px}
+.aberto{color:#188038;font-weight:500}
+.acoes{display:flex;flex-direction:column;gap:6px}
+.acoes span{padding:4px 10px;border:1px solid #dadce0;border-radius:14px;color:#1a73e8;font-size:11px;font-weight:600;text-align:center}
+.organico{display:flex;flex-direction:column;gap:2px}
+.organico small{display:flex;align-items:center;gap:6px;color:#4d5156;font-size:11px}
+.favicon{width:16px;height:16px;border-radius:50%;background:#e8eaed}
+.organico strong{color:#1a0dab;font-size:14px;font-weight:500;line-height:1.3}
+.organico span{color:#4d5156;font-size:12px}
+
+.igTopo{display:flex;justify-content:space-between;align-items:center;font-size:16px}
+.igCabeca{display:flex;align-items:center;gap:14px}
+.igNumeros{display:flex;flex:1;justify-content:space-between;gap:6px;text-align:center}
+.igNumeros span{display:flex;flex-direction:column;font-size:10px;letter-spacing:-.01em;color:#262626}
+.igNumeros b{font-size:15px}
+.igBio{display:flex;flex-direction:column;font-size:12.5px;line-height:1.35;color:#262626}
+.igCategoria{color:#737373}
+.linkBio{color:#00376b;font-weight:600}
+.igBotoes{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.igBotoes span{padding:7px;border-radius:8px;background:#efefef;text-align:center;font-weight:600}
+.igBotoes .seguir{background:#0095f6;color:#fff}
+.destaques{display:flex;gap:12px}
+.destaques span{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10px;color:#262626}
+.destaques i{width:46px;height:46px;border-radius:50%;background:radial-gradient(circle,#f4d9c6 55%,#fff 57%,#fff 62%,#dbdbdb 64%)}
+
+.anuncio{display:flex;flex-direction:column;margin:0 -16px;border-bottom:1px solid #efefef}
+.postTopo{display:flex;align-items:center;gap:8px;padding:0 12px 8px}
+.postTopo div{display:flex;flex-direction:column;line-height:1.2}
+.postTopo small{color:#737373;font-size:11px}
+.miniAvatar{flex:none;width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#f4d9c6,#c98d6c)}
+.foto{height:150px;background:linear-gradient(160deg,#efe4dc,#cfae98)}
+.botaoAnuncio{display:flex;justify-content:space-between;padding:10px 12px;background:#f0f2f5;font-weight:600;color:#262626}
+.postAcoes{padding:8px 12px;font-size:16px;letter-spacing:8px}
+.seta{text-align:center;font-size:20px;line-height:1;color:var(--copper)}
+.zap{display:flex;flex-direction:column;margin:0 -16px;border-radius:0 0 26px 26px;overflow:hidden}
+.zapTopo{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#008069;color:#fff}
+.zapTopo div{display:flex;flex-direction:column;line-height:1.2}
+.zapTopo small{opacity:.8;font-size:11px}
+.zapFundo{display:grid;place-items:center;height:70px;background:#efeae2}
+.zapAviso{padding:4px 10px;border-radius:8px;background:#fff9;color:#54656f;font-size:11px}
+.zapCampo{display:flex;align-items:center;gap:8px;padding:8px 10px;background:#efeae2}
+.zapCampo span{flex:1;padding:8px 12px;border-radius:20px;background:#fff;color:#111b21}
+.zapCampo i{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#00a884;color:#fff;font-style:normal;font-size:14px}
+.legenda{text-align:center;color:#888;font-size:11px}
+.siteFoto img{object-fit:cover;object-position:50% 60%}
