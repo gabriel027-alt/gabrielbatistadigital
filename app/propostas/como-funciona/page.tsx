@@ -4,6 +4,8 @@ import Image from "next/image";
 import { Bricolage_Grotesque } from "next/font/google";
 import { Arrow } from "@/components/ui/icons";
 import { ComoFuncionaReveal } from "@/components/ComoFuncionaReveal";
+import { Cena, type Quadro } from "@/components/como-funciona/Cena";
+import { Feed, GoogleInicio, GoogleResultados, IgBusca, IgPerfil, Notificacao, SiteConcorrente, SuaPagina, TelaInicial, Zap, type Contexto } from "@/components/como-funciona/telas";
 import { areaDe, cidadeDe } from "@/lib/como-funciona";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
 import styles from "./como-funciona.module.css";
@@ -20,17 +22,12 @@ export const metadata: Metadata = {
 
 type Props = { searchParams: Promise<{ para?: string; cidade?: string }> };
 
-/** The order in which an item of the phone comes in. */
-const n = (i: number) => ({ "--i": i }) as React.CSSProperties;
-
-/** The phone frame of every step. */
-function Celular({ children, rotulo }: { children: React.ReactNode; rotulo: string }) {
-  return <figure className={styles.celular} aria-label={rotulo}><div className={styles.tela}>{children}</div></figure>;
-}
-
-/** A search bar with the query typed when the step comes in. */
-function Busca({ consulta }: { consulta: string }) {
-  return <div className={styles.busca}><span className={styles.lupa} aria-hidden="true" /><span data-digitar={consulta} className={styles.consulta}>{consulta}</span><span className={styles.cursor} aria-hidden="true" /></div>;
+/** One step: the text on one side, the simulated phone on the other. */
+function Passo({ numero, rotulo, titulo, children, cena, rotuloCena, virada = false, id }: { numero: string; rotulo: React.ReactNode; titulo: string; children: React.ReactNode; cena: Quadro[]; rotuloCena: string; virada?: boolean; id?: string }) {
+  return <li className={`${styles.passo} ${virada ? styles.virada : ""}`} id={id} data-passo>
+    <div className={styles.texto}><p className={styles.numero}>{numero} · {rotulo}</p><h2>{titulo}</h2>{children}</div>
+    <Cena quadros={cena} rotulo={rotuloCena} />
+  </li>;
 }
 
 export default async function ComoFunciona({ searchParams }: Props) {
@@ -38,7 +35,63 @@ export default async function ComoFunciona({ searchParams }: Props) {
   const a = areaDe(q.para), cidade = cidadeDe(q.cidade);
   const consulta = cidade ? `${a.busca} em ${cidade}` : `${a.busca} perto de mim`;
   const ondeBusca = cidade ? `em ${cidade}` : "na sua cidade";
- const contato = buildWhatsAppUrl("Olá, Gabriel! Vi a página de como funciona e quero ver como ficaria a minha.");
+  const c: Contexto = { a, cidade, consulta, ondeBusca };
+  const contato = buildWhatsAppUrl("Olá, Gabriel! Vi a página de como funciona e quero ver como ficaria a minha.");
+  const perda = <span className={styles.perda}>Perda</span>;
+  const pedido = `Olá! Vi sua página e quero agendar ${a.quem === "cliente" ? "uma consulta" : a.procedimento}. Tem horário no sábado?`;
+  const resposta = "Oi! Tenho sábado às 10h. Posso reservar para você?";
+
+  // Finger positions are % of the phone screen; each list is one scene, played when it comes into view.
+  const busca: Quadro[] = [
+    { tela: <GoogleInicio c={c} />, ms: 1200, dedo: { x: 50, y: 30 }, legenda: "Ela abre o Google." },
+    { tela: <GoogleInicio c={c} teclado />, ms: 500, dedo: { x: 50, y: 30, toque: true } },
+    { chave: "g", tela: <GoogleInicio c={c} teclado digitando />, ms: 2900, legenda: "Digita o que quer e onde." },
+    { chave: "g", tela: <GoogleInicio c={c} teclado digitando />, ms: 700, dedo: { x: 86, y: 93, toque: true }, legenda: "E pesquisa." },
+  ];
+  const resultados: Quadro[] = [
+    { chave: "r", tela: <GoogleResultados c={c} />, ms: 1800, legenda: "Aparecem os concorrentes que têm página." },
+    { chave: "r", tela: <GoogleResultados c={c} rolagem={1} />, ms: 1600, dedo: { x: 60, y: 70, arrasta: true }, legenda: "Ela rola a tela procurando." },
+    { chave: "r", tela: <GoogleResultados c={c} rolagem={2} />, ms: 1900, dedo: { x: 60, y: 70, arrasta: true }, legenda: "Você não está entre eles." },
+    { chave: "r", tela: <GoogleResultados c={c} rolagem={2} />, ms: 700, dedo: { x: 50, y: 47, toque: true } },
+    { tela: <SiteConcorrente c={c} />, ms: 2200, legenda: "Ela entra no site de um concorrente." },
+  ];
+  const perfil: Quadro[] = [
+    { tela: <IgBusca c={c} />, ms: 2600, legenda: "Mesmo quem procura no Instagram…" },
+    { chave: "igb", tela: <IgBusca c={c} digitando={false} />, ms: 900, dedo: { x: 40, y: 32 }, legenda: "…acha você no meio de outros perfis." },
+    { chave: "igb", tela: <IgBusca c={c} digitando={false} />, ms: 500, dedo: { x: 40, y: 32, toque: true } },
+    { chave: "igp", tela: <IgPerfil c={c} />, ms: 1700, legenda: "Abre o seu perfil." },
+    { chave: "igp", tela: <IgPerfil c={c} duvidas />, ms: 2200, legenda: "E as dúvidas ficam sem resposta." },
+    { tela: <TelaInicial aviso="Fechou o app sem perguntar" />, ms: 1500, legenda: "Muita gente não pergunta: só fecha." },
+  ];
+  const anuncio: Quadro[] = [
+    { chave: "feed", tela: <Feed />, ms: 1600, dedo: { x: 55, y: 60, arrasta: true }, legenda: "Ela vê o seu anúncio no feed." },
+    { chave: "feed", tela: <Feed />, ms: 600, dedo: { x: 50, y: 60, toque: true }, legenda: "Toca em enviar mensagem." },
+    { tela: <Zap nome="Seu nome" status="visto por último hoje" vazio="Nenhuma mensagem ainda" campo="Olá! Gostaria de mais informações." />, ms: 2300, dedo: { x: 88, y: 93 }, legenda: "Cai numa conversa vazia, sem preço nem endereço." },
+    { tela: <TelaInicial aviso="Mensagem não enviada" />, ms: 1800, legenda: "Desiste antes do “oi”. O clique já foi pago." },
+  ];
+  const conta: Quadro[] = [
+    { tela: <IgPerfil c={c} />, ms: 1800, legenda: "Hoje, tudo passa por um perfil." },
+    { tela: <TelaInicial aviso="Não foi possível carregar este perfil" />, ms: 2000, legenda: "Se ele cair, os contatos novos param." },
+  ];
+  const comPagina: Quadro[] = [
+    { tela: <GoogleInicio c={c} teclado digitando />, ms: 2600, legenda: "A mesma busca…" },
+    { chave: "rv", tela: <GoogleResultados c={c} comVoce />, ms: 1300, legenda: "…agora com a sua página entre os resultados." },
+    { chave: "rv", tela: <GoogleResultados c={c} comVoce rolagem={1} />, ms: 1500, dedo: { x: 60, y: 70, arrasta: true } },
+    { chave: "rv", tela: <GoogleResultados c={c} comVoce rolagem={1} />, ms: 600, dedo: { x: 45, y: 58, toque: true }, legenda: "Ela toca na sua página." },
+    { chave: "site", tela: <SuaPagina c={c} />, ms: 1700, legenda: "Vê quem você é e o seu espaço." },
+    { chave: "site", tela: <SuaPagina c={c} rolagem={1} />, ms: 2000, dedo: { x: 60, y: 70, arrasta: true }, legenda: "Entende como funciona e para quem é." },
+    { chave: "site", tela: <SuaPagina c={c} rolagem={2} />, ms: 1300, dedo: { x: 60, y: 70, arrasta: true }, legenda: "Vê onde fica e os horários." },
+    { chave: "site", tela: <SuaPagina c={c} rolagem={2} />, ms: 600, dedo: { x: 50, y: 72, toque: true }, legenda: "E chama no WhatsApp." },
+    { chave: "zap", tela: <Zap nome="Seu nome" status="online" campo={pedido} digitandoCampo />, ms: 3400, legenda: "A mensagem já diz o que ela quer." },
+    { chave: "zap", tela: <Zap nome="Seu nome" status="online" mensagens={[{ de: "eu", texto: pedido, hora: "10:42" }]} />, ms: 1800, legenda: "Enviada." },
+  ];
+  const conversa: Quadro[] = [
+    { tela: <Notificacao texto={pedido} />, ms: 2200, legenda: "No seu celular, a mensagem chega pronta." },
+    { chave: "zap2", tela: <Zap nome="Novo contato" status="online" mensagens={[{ de: "ela", texto: pedido, hora: "10:42" }]} campo={resposta} digitandoCampo />, ms: 3200, legenda: "Você responde com um horário, não com dez perguntas." },
+    { chave: "zap2", tela: <Zap nome="Novo contato" status="online" mensagens={[{ de: "ela", texto: pedido, hora: "10:42" }, { de: "eu", texto: resposta, hora: "10:44" }]} />, ms: 1600 },
+    { chave: "zap2", tela: <Zap nome="Novo contato" status="digitando…" mensagens={[{ de: "ela", texto: pedido, hora: "10:42" }, { de: "eu", texto: resposta, hora: "10:44" }]} />, ms: 1400 },
+    { chave: "zap2", tela: <Zap nome="Novo contato" status="online" mensagens={[{ de: "ela", texto: pedido, hora: "10:42" }, { de: "eu", texto: resposta, hora: "10:44" }, { de: "ela", texto: "Pode sim! Até sábado 😊", hora: "10:45" }]} />, ms: 2000, legenda: "Quem chega pela página já sabe o que quer." },
+  ];
 
   return <div className={`${styles.page} ${display.variable}`}>
     <ComoFuncionaReveal>
@@ -51,116 +104,39 @@ export default async function ComoFunciona({ searchParams }: Props) {
       <main id="cf-conteudo">
         <section className={styles.hero} aria-labelledby="cf-titulo">
           <div className={styles.heroTexto}>
-          <p className={styles.eyebrow}>O caminho até você</p>
-          <h1 id="cf-titulo">Onde seus {a.quemPlural} se perdem antes de chegar até você.</h1>
-          <p className={styles.sub}>O caminho de quem procura {a.procedimento} {ondeBusca}, tela por tela: o que acontece hoje, quando tudo está só no Instagram, e o que muda com uma página sua.</p>
-          <a className={styles.descer} href="#cf-passo-1">Ver o caminho <span aria-hidden="true">↓</span></a>
+            <p className={styles.eyebrow}>O caminho até você</p>
+            <h1 id="cf-titulo">Onde seus {a.quemPlural} se perdem antes de chegar até você.</h1>
+            <p className={styles.sub}>Acompanhe, tela por tela, alguém procurando {a.procedimento} {ondeBusca}: o que acontece hoje, quando tudo está só no Instagram, e o que muda com uma página sua, até a mensagem chegar no seu WhatsApp.</p>
+            <a className={styles.descer} href="#cf-passo-1">Ver o caminho <span aria-hidden="true">↓</span></a>
           </div>
           {/* Generated by the user on Higgsfield (Grok Imagine 2.0, 17/12/2026): someone searching at night, screen not shown. */}
           <figure className={styles.heroFoto}><Image src="/images/como-funciona/busca-sofa.webp" alt="Mulher no sofá, à noite, procurando um serviço no celular" fill preload sizes="(min-width: 900px) 42vw, 90vw" /></figure>
         </section>
 
         <ol className={styles.passos}>
-          <li className={styles.passo} id="cf-passo-1" data-passo>
-            <div className={styles.texto}>
-              <p className={styles.numero}>1 de 6 · Hoje</p>
-              <h2>Tudo começa numa busca.</h2>
-              <p>Muita gente que procura {a.procedimento} pela primeira vez não começa pelo Instagram. Abre o Google e digita o que quer e onde: “{consulta}”.</p>
-            </div>
-            <Celular rotulo="Celular com a busca sendo digitada no Google">
-              <Busca consulta={consulta} />
-              <div className={`${styles.sugestoes} ${styles.item}`} style={{ "--i": 6 } as React.CSSProperties}>
-                <span>{a.busca} preço</span><span>{a.busca} {cidade ? `em ${cidade}` : "perto de mim"} avaliações</span><span>melhor {a.profissional === "profissional" ? "clínica" : a.profissional} {ondeBusca}</span>
-              </div>
-            </Celular>
-          </li>
-
-          <li className={styles.passo} data-passo>
-            <div className={styles.texto}>
-              <p className={styles.numero}>2 de 6 · <span className={styles.perda}>Perda</span></p>
-              <h2>Quem tem página aparece. Quem não tem, fica de fora.</h2>
-              <p>Os resultados mostram quem tem um site com o serviço e a cidade. O perfil do Instagram raramente aparece nessa busca. A pessoa escolhe entre os que viu, e você nem fica sabendo que ela procurou.</p>
-            </div>
-            <Celular rotulo="Resultados da busca com outros profissionais e um espaço vazio onde você deveria estar">
-              <Busca consulta={consulta} />
-              <div className={styles.abas}><span className={styles.abaAtiva}>Tudo</span><span>Maps</span><span>Imagens</span><span>Vídeos</span><span>Notícias</span></div>
-              <div className={styles.mapa + " " + styles.item} style={n(1)}><span className={styles.pino} aria-hidden="true" /><span className={styles.pino} aria-hidden="true" /><span className={styles.pino} aria-hidden="true" /></div>
-              {["Studio concorrente", "Espaço concorrente"].map((nome, i) => <div key={nome} className={styles.lugar + " " + styles.item} style={n(2 + i)}>
-                <div><strong>{nome}</strong><span><b className={styles.estrelas}>★★★★★</b> · {a.profissional === "profissional" ? "Estética" : a.procedimento}</span><span><b className={styles.aberto}>Aberto</b> · Fecha às 19:00</span></div>
-                <div className={styles.acoes}><span>Site</span><span>Rotas</span></div>
-              </div>)}
-              <div className={styles.vazio + " " + styles.item} style={n(4)}>Você não aparece aqui</div>
-              <div className={styles.organico + " " + styles.item} style={n(5)}><small><span className={styles.favicon} aria-hidden="true" />concorrente.com.br</small><strong>{a.procedimento[0].toUpperCase() + a.procedimento.slice(1)} {ondeBusca} | Agende sua avaliação</strong><span>Conheça o espaço, veja como funciona e fale com a gente pelo WhatsApp.</span></div>            </Celular>
-          </li>
-
-          <li className={styles.passo} data-passo>
-            <div className={styles.texto}>
-              <p className={styles.numero}>3 de 6 · <span className={styles.perda}>Perda</span></p>
-              <h2>Quando a pessoa acha o perfil, ainda falta tudo.</h2>
-              <p>Quanto custa, onde fica, como funciona, se atende no sábado: no perfil, a resposta está espalhada entre posts e destaques. Para saber, ela precisa perguntar. Muita gente não pergunta, só fecha.</p>
-            </div>
-            <Celular rotulo="Perfil do Instagram com as dúvidas que a pessoa não consegue resolver">
-              <div className={styles.igTopo}><strong>seu.perfil</strong><span aria-hidden="true">☰</span></div>
-              <div className={styles.igCabeca + " " + styles.item} style={n(0)}><span className={styles.avatar} aria-hidden="true" /><div className={styles.igNumeros}><span><b>248</b>publicações</span><span><b>3.210</b>seguidores</span><span><b>512</b>seguindo</span></div></div>
-              <div className={styles.igBio + " " + styles.item} style={n(0)}><strong>Seu nome</strong><span className={styles.igCategoria}>{a.profissional === "profissional" ? "Estética" : a.profissional}</span><span>✨ {a.procedimento}</span><span>📍 {cidade || "Sua cidade"} · agende pelo link</span><span className={styles.linkBio}>wa.me/55…</span></div>
-              <div className={styles.igBotoes + " " + styles.item} style={n(1)}><span className={styles.seguir}>Seguir</span><span>Mensagem</span></div>
-              <div className={styles.destaques + " " + styles.item} style={n(1)}>{["Resultados", "Depoimentos", "Cuidados", "Sobre"].map(d => <span key={d}><i aria-hidden="true" />{d}</span>)}</div>
-              <div className={styles.grade + " " + styles.item} style={n(1)}>{Array.from({ length: 6 }, (_, i) => <span key={i} />)}</div>
-              <div className={styles.duvidas}>
-                {["Quanto custa?", "Onde fica?", "Atende sábado?", "Como funciona?"].map((d, i) => <span key={d} className={styles.item} style={{ "--i": 2 + i } as React.CSSProperties}>{d}</span>)}
-              </div>
-            </Celular>
-          </li>
-
-          <li className={styles.passo} data-passo>
-            <div className={styles.texto}>
-              <p className={styles.numero}>4 de 6 · <span className={styles.perda}>Perda</span></p>
-              <h2>O anúncio leva a uma conversa em branco.</h2>
-              <p>Se você impulsiona posts ou anuncia, quem clica cai direto num WhatsApp vazio, sem ter visto preço, endereço ou como funciona. Parte desiste antes do “oi”, e o clique já foi pago.</p>
-            </div>
-            <Celular rotulo="Anúncio que leva a uma conversa vazia no WhatsApp">
-              <div className={styles.anuncio + " " + styles.item} style={n(0)}>
-                <div className={styles.postTopo}><span className={styles.miniAvatar} aria-hidden="true" /><div><strong>seu.perfil</strong><small>Patrocinado</small></div></div>
-                <div className={styles.foto} aria-hidden="true" />
-                <span className={styles.botaoAnuncio}>Enviar mensagem do WhatsApp <span aria-hidden="true">›</span></span>
-                <div className={styles.postAcoes} aria-hidden="true">♡ 💬 ➤</div>
-              </div>
-              <div className={styles.seta + " " + styles.item} style={n(2)} aria-hidden="true">↓</div>
-              <div className={styles.zap + " " + styles.item} style={n(3)}>
-                <div className={styles.zapTopo}><span className={styles.miniAvatar} aria-hidden="true" /><div><strong>Seu nome</strong><small>visto por último hoje</small></div></div>
-                <div className={styles.zapFundo}><small className={styles.zapAviso}>Nenhuma mensagem ainda</small></div>
-                <div className={styles.zapCampo}><span>Olá! Gostaria de mais informações.</span><i aria-hidden="true">➤</i></div>
-              </div>
-              <small className={styles.legenda + " " + styles.item} style={n(4)}>Mensagem pronta, ainda não enviada</small>            </Celular>
-          </li>
-
-          <li className={styles.passo} data-passo>
-            <div className={styles.texto}>
-              <p className={styles.numero}>5 de 6 · <span className={styles.perda}>Risco</span></p>
-              <h2>Tudo depende de uma conta só.</h2>
-              <p>Se o perfil for invadido, suspenso ou o alcance cair, os {a.quemPlural} novos param de chegar no mesmo dia. Uma página com o seu nome e o seu endereço é sua, e continua no ar.</p>
-            </div>
-            <Celular rotulo="Perfil fora do ar">
-              <div className={styles.foraDoAr + " " + styles.item} style={{ "--i": 0 } as React.CSSProperties}><span className={styles.avatar} aria-hidden="true" /><strong>Não foi possível carregar este perfil</strong><span>Tente novamente mais tarde</span></div>
-            </Celular>
-          </li>
-
-          <li className={`${styles.passo} ${styles.virada}`} data-passo>
-            <div className={styles.texto}>
-              <p className={styles.numero}>6 de 6 · Com uma página sua</p>
-              <h2>A pessoa encontra, entende e chama já sabendo o que quer.</h2>
-              <p>Uma página com o seu nome, os seus serviços e a sua cidade dá ao Google onde te mostrar. Quem chega vê o que você faz, como funciona e onde fica, e o botão do WhatsApp vem depois disso, não no lugar disso.</p>
-              <p className={styles.nota}>Aparecer no Google depende também de tempo e de outros fatores. A página é a base que hoje falta.</p>
-            </div>
-            <Celular rotulo="A sua página aberta no celular">
-              <div className={styles.site}>
-                <div className={styles.siteTopo + " " + styles.item} style={{ "--i": 0 } as React.CSSProperties}><strong>Seu nome</strong><span>{a.procedimento}{cidade ? ` · ${cidade}` : ""}</span></div>
-                <div className={styles.siteFoto + " " + styles.item} style={n(1)}><Image src="/images/como-funciona/espaco.webp" alt="" fill sizes="270px" /></div>
-                <ul className={styles.siteLista + " " + styles.item} style={{ "--i": 2 } as React.CSSProperties}><li>Como funciona</li><li>Para quem é indicado</li><li>Endereço e horários</li></ul>
-                <span className={styles.siteBotao + " " + styles.item} style={{ "--i": 3 } as React.CSSProperties}>Agendar pelo WhatsApp</span>
-              </div>
-            </Celular>
-          </li>
+          <Passo id="cf-passo-1" numero="1 de 7" rotulo="Hoje" titulo="Tudo começa numa busca." cena={busca} rotuloCena="Simulação: a pessoa abre o Google e digita a busca">
+            <p>Muita gente que procura {a.procedimento} pela primeira vez não começa pelo Instagram. Abre o Google e digita o que quer e onde: “{consulta}”.</p>
+          </Passo>
+          <Passo numero="2 de 7" rotulo={perda} titulo="Quem tem página aparece. Quem não tem, fica de fora." cena={resultados} rotuloCena="Simulação: os resultados mostram concorrentes e a pessoa entra no site de um deles">
+            <p>Os resultados mostram quem tem um site com o serviço e a cidade. O perfil do Instagram raramente aparece nessa busca. A pessoa rola, escolhe entre os que viu e entra no site de outro profissional. Você nem fica sabendo que ela procurou.</p>
+          </Passo>
+          <Passo numero="3 de 7" rotulo={perda} titulo="Quando ela acha o perfil, ainda falta tudo." cena={perfil} rotuloCena="Simulação: a pessoa acha o perfil, fica com dúvidas e fecha o aplicativo">
+            <p>Quanto custa, onde fica, como funciona, se atende no sábado: no perfil, a resposta está espalhada entre posts e destaques. Para saber, ela precisa perguntar. Muita gente não pergunta, só fecha.</p>
+          </Passo>
+          <Passo numero="4 de 7" rotulo={perda} titulo="O anúncio leva a uma conversa em branco." cena={anuncio} rotuloCena="Simulação: a pessoa toca no anúncio, cai numa conversa vazia e desiste">
+            <p>Se você impulsiona posts ou anuncia, quem clica cai direto num WhatsApp vazio, sem ter visto preço, endereço ou como funciona. Parte desiste antes do “oi”, e o clique já foi pago.</p>
+          </Passo>
+          <Passo numero="5 de 7" rotulo={<span className={styles.perda}>Risco</span>} titulo="Tudo depende de uma conta só." cena={conta} rotuloCena="Simulação: o perfil fica fora do ar">
+            <p>Se o perfil for invadido, suspenso ou o alcance cair, os {a.quemPlural} novos param de chegar no mesmo dia. Uma página com o seu nome e o seu endereço é sua, e continua no ar.</p>
+          </Passo>
+          <Passo virada numero="6 de 7" rotulo="Com uma página sua" titulo="Ela encontra, entende e chama já sabendo o que quer." cena={comPagina} rotuloCena="Simulação: a pessoa encontra a sua página no Google, lê e chama no WhatsApp">
+            <p>Uma página com o seu nome, os seus serviços e a sua cidade dá ao Google onde te mostrar. Quem chega vê o que você faz, como funciona e onde fica, e o botão do WhatsApp vem depois disso, não no lugar disso.</p>
+            <p className={styles.nota}>Aparecer no Google depende também de tempo e de outros fatores. A página é a base que hoje falta.</p>
+          </Passo>
+          <Passo virada numero="7 de 7" rotulo="Depois da página" titulo="A conversa já começa pela metade." cena={conversa} rotuloCena="Simulação: a mensagem chega no celular da profissional e o horário é marcado">
+            <p>Em vez de “Olá, gostaria de mais informações”, chega uma mensagem que já diz o serviço e o dia. Você responde com um horário, não com dez perguntas, e o tempo que ia para explicar o básico fica para atender.</p>
+            <p className={styles.nota}>Simulação para mostrar o caminho. Não é a conversa de um cliente real nem promessa de resultado.</p>
+          </Passo>
         </ol>
 
         <section className={styles.como} aria-labelledby="cf-como">
@@ -178,9 +154,9 @@ export default async function ComoFunciona({ searchParams }: Props) {
           {/* The same woman as the opening, generated by the user on Higgsfield from that photo (17/12/2026): the search ends in a message. */}
           <figure className={styles.finalFoto}><Image src="/images/como-funciona/mensagem-cozinha.webp" alt="A mesma mulher, de dia, sorrindo enquanto manda uma mensagem pelo celular" fill sizes="(min-width: 900px) 34vw, 80vw" /></figure>
           <div className={styles.finalTexto}>
-          <h2 id="cf-final">Quer ver como ficaria a sua?</h2>
-          <p>Responda <strong>“quero ver”</strong> na nossa conversa do WhatsApp. Eu monto uma prévia com o seu perfil, sem compromisso.</p>
-          <p className={styles.outro}>Chegou aqui por outro caminho? <a href={contato} target="_blank" rel="noopener noreferrer">Fale comigo pelo WhatsApp</a></p>
+            <h2 id="cf-final">Quer ver como ficaria a sua?</h2>
+            <p>Responda <strong>“quero ver”</strong> na nossa conversa do WhatsApp. Eu monto uma prévia com o seu perfil, sem compromisso.</p>
+            <p className={styles.outro}>Chegou aqui por outro caminho? <a href={contato} target="_blank" rel="noopener noreferrer">Fale comigo pelo WhatsApp</a></p>
           </div>
         </section>
       </main>
