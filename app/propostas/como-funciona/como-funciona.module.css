@@ -35,7 +35,7 @@
 
 /* The phone */
 .celular{justify-self:center;width:min(300px,80vw);margin:0;padding:12px;border-radius:44px;background:#1a1411;box-shadow:0 30px 60px -30px #2b211d80,inset 0 0 0 1px #ffffff14}
-.tela{position:relative;display:flex;flex-direction:column;gap:12px;min-height:520px;padding:44px 16px 20px;border-radius:34px;background:#fff;color:#202124;font-size:13px;line-height:1.4;overflow:hidden}
+.tela{position:relative;display:flex;flex-direction:column;gap:12px;min-height:460px;padding:44px 16px 20px;border-radius:34px;background:#fff;color:#202124;font-size:13px;line-height:1.4;overflow:hidden}
 .tela::before{content:"";position:absolute;top:12px;left:50%;width:84px;height:22px;border-radius:12px;background:#1a1411;transform:translateX(-50%)}
 .busca{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 16px;border-radius:24px;box-shadow:0 1px 6px #20212433;font-size:14px}
 .lupa{flex:none;width:14px;height:14px;border:2px solid #70757a;border-radius:50%;position:relative}
@@ -77,15 +77,15 @@
 .digitando{align-self:flex-end;max-width:85%;padding:8px 10px;border-radius:8px;background:#d9fdd3;color:#555;font-style:italic}
 .conversa small{align-self:flex-end;color:#888}
 
-.foraDoAr{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:80px;text-align:center;color:#555}
+.foraDoAr{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;flex:1;text-align:center;color:#555}
 .foraDoAr .avatar{filter:grayscale(1);opacity:.5;box-shadow:none}
 .foraDoAr strong{color:#202124;font-size:15px}
 
-.site{display:flex;flex-direction:column;gap:12px;margin:-44px -16px -20px;padding:52px 18px 22px;min-height:560px;background:var(--paper);color:var(--ink)}
+.site{display:flex;flex-direction:column;gap:12px;margin:-44px -16px -20px;padding:52px 18px 22px;min-height:500px;background:var(--paper);color:var(--ink)}
 .siteTopo{display:flex;flex-direction:column}
 .siteTopo strong{font-family:var(--cf-display),sans-serif;font-size:26px;font-weight:500;letter-spacing:-.03em}
 .siteTopo span{color:var(--soft)}
-.siteFoto{height:170px;border-radius:14px;background:linear-gradient(160deg,#efe4dc,#c98d6c)}
+.siteFoto{display:grid;place-items:end start;padding:12px;height:170px;border-radius:14px;color:#fff;font-size:12px;font-weight:600;background:linear-gradient(160deg,#efe4dc,#c98d6c)}
 .siteLista{margin:0;padding:0;list-style:none}
 .siteLista li{padding:10px 0;border-bottom:1px solid #2b211d1a}
 .siteBotao{margin-top:auto;padding:14px;border-radius:999px;background:var(--copper);color:#fff;text-align:center;font-weight:700}
