@@ -18,6 +18,8 @@ export type Area = {
   pedido: string;
   /** The first qualifying question on her page, and its answers. */
   pergunta: string; opcoes: string[];
+  /** The button on her page that opens the questions ("Agendar consulta"). */
+  botao: string;
   referencia: Referencia;
 };
 
@@ -27,16 +29,16 @@ const lume: Referencia = { nome: "Lume Psicologia", href: "/modelos/psicologia",
 const arrimo: Referencia = { nome: "Arrimo Advocacia", href: "/modelos/previdenciario", imagem: "/images/projects/brands/arrimo-hero.webp", segmento: "advocacia" };
 
 export const areas: Record<string, Area> = {
-  estetica: { procedimento: "drenagem linfática", busca: "drenagem linfática", profissional: "esteticista", quem: "paciente", quemPlural: "pacientes", pedido: "drenagem linfática", pergunta: "O que você procura?", opcoes: ["Pós-operatório", "Inchaço e retenção", "Relaxar e cuidar de mim"], referencia: aura },
-  harmonizacao: { procedimento: "harmonização facial", busca: "harmonização facial", profissional: "especialista em harmonização", quem: "paciente", quemPlural: "pacientes", pedido: "uma avaliação de harmonização", pergunta: "O que mais te incomoda?", opcoes: ["Lábios", "Olheiras", "Contorno do rosto"], referencia: aura },
-  fisio: { procedimento: "fisioterapia dermatofuncional", busca: "fisioterapia dermatofuncional", profissional: "fisioterapeuta", quem: "paciente", quemPlural: "pacientes", pedido: "uma avaliação de fisioterapia", pergunta: "O que você procura?", opcoes: ["Pós-operatório", "Dor ou lesão", "Recuperação após o parto"], referencia: aura },
-  nutri: { procedimento: "acompanhamento nutricional", busca: "nutricionista", profissional: "nutricionista", quem: "paciente", quemPlural: "pacientes", pedido: "uma consulta de nutrição", pergunta: "Qual é o seu objetivo?", opcoes: ["Emagrecer com saúde", "Ganhar massa", "Reeducação alimentar"], referencia: aura },
-  psicologia: { procedimento: "terapia", busca: "psicóloga", profissional: "psicóloga", quem: "paciente", quemPlural: "pacientes", pedido: "uma primeira sessão", pergunta: "O que te traz à terapia?", opcoes: ["Ansiedade", "Relacionamentos", "Autoconhecimento"], referencia: lume },
-  odonto: { procedimento: "clareamento dental", busca: "clareamento dental", profissional: "dentista", quem: "paciente", quemPlural: "pacientes", pedido: "uma avaliação", pergunta: "O que você procura?", opcoes: ["Clareamento", "Implante", "Alinhadores"], referencia: cerne },
-  advocacia: { procedimento: "consulta", busca: "advogado", profissional: "advogado", quem: "cliente", quemPlural: "clientes", pedido: "uma consulta", pergunta: "Qual é o seu caso?", opcoes: ["Trabalhista", "Família", "Aposentadoria"], referencia: arrimo },
+  estetica: { procedimento: "drenagem linfática", busca: "drenagem linfática", profissional: "esteticista", quem: "paciente", quemPlural: "pacientes", pedido: "drenagem linfática", botao: "Agendar sessão", pergunta: "O que você procura?", opcoes: ["Pós-operatório", "Inchaço e retenção", "Relaxar e cuidar de mim"], referencia: aura },
+  harmonizacao: { procedimento: "harmonização facial", busca: "harmonização facial", profissional: "especialista em harmonização", quem: "paciente", quemPlural: "pacientes", pedido: "uma avaliação de harmonização", botao: "Agendar avaliação", pergunta: "O que mais te incomoda?", opcoes: ["Lábios", "Olheiras", "Contorno do rosto"], referencia: aura },
+  fisio: { procedimento: "fisioterapia dermatofuncional", busca: "fisioterapia dermatofuncional", profissional: "fisioterapeuta", quem: "paciente", quemPlural: "pacientes", pedido: "uma avaliação de fisioterapia", botao: "Agendar avaliação", pergunta: "O que você procura?", opcoes: ["Pós-operatório", "Dor ou lesão", "Recuperação após o parto"], referencia: aura },
+  nutri: { procedimento: "acompanhamento nutricional", busca: "nutricionista", profissional: "nutricionista", quem: "paciente", quemPlural: "pacientes", pedido: "uma consulta de nutrição", botao: "Agendar consulta", pergunta: "Qual é o seu objetivo?", opcoes: ["Emagrecer com saúde", "Ganhar massa", "Reeducação alimentar"], referencia: aura },
+  psicologia: { procedimento: "terapia", busca: "psicóloga", profissional: "psicóloga", quem: "paciente", quemPlural: "pacientes", pedido: "uma primeira sessão", botao: "Agendar primeira sessão", pergunta: "O que te traz à terapia?", opcoes: ["Ansiedade", "Relacionamentos", "Autoconhecimento"], referencia: lume },
+  odonto: { procedimento: "clareamento dental", busca: "clareamento dental", profissional: "dentista", quem: "paciente", quemPlural: "pacientes", pedido: "uma avaliação", botao: "Agendar avaliação", pergunta: "O que você procura?", opcoes: ["Clareamento", "Implante", "Alinhadores"], referencia: cerne },
+  advocacia: { procedimento: "advogado", busca: "advogado", profissional: "advogado", quem: "cliente", quemPlural: "clientes", pedido: "uma consulta", botao: "Agendar consulta", pergunta: "Qual é o seu caso?", opcoes: ["Trabalhista", "Família", "Aposentadoria"], referencia: arrimo },
 };
 
-const geral: Area = { procedimento: "o seu serviço", busca: "estética", profissional: "profissional", quem: "paciente", quemPlural: "pacientes", pedido: "uma avaliação", pergunta: "O que você procura?", opcoes: ["Uma avaliação", "Um tratamento", "Tirar uma dúvida"], referencia: aura };
+const geral: Area = { procedimento: "o seu serviço", busca: "estética", profissional: "profissional", quem: "paciente", quemPlural: "pacientes", pedido: "uma avaliação", botao: "Agendar avaliação", pergunta: "O que você procura?", opcoes: ["Uma avaliação", "Um tratamento", "Tirar uma dúvida"], referencia: aura };
 
 /** The December offer the user decided on 11/12/2026: valid for pages closed until 22/12/2026. */
 export const oferta = { preco: 1497, depois: 2497, ate: "22/12", fim: new Date("2026-12-23T03:00:00Z") };

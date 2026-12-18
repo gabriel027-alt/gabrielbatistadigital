@@ -75,10 +75,10 @@
    taps and scrolls, on screens that keep the layout and colours of Google, Instagram and WhatsApp (never a logo).
    Competitors are generic. Every phone says "Simulação". */
 /* The scene: a tall stretch of page (one screen height per beat) with the phone and its caption pinned inside. */
-.palco{--batidas:3;position:relative;height:calc(100svh + var(--batidas) * 58svh);margin:0}
+.palco{--batidas:3;position:relative;height:calc(100svh + var(--batidas) * 40svh);margin:0}
 .fixo{position:sticky;top:72px;display:flex;justify-content:center;height:calc(100svh - 72px);padding:8px 0 16px}
 .cena{display:flex;flex-direction:column;align-items:center;gap:12px;width:min(300px,84vw)}
-@media(min-width:900px){.palco{height:calc(100vh + var(--batidas) * 62vh)}.fixo{top:72px;align-items:center;height:calc(100vh - 72px);padding:0}}
+@media(min-width:900px){.palco{height:calc(100vh + var(--batidas) * 48vh)}.fixo{top:72px;align-items:center;height:calc(100vh - 72px);padding:0}}
 .etapaCena{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;opacity:.7}
 .fraseCena{font-size:17px;font-weight:600;line-height:1.35;animation:legenda .45s cubic-bezier(.2,.7,.2,1) both}
 @keyframes legenda{from{opacity:0;transform:translateY(8px)}}
@@ -423,3 +423,8 @@
 .faq summary::after{content:"+";flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--dark);color:var(--paper);font-weight:400;transition:transform .3s}
 .faq details[open] summary::after{transform:rotate(45deg)}
 .faq details p{margin:0;padding:0 22px 22px;color:var(--soft)}
+/* The calls after the offer and at the closing. */
+.ofertaBotao,.finalBotao{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:54px;margin-top:12px;padding:0 26px;border-radius:999px;font-weight:700;text-decoration:none;transition:transform .2s}
+.ofertaBotao{align-self:flex-start;background:#ffbc95;color:var(--dark)}
+.finalBotao{background:var(--dark);color:var(--paper)}
+.ofertaBotao:hover,.finalBotao:hover{transform:translateY(-2px)}

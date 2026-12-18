@@ -25,7 +25,7 @@ export const metadata: Metadata = {
 type Props = { searchParams: Promise<{ para?: string; cidade?: string }> };
 
 /** One step: the text on one side, and the pinned phone that the reader's scroll moves forward on the other. */
-function Passo({ numero, rotulo, titulo, children, cena, rotuloCena, virada = false }: { numero: string; rotulo: React.ReactNode; titulo: string; children: React.ReactNode; cena: Quadro[]; rotuloCena: string; virada?: boolean; id?: string }) {
+function Passo({ numero, rotulo, titulo, children, cena, rotuloCena, virada = false }: { numero: string; rotulo: React.ReactNode; titulo: string; children: React.ReactNode; cena: Quadro[]; rotuloCena: string; virada?: boolean }) {
   return <li className={`${styles.passo} ${virada ? styles.virada : ""}`} id={`cf-passo-${numero.split(" ")[0]}`} data-passo>
     <div className={styles.texto}><p className={styles.numero}>{numero} · {rotulo}</p><h2>{titulo}</h2>{children}</div>
     <Cena quadros={cena} rotulo={rotuloCena} etapa={<>Passo {numero.split(" ")[0]}<span aria-hidden="true"> · </span>{rotulo}</>} />
@@ -89,7 +89,7 @@ export default async function ComoFunciona({ searchParams }: Props) {
     { chave: "site", tela: <SuaPagina c={c} />, ms: 1700, legenda: "Vê quem você é e o seu espaço." },
     { chave: "site", tela: <SuaPagina c={c} rolagem={1} />, ms: 2000, dedo: { x: 60, y: 70, arrasta: true }, legenda: "Entende como funciona, para quem é e onde fica." },
     { chave: "site", tela: <SuaPagina c={c} rolagem={2} />, ms: 1300, dedo: { x: 60, y: 70, arrasta: true } },
-    { chave: "site", tela: <SuaPagina c={c} rolagem={2} />, ms: 600, dedo: { x: 50, y: 72, toque: true }, legenda: "E toca em agendar." },
+    { chave: "site", tela: <SuaPagina c={c} rolagem={2} />, ms: 600, dedo: { x: 50, y: 72, toque: true }, legenda: `E toca em “${a.botao}”.` },
     { chave: "qz0", tela: <Quiz c={c} passo={0} />, ms: 1100, dedo: { x: 50, y: 41 }, legenda: "A página faz duas perguntas rápidas." },
     { chave: "qz0", tela: <Quiz c={c} passo={0} escolha={0} />, ms: 700, dedo: { x: 50, y: 41, toque: true } },
     { chave: "qz1", tela: <Quiz c={c} passo={1} />, ms: 900, dedo: { x: 50, y: 41 } },
@@ -117,7 +117,7 @@ export default async function ComoFunciona({ searchParams }: Props) {
     { tela: <TelaInicial aviso="Ela já agendou em outro lugar" />, tela2: <Zap nome="Seu nome" status="online" mensagens={[...rapido, { de: "ela", texto: resposta, hora: "21:20" }, { de: "eu", texto: "Pode sim! Até sábado 😊", hora: "21:21" }]} />, ms: 1500, legenda: "A diferença não é o anúncio nem o perfil: é o caminho." },
   ];
   const funil = [
-    { etapa: "Ser encontrada", hoje: `Quem pesquisa no Google não vê o perfil e vai para quem tem página.`, pagina: "Você aparece com o seu nome, o serviço e a cidade." },
+    { etapa: "Aparecer", hoje: `Quem pesquisa no Google não vê o perfil e vai para quem tem página.`, pagina: "Você aparece com o seu nome, o serviço e a cidade." },
     { etapa: "Entender", hoje: "Preço, endereço e como funciona ficam espalhados em posts e destaques.", pagina: "Tudo numa página: como funciona, para quem é e onde fica." },
     { etapa: "Confiar", hoje: "Ela não sabe quem você é antes de chamar, e fica com a que explicou melhor.", pagina: "Sua história, seu espaço, sua formação e o que esperar do primeiro atendimento." },
     { etapa: "Chamar", hoje: "O botão abre um WhatsApp em branco, e muita gente desiste antes do “oi”.", pagina: "Duas perguntas rápidas e o WhatsApp abre com a mensagem pronta." },
@@ -158,7 +158,7 @@ export default async function ComoFunciona({ searchParams }: Props) {
         </section>
 
         <ol className={styles.passos}>
-          <Passo id="cf-passo-1" numero="1 de 7" rotulo="Hoje" titulo="Tudo começa numa busca." cena={busca} rotuloCena="Simulação: a pessoa abre o Google e digita a busca">
+          <Passo numero="1 de 7" rotulo="Hoje" titulo="Tudo começa numa busca." cena={busca} rotuloCena="Simulação: a pessoa abre o Google e digita a busca">
             <p>Muita gente que procura {a.procedimento} pela primeira vez não começa pelo Instagram. Abre o Google e digita o que quer e onde: “{consulta}”.</p>
           </Passo>
           <Passo numero="2 de 7" rotulo={perda} titulo="Quem tem página aparece. Quem não tem, fica de fora." cena={resultados} rotuloCena="Simulação: os resultados mostram concorrentes e a pessoa entra no site de um deles">
@@ -219,18 +219,6 @@ export default async function ComoFunciona({ searchParams }: Props) {
           <Conta preco={promocao ? oferta.preco : oferta.depois} quem={a.quem} quemPlural={a.quemPlural} />
         </section>
 
-        <section className={styles.duvidasSecao} aria-labelledby="cf-duvidas">
-          <p className={styles.eyebrow}>Antes de decidir</p>
-          <h2 id="cf-duvidas">As dúvidas de quem está decidindo.</h2>
-          <div className={styles.faq}>
-            <details><summary>Meu Instagram já funciona bem. Preciso mesmo de uma página?</summary><p>O Instagram continua sendo a vitrine. A página é o lugar para onde ele leva: onde a pessoa entende, confia e chama já sabendo o que quer. E ela também aparece para quem pesquisa no Google, que hoje não te encontra.</p></details>
-            <details><summary>Em quanto tempo eu apareço no Google?</summary><p>Depende da sua cidade, da concorrência e do tempo. Não existe prazo garantido, e quem promete isso está chutando. A página é a base que hoje falta para o Google ter onde te mostrar.</p></details>
-            <details><summary>E se eu não gostar?</summary><p>Antes de publicar, são duas rodadas de ajuste. A página só vai ao ar quando você aprovar.</p></details>
-            <details><summary>Tem mensalidade?</summary><p>Não. O domínio fica no seu nome e o primeiro ano de hospedagem está incluído. Mudanças depois da entrega são combinadas à parte, só se você pedir.</p></details>
-            <details><summary>Eu preciso escrever os textos ou tirar fotos?</summary><p>Não precisa chegar com nada pronto. Na conversa de 15 minutos eu entendo o que você faz e escrevo os textos; você só confere. Se tiver fotos do espaço, melhor; se não, a gente combina.</p></details>
-          </div>
-        </section>
-
         <section className={styles.porque} aria-labelledby="cf-porque">
           <p className={styles.eyebrow}>Por que fazer comigo</p>
           <h2 id="cf-porque">Não é só uma página bonita. É o caminho até o seu WhatsApp.</h2>
@@ -259,6 +247,19 @@ export default async function ComoFunciona({ searchParams }: Props) {
               <p>Metade no início e metade na entrega, pelo Pix.</p>
             </>}
             <ul><li>Página feita do zero</li><li>Perguntas de qualificação e mensagem pronta no WhatsApp</li><li>No ar em até 7 dias, 2 rodadas de ajuste</li><li>Domínio e 1º ano de hospedagem incluídos</li><li>Sem mensalidade</li></ul>
+            <a className={styles.ofertaBotao} href={contato} target="_blank" rel="noopener noreferrer"><span className={styles.ctaPonto} aria-hidden="true" />Quero ver como ficaria a minha</a>
+          </div>
+        </section>
+
+        <section className={styles.duvidasSecao} aria-labelledby="cf-duvidas">
+          <p className={styles.eyebrow}>Antes de decidir</p>
+          <h2 id="cf-duvidas">As dúvidas de quem está decidindo.</h2>
+          <div className={styles.faq}>
+            <details><summary>Meu Instagram já funciona bem. Preciso mesmo de uma página?</summary><p>O Instagram continua sendo a vitrine. A página é o lugar para onde ele leva: onde a pessoa entende, confia e chama já sabendo o que quer. E ela também aparece para quem pesquisa no Google, que hoje não te encontra.</p></details>
+            <details><summary>Em quanto tempo eu apareço no Google?</summary><p>Depende da sua cidade, da concorrência e do tempo. Não existe prazo garantido, e quem promete isso está chutando. A página é a base que hoje falta para o Google ter onde te mostrar.</p></details>
+            <details><summary>E se eu não gostar?</summary><p>Antes de publicar, são duas rodadas de ajuste. A página só vai ao ar quando você aprovar.</p></details>
+            <details><summary>Tem mensalidade?</summary><p>Não. O domínio fica no seu nome e o primeiro ano de hospedagem está incluído. Mudanças depois da entrega são combinadas à parte, só se você pedir.</p></details>
+            <details><summary>Eu preciso escrever os textos ou tirar fotos?</summary><p>Não precisa chegar com nada pronto. Na conversa de 15 minutos eu entendo o que você faz e escrevo os textos; você só confere. Se tiver fotos do espaço, melhor; se não, a gente combina.</p></details>
           </div>
         </section>
 
@@ -267,13 +268,13 @@ export default async function ComoFunciona({ searchParams }: Props) {
           <figure className={styles.finalFoto}><Image src="/images/como-funciona/mensagem-cozinha.webp" alt="A mesma mulher, de dia, sorrindo enquanto manda uma mensagem pelo celular" fill sizes="(min-width: 900px) 34vw, 80vw" /></figure>
           <div className={styles.finalTexto}>
             <h2 id="cf-final">Quer ver como ficaria a sua?</h2>
-            <p>Responda <strong>“quero ver”</strong> na nossa conversa do WhatsApp. Eu monto uma prévia com o seu perfil, sem compromisso.</p>
-            <p className={styles.outro}>Chegou aqui por outro caminho? <a href={contato} target="_blank" rel="noopener noreferrer">Fale comigo pelo WhatsApp</a></p>
+            <p>Eu monto uma prévia com o seu perfil, sem compromisso. É só responder <strong>“quero ver”</strong> na nossa conversa do WhatsApp, ou tocar no botão.</p>
+            <a className={styles.finalBotao} href={contato} target="_blank" rel="noopener noreferrer"><span className={styles.ctaPonto} aria-hidden="true" />Quero ver como ficaria a minha</a>
           </div>
         </section>
       </main>
 
-      <footer className={styles.footer}><span>Gabriel Batista Digital</span><span>Páginas para profissionais de saúde e estética. Sem promessa de resultado: o que muda é o caminho até você.</span></footer>
+      <footer className={styles.footer}><span>Gabriel Batista Digital</span><span>Páginas para profissionais e clínicas. Sem promessa de resultado: o que muda é o caminho até você.</span></footer>
     </ComoFuncionaReveal>
   </div>;
 }
