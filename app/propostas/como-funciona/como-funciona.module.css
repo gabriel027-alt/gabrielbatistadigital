@@ -85,7 +85,7 @@
 .barra{display:flex;gap:4px;width:100%;max-width:220px;margin-top:4px}
 .barra i{flex:1;height:3px;border-radius:2px;background:currentColor;opacity:.18;transition:opacity .3s}
 .barra i[data-on]{opacity:.85}
-.celular{width:100%;padding:11px;border-radius:44px;background:#1a1411;box-shadow:0 30px 60px -30px #2b211d80,inset 0 0 0 1px #ffffff14}
+.celular{width:100%;padding:11px;border-radius:44px;background:#1a1411;box-shadow:0 30px 60px -30px #2b211d80}
 .tela{position:relative;height:540px;border-radius:34px;background:#fff;color:#202124;font-size:13px;line-height:1.4;overflow:hidden}
 .tela::before{content:"";position:absolute;z-index:5;top:10px;left:50%;width:84px;height:22px;border-radius:12px;background:#1a1411;transform:translateX(-50%)}
 .quadro{position:absolute;inset:0;display:flex;flex-direction:column;gap:10px;padding:44px 14px 14px;animation:surge .35s ease both}
@@ -482,7 +482,14 @@
 .diferenciais li:hover{transform:translateY(-3px);box-shadow:0 14px 30px -18px #2b211d66}
 /* Consent in the page flow, on the dark of the opening. */
 .consentimento:empty{display:none}
-.consentimento{background:#201714;padding:0 5vw}
+/* The cookie notice as one quiet line inside the dark top, not a light card with its own border and a gap under it
+   (the user's review, 18/12/2026). Layout only; the banner keeps its behaviour and texts. */
+.consentimento{display:flow-root;background:#201714;padding:12px max(6vw,16px) 0}
+.consentimento [role=dialog]{margin:0;padding:12px 14px;border:0;border-radius:14px;background:#ffffff0d;color:#d9c8bb;font-size:12.5px;line-height:1.5}
+.consentimento [role=dialog] p{margin:0 0 10px}
+.consentimento [role=dialog] a{color:#ffbc95}
+.consentimento [role=dialog] button{min-height:38px;border-color:#ffbc9566;color:#ffbc95}
+.consentimento [role=dialog] button:hover,.consentimento [role=dialog] button:focus-visible{background:#ffbc95;color:#201714}
 .cookiesBotao{padding:0;border:0;background:none;color:inherit;font:inherit;text-decoration:underline;cursor:pointer}
 .footer a{color:inherit}
 
@@ -501,3 +508,14 @@
 
 @media(prefers-reduced-motion:reduce){.deslizeDedo::before{animation:none;transform:none;opacity:.9}}
 @media(max-width:899px){.fraseCena{font-size:15px}}
+
+/* Fewer boxes inside boxes (the user's review, 18/12/2026): the two paths of each funnel stage are lines, not cards
+   inside the card; the offer label and button never break in two lines on a phone. */
+.funilHoje,.funilPagina{padding:2px 0 2px 12px;border-radius:0;background:none;border-left:2px solid currentColor}
+.funilHoje{background:none;color:#7a3a20}
+.funilPagina{background:none;color:#14502f}
+@media(max-width:899px){
+  .ofertaSelo{align-self:stretch;padding:0;border-radius:0;background:none;color:#ffbc95;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+  .ofertaBotao,.finalBotao{align-self:stretch;width:100%;padding:0 18px;font-size:15px;white-space:nowrap}
+  .oferta{padding:24px 20px}
+}
