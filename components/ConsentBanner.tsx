@@ -19,6 +19,7 @@ function loadGoogle() {
   win.__gbGtag = true;
   win.dataLayer = win.dataLayer || [];
   // gtag must push the arguments object itself.
+  // eslint-disable-next-line prefer-rest-params -- Google gtag queues an Arguments object, not an array.
   win.gtag = function gtag() { win.dataLayer!.push(arguments); } as Gtag;
   win.gtag("consent", "default", { ad_storage: "granted", analytics_storage: "granted", ad_user_data: "granted", ad_personalization: "denied" });
   win.gtag("js", new Date());
@@ -46,7 +47,7 @@ function forgetGoogle() {
  * `afterHero`: on the homepage the question waits until the visitor has scrolled past half of the first screen (or
  * 25 s), so it never covers the name and the brand dot's arrival scene (18/11/2026). Nothing loads before the answer.
  */
-export function ConsentBanner({ copy, afterHero = false }: { copy: PrivacyCopy; afterHero?: boolean }) {
+export function ConsentBanner({ copy, afterHero = false, inline = false }: { copy: PrivacyCopy; afterHero?: boolean; inline?: boolean }) {
   const [open, setOpen] = useState(false);
   useEffect(() => {
     if (!analyticsEnabled) return;
@@ -71,7 +72,7 @@ export function ConsentBanner({ copy, afterHero = false }: { copy: PrivacyCopy; 
     if (granted) loadGoogle(); else forgetGoogle();
     setOpen(false);
   };
-  return <div className={styles.banner} role="dialog" aria-live="polite" aria-label={copy.banner.policy} data-consent-banner>
+  return <div className={`${styles.banner}${inline ? ` ${styles.inline}` : ""}`} role="dialog" aria-live="polite" aria-label={copy.banner.policy} data-consent-banner>
     <p>{copy.banner.text} <a href={copy.path}>{copy.banner.policy}</a></p>
     <div className={styles.actions}>
       <button type="button" onClick={() => decide(false)} data-consent="reject">{copy.banner.reject}</button>

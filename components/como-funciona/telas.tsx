@@ -144,10 +144,10 @@ export function SuaPagina({ c, rolagem = 0 }: { c: Contexto; rolagem?: 0 | 1 | 2
     <div className={styles.janela}><div className={styles.rolagem} style={{ transform: `translateY(${[0, -150, -210][rolagem]}px)` }}>
       <div className={styles.siteTopo}><strong>Seu nome</strong><span>{maiuscula(c.a.procedimento)}{c.cidade ? ` · ${c.cidade}` : ""}</span></div>
       <div className={styles.siteFoto}><Image src="/images/como-funciona/espaco.webp" alt="" fill sizes="270px" /></div>
-      <div className={styles.siteBloco}><b>Como funciona</b><span>Uma avaliação antes da primeira sessão, para entender o que você procura.</span></div>
+      <div className={styles.siteBloco}><b>Como funciona</b><span>O que acontece no primeiro atendimento, passo a passo, antes de você agendar.</span></div>
       <div className={styles.siteBloco}><b>Para quem é indicado</b><span>O que pode e o que não pode ser feito, explicado antes de agendar.</span></div>
       <div className={styles.siteBloco}><b>Endereço e horários</b><span>{c.cidade || "Sua cidade"} · segunda a sábado</span></div>
-      <span className={styles.siteBotao}>Agendar avaliação</span>
+      <span className={styles.siteBotao}>{c.a.botao}</span>
     </div></div>
   </div>;
 }
@@ -168,7 +168,7 @@ export function Quiz({ c, passo, escolha }: { c: Contexto; passo: 0 | 1; escolha
   return <div className={styles.site}>
     <div className={styles.navegador}>seunome.com.br</div>
     <div className={styles.quiz}>
-      <small>Agendar avaliação · {passo + 1} de 2</small>
+      <small>{c.a.botao} · {passo + 1} de 2</small>
       <span className={styles.quizBarra}><i style={{ width: passo === 0 ? "50%" : "100%" }} /></span>
       <strong>{pergunta}</strong>
       {opcoes.map((o, n) => <span key={o} className={styles.quizOpcao} data-escolhida={escolha === n ? "" : undefined}>{o}</span>)}

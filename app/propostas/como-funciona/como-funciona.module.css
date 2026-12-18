@@ -75,10 +75,10 @@
    taps and scrolls, on screens that keep the layout and colours of Google, Instagram and WhatsApp (never a logo).
    Competitors are generic. Every phone says "Simulação". */
 /* The scene: a tall stretch of page (one screen height per beat) with the phone and its caption pinned inside. */
-.palco{--batidas:3;position:relative;height:calc(100svh + var(--batidas) * 58svh);margin:0}
+.palco{--batidas:3;position:relative;height:calc(100svh + var(--batidas) * 40svh);margin:0}
 .fixo{position:sticky;top:72px;display:flex;justify-content:center;height:calc(100svh - 72px);padding:8px 0 16px}
 .cena{display:flex;flex-direction:column;align-items:center;gap:12px;width:min(300px,84vw)}
-@media(min-width:900px){.palco{height:calc(100vh + var(--batidas) * 62vh)}.fixo{top:72px;align-items:center;height:calc(100vh - 72px);padding:0}}
+@media(min-width:900px){.palco{height:calc(100vh + var(--batidas) * 48vh)}.fixo{top:72px;align-items:center;height:calc(100vh - 72px);padding:0}}
 .etapaCena{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;opacity:.7}
 .fraseCena{font-size:17px;font-weight:600;line-height:1.35;animation:legenda .45s cubic-bezier(.2,.7,.2,1) both}
 @keyframes legenda{from{opacity:0;transform:translateY(8px)}}
@@ -266,9 +266,21 @@
 .funil h2,.duelo h2,.contaSecao h2,.porque h2{max-width:900px;font-size:clamp(32px,4.6vw,58px);margin-bottom:18px}
 .funilSub{max-width:640px;margin:0 0 40px;color:var(--soft);font-size:clamp(17px,1.5vw,19px)}
 .etapasFunil{display:grid;gap:14px;margin:0;padding:0;list-style:none}
-.etapasFunil li{display:grid;gap:10px;padding:22px;border-radius:20px;background:var(--paper);box-shadow:0 1px 0 #2b211d14;
-  /* Each stage is a little narrower, like a funnel. */
-  margin-inline:calc(var(--n) * 1.2%)}
+.etapasFunil li{position:relative;display:grid;gap:10px;padding:22px 22px 34px;border-radius:20px;background:var(--paper);box-shadow:0 1px 0 #2b211d14;overflow:clip}
+/* Two bars at the foot of each stage: copper narrows stage by stage, green stays wide. They grow as the stage enters. */
+.funilBarras{position:absolute;left:22px;right:22px;bottom:12px;display:grid;gap:4px}
+.funilBarras i{display:block;height:5px;width:calc(var(--w) * 100%);border-radius:5px;background:#c97a52;transform-origin:left;transition:transform 1s cubic-bezier(.2,.8,.2,1) calc(var(--n,0) * 80ms)}
+.funilBarras i+i{background:#2f8a5c}
+.funilLegenda{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;margin:18px 0 0;color:var(--soft);font-size:13px}
+.funilLegenda span{display:inline-flex;align-items:center;gap:8px;font-weight:600}
+.funilLegenda i{width:22px;height:5px;border-radius:5px;background:#c97a52}
+.funilLegenda span+span i{background:#2f8a5c}
+.funilLegenda small{flex-basis:100%;font-size:12px}
+@supports (animation-timeline:view()){
+  .funilBarras i{animation:barra linear both;animation-timeline:view();animation-range:entry 20% cover 45%;transition:none}
+}
+@keyframes barra{from{transform:scaleX(0)}}
+@media(prefers-reduced-motion:reduce){.funilBarras i{animation:none}}
 .funilNumero{font-size:13px;font-weight:700;color:var(--copper)}
 .etapasFunil strong{font-family:var(--cf-display),sans-serif;font-size:26px;font-weight:500;letter-spacing:-.02em}
 .funilHoje,.funilPagina{display:flex;flex-direction:column;gap:2px;margin:0;padding:10px 12px;border-radius:12px;font-size:15px;line-height:1.45}
@@ -376,20 +388,45 @@
   .trilhaRotulo{position:absolute;left:38px;padding:4px 10px;border-radius:8px;background:var(--dark);color:var(--paper);font-size:12px;white-space:nowrap;opacity:0;transform:translateX(-6px);transition:opacity .25s,transform .25s;pointer-events:none}
   .trilha li a:hover .trilhaRotulo,.trilha li a:focus-visible .trilhaRotulo{opacity:1;transform:none}
   /* The steps leave room for the rail, so it never touches the text. */
-  .passo{padding-left:max(5vw,104px)}
+  .passo,.funil{padding-left:max(5vw,104px)}
+}
+/* The count of the ways out: the dot dims with each loss passed and lights up again with the page. */
+.trilhaPonto{filter:saturate(calc(1 - var(--perdas,0) * .2)) brightness(calc(1 - var(--perdas,0) * .08));transition:top .1s linear,filter .5s}
+.trilha[data-aberto] .trilhaPonto{box-shadow:0 0 0 5px #ffbc9566,0 0 18px #ef5a4a;animation:acende .7s cubic-bezier(.2,.8,.2,1)}
+@keyframes acende{40%{transform:translate(-50%,-50%) scale(1.7)}}
+.trilhaConta{display:block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;animation:conta .45s cubic-bezier(.2,.8,.2,1)}
+.trilha[data-aberto] .trilhaConta{color:#ffbc95}
+@keyframes conta{from{opacity:0;transform:translateY(6px)}}
+.trilhaAgora{display:none}
+@media(min-width:1100px){
+  .trilhaConta{position:absolute;left:50%;top:calc(100% + 10px);transform:translateX(-50%);padding:5px 10px;border-radius:999px;background:var(--dark);color:var(--paper);font-size:10px}
+  .trilha[data-aberto] .trilhaConta{background:var(--dark)}
 }
 @media(max-width:1099px){
-  .trilha{left:0;right:0;top:72px;height:3px;background:#2b211d26}
-  .trilha ol{display:none}
-  .trilhaLinha{inset:0;background:linear-gradient(90deg,#c4372b,#c4372b) 0 0/calc(var(--progresso) * 100%) 100% no-repeat}
-  .trilhaPonto{width:10px;height:10px;top:50%;left:calc(var(--progresso) * 100%);transform:translate(-50%,-50%)}
+  .trilha{left:0;right:0;top:72px;height:34px;display:flex;align-items:center;gap:12px;padding:0 5vw;background:#201714f2;color:var(--paper);border-top:1px solid #ffffff12}
+  .trilha ol{order:2;display:flex;gap:7px;margin-left:auto}
+  .trilha li a{display:block;width:8px;height:8px;border-radius:50%;background:#ffffff26;font-size:0;transition:transform .3s,background .3s}
+  .trilha li[data-perda] a{background:#a24a2a88}
+  .trilha li[data-feito] a{background:#ffffff66}
+  .trilha li[data-perda][data-feito] a{background:#c97a52}
+  .trilha li[data-atual] a{background:var(--vermelho);transform:scale(1.5);box-shadow:0 0 0 3px #c4372b44}
+  .trilhaNumero,.trilhaRotulo{display:none}
+  .trilhaLinha{left:0;right:0;bottom:0;height:2px;background:linear-gradient(90deg,#c4372b,#ef5a4a) 0 0/calc(var(--progresso) * 100%) 100% no-repeat}
+  .trilhaPonto{display:none}
+  .trilhaAgora{order:0;display:flex;align-items:center;gap:7px;min-width:0;overflow:hidden;font-size:12px;font-weight:600;white-space:nowrap;text-overflow:ellipsis}
+  .trilhaAgora b{display:grid;place-items:center;flex:none;width:18px;height:18px;border-radius:50%;background:var(--vermelho);font-size:10px}
+  .trilhaConta{order:1;flex:none;color:#ffbc95cc;font-size:10px}
+  /* The pinned phones start under the strip. */
+  .fixo{top:106px;height:calc(100svh - 106px)}
 }
-
+@media(max-width:899px){.fixo{height:calc(100svh - 106px - 66px)}}
+@media(max-width:380px){.trilha li a{width:6px;height:6px}.trilha ol{gap:5px}}
+@media(prefers-reduced-motion:reduce){.trilhaConta,.trilha[data-aberto] .trilhaPonto{animation:none}}
 /* The call that stays: on phones a pill at the bottom (the pinned phones leave room for it); on wide screens the
    header button does this job. */
 .ctaFixo{position:fixed;left:50%;bottom:14px;z-index:30;display:none;align-items:center;gap:10px;min-height:50px;padding:0 22px;border-radius:999px;background:var(--dark);color:var(--paper);font-weight:700;text-decoration:none;box-shadow:0 14px 30px -10px #000a;transform:translate(-50%,160%);transition:transform .45s cubic-bezier(.2,.8,.2,1);white-space:nowrap}
 .ctaFixo[data-visivel]{transform:translate(-50%,0)}
-@media(max-width:899px){.ctaFixo{display:inline-flex}.fixo{height:calc(100svh - 72px - 66px)}}
+@media(max-width:899px){.ctaFixo{display:inline-flex}}
 .ctaPonto{flex:none;width:10px;height:10px;border-radius:50%;background:var(--vermelho);animation:pulsa 1.8s ease-in-out infinite}
 @keyframes pulsa{50%{box-shadow:0 0 0 6px #c4372b33}}
 .chamada{display:flex;justify-content:center;margin:0;padding:24px 0 clamp(56px,10vh,100px)}
@@ -423,3 +460,28 @@
 .faq summary::after{content:"+";flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--dark);color:var(--paper);font-weight:400;transition:transform .3s}
 .faq details[open] summary::after{transform:rotate(45deg)}
 .faq details p{margin:0;padding:0 22px 22px;color:var(--soft)}
+/* The calls after the offer and at the closing. */
+.ofertaBotao,.finalBotao{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:54px;margin-top:12px;padding:0 26px;border-radius:999px;font-weight:700;text-decoration:none;transition:transform .2s}
+.ofertaBotao{align-self:flex-start;background:#ffbc95;color:var(--dark)}
+.finalBotao{background:var(--dark);color:var(--paper)}
+.ofertaBotao:hover,.finalBotao:hover{transform:translateY(-2px)}
+/* Side by side on a phone: a switch between the two paths above a single phone. */
+.troca{display:flex;gap:4px;margin:0 auto 10px;padding:4px;border-radius:999px;background:#2b211d14;width:max-content}
+.troca button{min-height:34px;padding:0 14px;border:0;border-radius:999px;background:transparent;color:var(--soft);font:inherit;font-size:13px;font-weight:700;cursor:pointer;transition:background .3s,color .3s}
+.troca button[aria-pressed="true"]{background:var(--dark);color:var(--paper)}
+.troca button:last-child[aria-pressed="true"]{background:#1f7a4d}
+/* Who does the work, before the reasons. */
+.quemFaz{display:flex;align-items:center;gap:18px;max-width:640px;margin:8px 0 6px}
+.quemFoto{position:relative;flex:none;width:84px;height:84px;border-radius:50%;overflow:hidden;box-shadow:0 0 0 3px var(--paper),0 0 0 5px #c4372b}
+.quemFoto img{object-fit:cover;object-position:50% 28%}
+.quemFaz p{margin:0;color:var(--soft);font-size:16px;line-height:1.5}
+.quemFaz strong{display:block;color:var(--ink,#201714);font-size:17px}
+/* One line drawing per reason, in the red of the dot. */
+.icone{width:30px;height:30px;margin-bottom:6px;fill:none;stroke:#c4372b;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.diferenciais li{transition:transform .3s,box-shadow .3s}
+.diferenciais li:hover{transform:translateY(-3px);box-shadow:0 14px 30px -18px #2b211d66}
+/* Consent in the page flow, on the dark of the opening. */
+.consentimento:empty{display:none}
+.consentimento{background:#201714;padding:0 5vw}
+.cookiesBotao{padding:0;border:0;background:none;color:inherit;font:inherit;text-decoration:underline;cursor:pointer}
+.footer a{color:inherit}

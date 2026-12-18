@@ -8,3 +8,7 @@
 .actions button:focus-visible{outline:3px solid #8a2219;outline-offset:3px}
 /* Phones: above the floating menu at the bottom. */
 @media(max-width:700px){.banner{left:12px;right:12px;bottom:84px;max-width:none}}
+
+/* Clinics: an in-flow notice keeps the contact actions accessible at every viewport. */
+.banner.inline{position:relative;left:auto;right:auto;bottom:auto;z-index:auto;max-width:none;margin:0 5vw 24px;box-shadow:none;border:1px solid #514b4733;backdrop-filter:none}
+.inline .actions{max-width:420px}
