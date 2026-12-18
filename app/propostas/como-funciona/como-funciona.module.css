@@ -548,3 +548,5 @@
 @media(max-width:899px){.heroCta,.solucaoCta{width:100%}}
 .finalFechar{display:inline-block;margin-top:16px;color:inherit;font-weight:600;text-underline-offset:4px}
 @media(min-width:900px){.finalFechar{margin-left:20px}}
+
+.finalGarantia{margin-top:14px;font-size:14px;opacity:.75}
