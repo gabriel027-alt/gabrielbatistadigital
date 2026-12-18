@@ -22,11 +22,11 @@ export const metadata: Metadata = {
 
 type Props = { searchParams: Promise<{ para?: string; cidade?: string }> };
 
-/** One step: the text on one side, the simulated phone on the other. */
+/** One step: the text on one side, and the pinned phone that the reader's scroll moves forward on the other. */
 function Passo({ numero, rotulo, titulo, children, cena, rotuloCena, virada = false, id }: { numero: string; rotulo: React.ReactNode; titulo: string; children: React.ReactNode; cena: Quadro[]; rotuloCena: string; virada?: boolean; id?: string }) {
   return <li className={`${styles.passo} ${virada ? styles.virada : ""}`} id={id} data-passo>
     <div className={styles.texto}><p className={styles.numero}>{numero} · {rotulo}</p><h2>{titulo}</h2>{children}</div>
-    <Cena quadros={cena} rotulo={rotuloCena} />
+    <Cena quadros={cena} rotulo={rotuloCena} etapa={<>Passo {numero.split(" ")[0]}<span aria-hidden="true"> · </span>{rotulo}</>} />
   </li>;
 }
 
@@ -41,7 +41,8 @@ export default async function ComoFunciona({ searchParams }: Props) {
   const pedido = `Olá! Vi sua página e quero agendar ${a.quem === "cliente" ? "uma consulta" : a.procedimento}. Tem horário no sábado?`;
   const resposta = "Oi! Tenho sábado às 10h. Posso reservar para você?";
 
-  // Finger positions are % of the phone screen; each list is one scene, played when it comes into view.
+  // Finger positions are % of the phone screen. Each list is one scene; each screen with a legenda is one beat, moved
+  // forward by the reader's scroll, and the screens after it without one play on their own.
   const busca: Quadro[] = [
     { tela: <GoogleInicio c={c} />, ms: 1200, dedo: { x: 50, y: 30 }, legenda: "Ela abre o Google." },
     { tela: <GoogleInicio c={c} teclado />, ms: 500, dedo: { x: 50, y: 30, toque: true } },
@@ -56,8 +57,8 @@ export default async function ComoFunciona({ searchParams }: Props) {
     { tela: <SiteConcorrente c={c} />, ms: 2200, legenda: "Ela entra no site de um concorrente." },
   ];
   const perfil: Quadro[] = [
-    { tela: <IgBusca c={c} />, ms: 2600, legenda: "Mesmo quem procura no Instagram…" },
-    { chave: "igb", tela: <IgBusca c={c} digitando={false} />, ms: 900, dedo: { x: 40, y: 32 }, legenda: "…acha você no meio de outros perfis." },
+    { tela: <IgBusca c={c} />, ms: 2600, legenda: "Mesmo quem procura no Instagram acha você no meio de outros perfis." },
+    { chave: "igb", tela: <IgBusca c={c} digitando={false} />, ms: 900, dedo: { x: 40, y: 32 } },
     { chave: "igb", tela: <IgBusca c={c} digitando={false} />, ms: 500, dedo: { x: 40, y: 32, toque: true } },
     { chave: "igp", tela: <IgPerfil c={c} />, ms: 1700, legenda: "Abre o seu perfil." },
     { chave: "igp", tela: <IgPerfil c={c} duvidas />, ms: 2200, legenda: "E as dúvidas ficam sem resposta." },
@@ -79,11 +80,11 @@ export default async function ComoFunciona({ searchParams }: Props) {
     { chave: "rv", tela: <GoogleResultados c={c} comVoce rolagem={1} />, ms: 1500, dedo: { x: 60, y: 70, arrasta: true } },
     { chave: "rv", tela: <GoogleResultados c={c} comVoce rolagem={1} />, ms: 600, dedo: { x: 45, y: 58, toque: true }, legenda: "Ela toca na sua página." },
     { chave: "site", tela: <SuaPagina c={c} />, ms: 1700, legenda: "Vê quem você é e o seu espaço." },
-    { chave: "site", tela: <SuaPagina c={c} rolagem={1} />, ms: 2000, dedo: { x: 60, y: 70, arrasta: true }, legenda: "Entende como funciona e para quem é." },
-    { chave: "site", tela: <SuaPagina c={c} rolagem={2} />, ms: 1300, dedo: { x: 60, y: 70, arrasta: true }, legenda: "Vê onde fica e os horários." },
+    { chave: "site", tela: <SuaPagina c={c} rolagem={1} />, ms: 2000, dedo: { x: 60, y: 70, arrasta: true }, legenda: "Entende como funciona, para quem é e onde fica." },
+    { chave: "site", tela: <SuaPagina c={c} rolagem={2} />, ms: 1300, dedo: { x: 60, y: 70, arrasta: true } },
     { chave: "site", tela: <SuaPagina c={c} rolagem={2} />, ms: 600, dedo: { x: 50, y: 72, toque: true }, legenda: "E chama no WhatsApp." },
-    { chave: "zap", tela: <Zap nome="Seu nome" status="online" campo={pedido} digitandoCampo />, ms: 3400, legenda: "A mensagem já diz o que ela quer." },
-    { chave: "zap", tela: <Zap nome="Seu nome" status="online" mensagens={[{ de: "eu", texto: pedido, hora: "10:42" }]} />, ms: 1800, legenda: "Enviada." },
+    { chave: "zap", tela: <Zap nome="Seu nome" status="online" campo={pedido} digitandoCampo />, ms: 3400, legenda: "A mensagem já diz o que ela quer, e ela envia." },
+    { chave: "zap", tela: <Zap nome="Seu nome" status="online" mensagens={[{ de: "eu", texto: pedido, hora: "10:42" }]} />, ms: 1800 },
   ];
   const conversa: Quadro[] = [
     { tela: <Notificacao texto={pedido} />, ms: 2200, legenda: "No seu celular, a mensagem chega pronta." },
