@@ -6,6 +6,7 @@ import { Arrow } from "@/components/ui/icons";
 import { ComoFuncionaReveal } from "@/components/ComoFuncionaReveal";
 import { Cena, type Quadro } from "@/components/como-funciona/Cena";
 import { Conta } from "@/components/como-funciona/Conta";
+import { Trilha } from "@/components/como-funciona/Trilha";
 import { Feed, GoogleInicio, GoogleResultados, IgBusca, IgPerfil, Notificacao, Quiz, SiteConcorrente, SuaPagina, TelaInicial, Zap, type Contexto } from "@/components/como-funciona/telas";
 import { areaDe, cidadeDe, oferta } from "@/lib/como-funciona";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
@@ -24,8 +25,8 @@ export const metadata: Metadata = {
 type Props = { searchParams: Promise<{ para?: string; cidade?: string }> };
 
 /** One step: the text on one side, and the pinned phone that the reader's scroll moves forward on the other. */
-function Passo({ numero, rotulo, titulo, children, cena, rotuloCena, virada = false, id }: { numero: string; rotulo: React.ReactNode; titulo: string; children: React.ReactNode; cena: Quadro[]; rotuloCena: string; virada?: boolean; id?: string }) {
-  return <li className={`${styles.passo} ${virada ? styles.virada : ""}`} id={id} data-passo>
+function Passo({ numero, rotulo, titulo, children, cena, rotuloCena, virada = false }: { numero: string; rotulo: React.ReactNode; titulo: string; children: React.ReactNode; cena: Quadro[]; rotuloCena: string; virada?: boolean; id?: string }) {
+  return <li className={`${styles.passo} ${virada ? styles.virada : ""}`} id={`cf-passo-${numero.split(" ")[0]}`} data-passo>
     <div className={styles.texto}><p className={styles.numero}>{numero} · {rotulo}</p><h2>{titulo}</h2>{children}</div>
     <Cena quadros={cena} rotulo={rotuloCena} etapa={<>Passo {numero.split(" ")[0]}<span aria-hidden="true"> · </span>{rotulo}</>} />
   </li>;
@@ -133,17 +134,22 @@ export default async function ComoFunciona({ searchParams }: Props) {
 
   return <div className={`${styles.page} ${display.variable}`}>
     <ComoFuncionaReveal>
+      {/* The opening: the "g" of the brand and its red dot, which then opens the page. CSS only, so the page shows
+          without JavaScript; once a session, and never with reduced motion. */}
+      <div id="cf-intro" className={styles.intro} aria-hidden="true"><span className={styles.introMarca}><span className={styles.introG}>g</span><span className={styles.introPonto} /></span><span className={styles.introFrase}>o caminho até você</span></div>
+      <script dangerouslySetInnerHTML={{ __html: `try{if(sessionStorage.getItem("cf-intro"))document.head.insertAdjacentHTML("beforeend","<style>#cf-intro{display:none!important}</style>");sessionStorage.setItem("cf-intro","1")}catch(e){}` }} />
+      <Trilha contato={contato} passos={[{ rotulo: "A busca", perda: false }, { rotulo: "Os concorrentes", perda: true }, { rotulo: "O perfil", perda: true }, { rotulo: "O anúncio", perda: true }, { rotulo: "Uma conta só", perda: true }, { rotulo: "Com a página", perda: false }, { rotulo: "A conversa", perda: false }]} />
       <a className={styles.skip} href="#cf-conteudo">Pular para o conteúdo</a>
       <header className={styles.header}>
         <Link className={styles.logo} href="/">Gabriel<span aria-hidden="true">•</span>Batista</Link>
-        <a className={styles.headerLink} href="#cf-proximo">O próximo passo <span aria-hidden="true">↓</span></a>
+        <a className={styles.headerLink} href={contato} target="_blank" rel="noopener noreferrer"><span className={styles.ctaPonto} aria-hidden="true" />Quero ver a minha</a>
       </header>
 
       <main id="cf-conteudo">
         <section className={styles.hero} aria-labelledby="cf-titulo">
           <div className={styles.heroTexto}>
             <p className={styles.eyebrow}>O caminho até você</p>
-            <h1 id="cf-titulo">Onde seus {a.quemPlural} se perdem antes de chegar até você.</h1>
+            <h1 id="cf-titulo">Onde seus {a.quemPlural} se perdem antes de chegar até você<span className={styles.ponto}>.</span></h1>
             <p className={styles.sub}>Acompanhe, tela por tela, alguém procurando {a.procedimento} {ondeBusca}: o que acontece hoje, quando tudo está só no Instagram, e o que muda com uma página sua, até a mensagem chegar no seu WhatsApp.</p>
             <a className={styles.descer} href="#cf-passo-1">Ver o caminho <span aria-hidden="true">↓</span></a>
           </div>
@@ -201,6 +207,7 @@ export default async function ComoFunciona({ searchParams }: Props) {
             <p>Role a página e acompanhe os dois celulares juntos: à esquerda, o caminho de hoje, só com o Instagram; à direita, o mesmo momento com uma página sua.</p>
           </div>
           <Cena quadros={duelo} lados={["Só Instagram", "Com uma página"]} rotulo="Simulação lado a lado: o caminho só com o Instagram e o caminho com uma página" etapa={<>Lado a lado</>} />
+          <p className={styles.chamada}><a href={contato} target="_blank" rel="noopener noreferrer"><span className={styles.ctaPonto} aria-hidden="true" />Quero o caminho da direita</a></p>
         </section>
 
         <section className={styles.contaSecao} aria-labelledby="cf-conta">
@@ -210,6 +217,18 @@ export default async function ComoFunciona({ searchParams }: Props) {
             <p className={styles.funilSub}>Coloque o seu número. A conta usa só o que você digitar.</p>
           </div>
           <Conta preco={promocao ? oferta.preco : oferta.depois} quem={a.quem} quemPlural={a.quemPlural} />
+        </section>
+
+        <section className={styles.duvidasSecao} aria-labelledby="cf-duvidas">
+          <p className={styles.eyebrow}>Antes de decidir</p>
+          <h2 id="cf-duvidas">As dúvidas de quem está decidindo.</h2>
+          <div className={styles.faq}>
+            <details><summary>Meu Instagram já funciona bem. Preciso mesmo de uma página?</summary><p>O Instagram continua sendo a vitrine. A página é o lugar para onde ele leva: onde a pessoa entende, confia e chama já sabendo o que quer. E ela também aparece para quem pesquisa no Google, que hoje não te encontra.</p></details>
+            <details><summary>Em quanto tempo eu apareço no Google?</summary><p>Depende da sua cidade, da concorrência e do tempo. Não existe prazo garantido, e quem promete isso está chutando. A página é a base que hoje falta para o Google ter onde te mostrar.</p></details>
+            <details><summary>E se eu não gostar?</summary><p>Antes de publicar, são duas rodadas de ajuste. A página só vai ao ar quando você aprovar.</p></details>
+            <details><summary>Tem mensalidade?</summary><p>Não. O domínio fica no seu nome e o primeiro ano de hospedagem está incluído. Mudanças depois da entrega são combinadas à parte, só se você pedir.</p></details>
+            <details><summary>Eu preciso escrever os textos ou tirar fotos?</summary><p>Não precisa chegar com nada pronto. Na conversa de 15 minutos eu entendo o que você faz e escrevo os textos; você só confere. Se tiver fotos do espaço, melhor; se não, a gente combina.</p></details>
+          </div>
         </section>
 
         <section className={styles.porque} aria-labelledby="cf-porque">
@@ -232,7 +251,7 @@ export default async function ComoFunciona({ searchParams }: Props) {
           </ol>
           <div className={styles.oferta}>
             {promocao ? <>
-              <p className={styles.ofertaSelo}>Oferta de dezembro · fechamentos até {oferta.ate}</p>
+              <p className={styles.ofertaSelo}>Oferta de dezembro · para as 3 primeiras páginas, até {oferta.ate}</p>
               <p className={styles.ofertaPreco}><s>{reais(oferta.depois)}</s> <b>{reais(oferta.preco)}</b></p>
               <p>Metade no início e metade na entrega, pelo Pix. Depois de {oferta.ate}, o valor volta para {reais(oferta.depois)}.</p>
             </> : <>

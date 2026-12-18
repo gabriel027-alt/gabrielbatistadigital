@@ -78,12 +78,15 @@ export function Cena({ quadros, rotulo, etapa, lados }: { quadros: Quadro[]; rot
       const total = Math.max(1, r.height - fixo.offsetHeight);
       // Pinned (with a little slack so a beat starts when the phone has settled), and not yet scrolled past.
       setAtiva(percorrido > -40 && percorrido < total + 40);
+      // The 3D: the phone comes up from tilted back as it reaches its place, and turns a little as the beats go by.
+      el.style.setProperty("--entrada", String(Math.min(1, Math.max(0, 1 + percorrido / (window.innerHeight * .7)))));
+      el.style.setProperty("--p", String(Math.min(1, Math.max(0, percorrido / total))));
       setBatida(Math.min(inicios.length - 1, Math.max(0, Math.floor((percorrido / total) * inicios.length))));
     };
     const pedir = () => { if (!quadroPedido) quadroPedido = requestAnimationFrame(medir); };
     // Shrink the phone on short screens, so the phone and its caption always fit together.
     const ajustar = () => {
-      const livre = window.innerHeight - (window.innerWidth >= 900 ? 250 : 200) - (lados ? 30 : 0);
+      const livre = window.innerHeight - (window.innerWidth >= 900 ? 250 : 266) - (lados ? 30 : 0);
       // Two phones side by side also have to fit the width: 322 px each with the gap.
       const largura = lados ? (Math.min(el.clientWidth, 720) - 24) / 2 / 330 : 1;
       setEscala(Math.max(lados ? .4 : .62, Math.min(1, livre / ALTURA_CELULAR, largura)));

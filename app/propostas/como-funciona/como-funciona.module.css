@@ -4,12 +4,18 @@
 .page h1,.page h2{font-family:var(--cf-display),var(--font-manrope),sans-serif;font-optical-sizing:auto;font-weight:500;letter-spacing:-.04em;line-height:1.05;margin:0}
 .skip{position:absolute;left:16px;top:-80px;z-index:40;padding:12px 16px;background:var(--dark);color:var(--paper)}
 .skip:focus{top:16px}
-.header{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;padding:14px 5vw;background:#faf6efe6;backdrop-filter:blur(10px)}
-.logo{font-weight:600;color:var(--ink);text-decoration:none;letter-spacing:-.02em}
+.header{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;padding:14px 5vw;background:#201714eb;color:var(--paper);backdrop-filter:blur(10px)}
+.logo{font-weight:600;color:var(--paper);text-decoration:none;letter-spacing:-.02em}
 .logo span{color:#c4372b;margin:0 4px}
-.headerLink{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-size:14px;font-weight:600;color:var(--ink);text-decoration:none}
+.headerLink{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;background:var(--peach-2,#ffbc95);font-size:14px;font-weight:700;color:var(--dark);text-decoration:none;transition:transform .2s}
+.headerLink:hover{transform:translateY(-1px)}
 
-.hero{display:grid;gap:40px;align-items:center;padding:clamp(40px,10vh,120px) 5vw clamp(56px,10vh,110px)}
+.hero{display:grid;gap:40px;align-items:center;padding:clamp(40px,10vh,120px) 5vw clamp(56px,10vh,110px);background:radial-gradient(ellipse at 80% 20%,#4a2a1f 0%,transparent 55%),var(--dark);color:#ecdcd0}
+.hero h1{color:var(--paper)}
+.hero .eyebrow{color:#ffbc95}
+.hero .sub{color:#cdb9ab}
+.hero .descer{background:#ffbc95;color:var(--dark)}
+.hero .descer:hover{background:#ffd0b0}
 .heroFoto{position:relative;margin:0;aspect-ratio:3/4;max-height:70svh;width:100%;border-radius:24px;overflow:hidden;background:#201714}
 .heroFoto img{object-fit:cover;object-position:50% 40%}
 @media(min-width:900px){.hero{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);min-height:calc(100svh - 72px)}.heroFoto{max-height:78svh;justify-self:end}}
@@ -332,3 +338,88 @@
 .ofertaPreco b{font-weight:500;color:var(--paper)}
 .oferta ul{display:grid;gap:6px;margin:8px 0 0;padding:0;list-style:none}
 .oferta li::before{content:"✓ ";color:#ffbc95;font-weight:700}
+
+/* The brand's signature (17/12/2026): the red dot of the "g." mark. It ends the headline, marks every section and
+   travels the rail as the person on her way. */
+.page{--vermelho:radial-gradient(circle at 35% 30%,#ef5a4a 0%,#c4372b 55%,#7a1a12 100%)}
+.ponto{display:inline-block;width:.2em;height:.2em;margin-left:.06em;border-radius:50%;background:var(--vermelho);color:transparent;overflow:hidden;text-indent:100%;white-space:nowrap;vertical-align:baseline;animation:pinga .7s 2.1s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes pinga{from{transform:translateY(-.8em) scale(.4)}}
+.eyebrow::before,.numero::before{content:"";display:inline-block;width:.62em;height:.62em;margin-right:.6em;border-radius:50%;background:var(--vermelho);vertical-align:-.02em}
+
+/* The opening: the "g" rises, the dot falls into place and the page opens out of it. */
+.intro{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:var(--dark);animation:abre .8s 1.55s cubic-bezier(.7,0,.2,1) forwards}
+.introMarca{display:flex;align-items:baseline}
+.introG{font-family:var(--cf-display),sans-serif;font-size:clamp(120px,22vw,220px);font-weight:600;line-height:.8;letter-spacing:-.06em;color:#ffbc95;animation:sobeG .7s .1s cubic-bezier(.2,.8,.2,1) both}
+.introPonto{width:clamp(26px,4.6vw,46px);height:clamp(26px,4.6vw,46px);margin-left:.06em;border-radius:50%;background:var(--vermelho);box-shadow:0 6px 18px #0006;animation:caiPonto .9s .5s cubic-bezier(.3,1.5,.5,1) both}
+.introFrase{font-size:13px;font-weight:700;letter-spacing:.3em;text-transform:uppercase;color:#cdb9ab;animation:sobeG .6s .95s ease both}
+@keyframes sobeG{from{opacity:0;transform:translateY(30px)}}
+@keyframes caiPonto{from{opacity:0;transform:translateY(-160px) scale(.5)}}
+@keyframes abre{0%{clip-path:circle(150% at 58% 46%)}99%{clip-path:circle(0% at 58% 46%);visibility:visible}100%{clip-path:circle(0% at 58% 46%);visibility:hidden}}
+@media(prefers-reduced-motion:reduce){.intro{display:none}.ponto{animation:none}}
+
+/* The rail: the dot travels the seven steps. A pill on the left on wide screens, a thin bar under the header on phones. */
+.trilha{position:fixed;z-index:15;opacity:0;pointer-events:none;transition:opacity .4s}
+.trilha[data-ativa]{opacity:1;pointer-events:auto}
+.trilha ol{margin:0;padding:0;list-style:none}
+.trilhaLinha{position:absolute;display:block;--progresso:0}
+.trilhaPonto{position:absolute;width:14px;height:14px;border-radius:50%;background:var(--vermelho);box-shadow:0 0 0 4px #c4372b33,0 3px 8px #0004}
+@media(min-width:1100px){
+  .trilha{left:20px;top:50%;transform:translateY(-50%);padding:14px 10px;border-radius:999px;background:#faf6efe0;backdrop-filter:blur(8px);box-shadow:0 10px 30px -12px #2b211d55}
+  .trilha ol{position:relative;display:flex;flex-direction:column;gap:14px}
+  .trilhaLinha{left:50%;top:26px;bottom:26px;width:2px;background:#2b211d1f;transform:translateX(-50%)}
+  .trilhaLinha::before{content:"";position:absolute;inset:0 0 auto;height:calc(var(--progresso) * 100%);background:#c4372b}
+  .trilhaPonto{left:50%;top:calc(var(--progresso) * 100%);transform:translate(-50%,-50%);transition:top .1s linear}
+  .trilha li a{position:relative;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--paper);box-shadow:inset 0 0 0 1.5px #2b211d40;color:var(--soft);font-size:11px;font-weight:700;text-decoration:none}
+  .trilha li[data-perda] a{box-shadow:inset 0 0 0 1.5px #a24a2a99;color:var(--copper)}
+  .trilha li[data-feito] a{background:#2b211d14}
+  .trilha li[data-atual] a{background:var(--dark);color:var(--paper);box-shadow:none;transform:scale(1.15)}
+  .trilhaRotulo{position:absolute;left:38px;padding:4px 10px;border-radius:8px;background:var(--dark);color:var(--paper);font-size:12px;white-space:nowrap;opacity:0;transform:translateX(-6px);transition:opacity .25s,transform .25s;pointer-events:none}
+  .trilha li a:hover .trilhaRotulo,.trilha li a:focus-visible .trilhaRotulo{opacity:1;transform:none}
+  /* The steps leave room for the rail, so it never touches the text. */
+  .passo{padding-left:max(5vw,104px)}
+}
+@media(max-width:1099px){
+  .trilha{left:0;right:0;top:72px;height:3px;background:#2b211d26}
+  .trilha ol{display:none}
+  .trilhaLinha{inset:0;background:linear-gradient(90deg,#c4372b,#c4372b) 0 0/calc(var(--progresso) * 100%) 100% no-repeat}
+  .trilhaPonto{width:10px;height:10px;top:50%;left:calc(var(--progresso) * 100%);transform:translate(-50%,-50%)}
+}
+
+/* The call that stays: on phones a pill at the bottom (the pinned phones leave room for it); on wide screens the
+   header button does this job. */
+.ctaFixo{position:fixed;left:50%;bottom:14px;z-index:30;display:none;align-items:center;gap:10px;min-height:50px;padding:0 22px;border-radius:999px;background:var(--dark);color:var(--paper);font-weight:700;text-decoration:none;box-shadow:0 14px 30px -10px #000a;transform:translate(-50%,160%);transition:transform .45s cubic-bezier(.2,.8,.2,1);white-space:nowrap}
+.ctaFixo[data-visivel]{transform:translate(-50%,0)}
+@media(max-width:899px){.ctaFixo{display:inline-flex}.fixo{height:calc(100svh - 72px - 66px)}}
+.ctaPonto{flex:none;width:10px;height:10px;border-radius:50%;background:var(--vermelho);animation:pulsa 1.8s ease-in-out infinite}
+@keyframes pulsa{50%{box-shadow:0 0 0 6px #c4372b33}}
+.chamada{display:flex;justify-content:center;margin:0;padding:24px 0 clamp(56px,10vh,100px)}
+.chamada a{display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:0 24px;border-radius:999px;background:var(--dark);color:var(--paper);font-weight:700;text-decoration:none}
+@media(prefers-reduced-motion:reduce){.ctaPonto{animation:none}.ctaFixo{transition:none}}
+
+/* The 3D: the phone comes up from tilted back as it reaches its place and turns gently as the beats go by; a warm
+   light sits behind it. */
+.fixo{isolation:isolate}
+.fixo::before{content:"";position:absolute;left:50%;top:44%;z-index:-1;width:min(560px,120vw);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#ffbc9540 0%,transparent 65%);transform:translate(-50%,-50%);pointer-events:none}
+.celulares{--giro:16deg;transform:perspective(1400px) rotateX(calc((1 - var(--entrada,1)) * 34deg)) rotateY(calc((var(--p,.5) - .5) * var(--giro) * -1)) scale(calc(.84 + var(--entrada,1) * .16));transform-origin:50% 85%;will-change:transform}
+.cenaDupla .celulares{--giro:6deg}
+@media(max-width:899px){.celulares{--giro:8deg}}
+@media(prefers-reduced-motion:reduce){.celulares{transform:none}}
+
+/* Sections come up with a little depth as they enter, where the browser can tie it to the scroll; nothing is hidden. */
+@supports (animation-timeline:view()){
+  @media(prefers-reduced-motion:no-preference){
+    .etapasFunil li,.diferenciais li,.faq details,.oferta,.conta,.referencia{animation:entra linear both;animation-timeline:view();animation-range:entry 0% entry 70%}
+  }
+}
+@keyframes entra{from{transform:perspective(900px) translateY(56px) rotateX(14deg) scale(.96)}}
+
+/* Questions of someone deciding */
+.duvidasSecao{padding:clamp(64px,12vh,130px) 5vw;background:#f3ebe0}
+.duvidasSecao h2{font-size:clamp(32px,4.6vw,58px);margin-bottom:28px}
+.faq{display:grid;gap:10px;max-width:860px}
+.faq details{border-radius:18px;background:var(--paper);box-shadow:0 1px 0 #2b211d14}
+.faq summary{display:flex;justify-content:space-between;gap:16px;padding:20px 22px;font-size:18px;font-weight:700;cursor:pointer;list-style:none}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--dark);color:var(--paper);font-weight:400;transition:transform .3s}
+.faq details[open] summary::after{transform:rotate(45deg)}
+.faq details p{margin:0;padding:0 22px 22px;color:var(--soft)}
