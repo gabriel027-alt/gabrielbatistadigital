@@ -42,7 +42,12 @@ export default async function ComoFunciona({ searchParams }: Props) {
   const consulta = cidade ? `${a.busca} em ${cidade}` : `${a.busca} perto de mim`;
   const ondeBusca = cidade ? `em ${cidade}` : "na sua cidade";
   const c: Contexto = { a, cidade, consulta, ondeBusca };
-  const contato = buildWhatsAppUrl("Olá, Gabriel! Vi a página de como funciona e quero ver como ficaria a minha.");
+  // The lead reads this page inside a conversation with the prospecting number, so the buttons go back to that
+  // number, and the message carries on from the proposal (the user, 18/12/2026). The number lives only in Vercel's
+  // environment, never in Git (public repository); without it, the site's number is the fallback.
+  const continuar = "Oi, Gabriel! Vi a página que você me mandou e quero ver a prévia da minha.";
+  const comercial = (process.env.NEXT_PUBLIC_WHATSAPP_COMERCIAL ?? "").replace(/\D/g, "");
+  const contato = comercial ? `https://wa.me/${comercial}?text=${encodeURIComponent(continuar)}` : buildWhatsAppUrl(continuar);
   const perda = <span className={styles.perda}>Perda</span>;
   // The message her page writes from the two answers: the lead never types it.
   const pedido = `Olá! Vi sua página e quero agendar ${a.pedido} (${a.opcoes[0].toLowerCase()}). Quero começar esta semana. Tem horário no sábado?`;
