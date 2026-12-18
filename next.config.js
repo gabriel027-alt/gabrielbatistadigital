@@ -8,7 +8,9 @@ const hideReviewRoutes = process.env.VERCEL_ENV === "production" || process.env.
  *  order. Set to true to put the holding page back. */
 const siteOffline = hideReviewRoutes && false;
 /** The brand sites the homepage links to ("Ver o site"); the only model and proposal pages public in production. */
-const publicSites = Object.values(require("./lib/public-brand-sites.json"));
+/** Sales pages sent to prospects, public too but not on the homepage: how it works (17/12/2026, the user's order). */
+const salesPages = ["/propostas/como-funciona"];
+const publicSites = [...Object.values(require("./lib/public-brand-sites.json")), ...salesPages];
 /** The page names under a prefix that stay public, as a regex alternation that matches the whole segment. */
 const except = prefix => `(?:${publicSites.filter(path => path.startsWith(prefix)).map(path => path.slice(prefix.length)).join("|")})$`;
 
