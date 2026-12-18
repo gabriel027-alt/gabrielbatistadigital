@@ -63,6 +63,11 @@ export function Cena({ quadros, rotulo, etapa, lados }: { quadros: Quadro[]; rot
   const [i, setI] = useState(0);
   const [escala, setEscala] = useState(1);
   const [reduzido, setReduzido] = useState(false);
+  // Side by side on a phone: two phones in 375 px are too small (the user's review, 17/12/2026). There one phone shows
+  // at a time: the first half of each beat is "today", the second half "with a page", and a switch lets her choose.
+  const [estreito, setEstreito] = useState(false);
+  const [metade, setMetade] = useState(0);
+  const [escolha, setEscolha] = useState<number | null>(null);
 
   useEffect(() => {
     const el = palco.current;
@@ -81,15 +86,19 @@ export function Cena({ quadros, rotulo, etapa, lados }: { quadros: Quadro[]; rot
       // The 3D: the phone comes up from tilted back as it reaches its place, and turns a little as the beats go by.
       el.style.setProperty("--entrada", String(Math.min(1, Math.max(0, 1 + percorrido / (window.innerHeight * .7)))));
       el.style.setProperty("--p", String(Math.min(1, Math.max(0, percorrido / total))));
-      setBatida(Math.min(inicios.length - 1, Math.max(0, Math.floor((percorrido / total) * inicios.length))));
+      const avanco = Math.min(inicios.length - .001, Math.max(0, (percorrido / total) * inicios.length));
+      setBatida(Math.floor(avanco));
+      setMetade(avanco - Math.floor(avanco) >= .5 ? 1 : 0);
     };
     const pedir = () => { if (!quadroPedido) quadroPedido = requestAnimationFrame(medir); };
     // Shrink the phone on short screens, so the phone and its caption always fit together.
     const ajustar = () => {
-      const livre = window.innerHeight - (window.innerWidth >= 900 ? 250 : 266) - (lados ? 30 : 0);
+      const so1 = Boolean(lados) && window.innerWidth < 700;
+      setEstreito(so1);
+      const livre = window.innerHeight - (window.innerWidth >= 1100 ? 250 : window.innerWidth >= 900 ? 284 : 300) - (lados ? (so1 ? 72 : 30) : 0);
       // Two phones side by side also have to fit the width: 322 px each with the gap.
-      const largura = lados ? (Math.min(el.clientWidth, 720) - 24) / 2 / 330 : 1;
-      setEscala(Math.max(lados ? .4 : .62, Math.min(1, livre / ALTURA_CELULAR, largura)));
+      const largura = lados && !so1 ? (Math.min(el.clientWidth, 720) - 24) / 2 / 330 : 1;
+      setEscala(Math.max(lados && !so1 ? .4 : .62, Math.min(1, livre / ALTURA_CELULAR, largura)));
       pedir();
     };
     ajustar();
@@ -100,7 +109,7 @@ export function Cena({ quadros, rotulo, etapa, lados }: { quadros: Quadro[]; rot
 
   // A new beat jumps to its first screen; the follow-up screens of that beat then play on their own.
   const inicio = inicios[batida], fim = (inicios[batida + 1] ?? quadros.length) - 1;
-  useEffect(() => { setI(inicio); }, [inicio]);
+  useEffect(() => { setI(inicio); setEscolha(null); }, [inicio]);
   useEffect(() => {
     if (!ativa || i >= fim || i < inicio) return;
     const t = window.setTimeout(() => setI(n => n + 1), quadros[i].ms);
@@ -110,14 +119,22 @@ export function Cena({ quadros, rotulo, etapa, lados }: { quadros: Quadro[]; rot
   const atual = Math.min(Math.max(i, inicio), fim);
   const q = quadros[atual];
   const legenda = quadros[inicio].legenda;
+  const lado = escolha ?? metade;
 
   return <figure ref={palco} className={styles.palco} style={{ "--batidas": inicios.length } as React.CSSProperties} aria-label={rotulo}>
     <div className={styles.fixo}>
       <div className={`${styles.cena} ${lados ? styles.cenaDupla : ""}`}>
-        <div className={styles.celulares}>
+        {lados && estreito ? <>
+          <div className={styles.troca} role="group" aria-label="Qual caminho mostrar">
+            {lados.map((nome, n) => <button key={nome} type="button" aria-pressed={lado === n} onClick={() => setEscolha(n)}>{nome}</button>)}
+          </div>
+          <div className={styles.celulares}>
+            <Celular key={lado} tela={lado ? q.tela2 : q.tela} chave={`${lado}${q.chave ?? atual}`} dedo={lado ? q.dedo2 : q.dedo} ativa={ativa} reduzido={reduzido} passo={atual} escala={escala} />
+          </div>
+        </> : <div className={styles.celulares}>
           <Celular tela={q.tela} chave={q.chave ?? atual} dedo={q.dedo} ativa={ativa} reduzido={reduzido} passo={atual} escala={escala} rotulo={lados?.[0]} />
           {lados && <Celular tela={q.tela2} chave={`b${q.chave ?? atual}`} dedo={q.dedo2} ativa={ativa} reduzido={reduzido} passo={atual} escala={escala} rotulo={lados[1]} />}
-        </div>
+        </div>}
         <figcaption className={styles.legendaCena}>
           <span className={styles.etapaCena}>{etapa}<span aria-hidden="true"> · </span>{batida + 1} de {inicios.length}</span>
           <span key={batida} className={styles.fraseCena} aria-live="polite">{legenda}</span>

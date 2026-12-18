@@ -20,7 +20,7 @@ export function Conta({ preco, quem, quemPlural }: { preco: number; quem: string
     <label className={styles.campoConta}>
       <span>Quanto vale, em média, um {quem} novo para você?</span>
       <small>Some o que ele costuma fechar na primeira compra: uma sessão, um pacote ou um tratamento.</small>
-      <span className={styles.reais}><b aria-hidden="true">R$</b><input inputMode="numeric" placeholder="Ex.: 600" value={valor} onChange={e => setValor(e.target.value.replace(/\D/g, "").slice(0, 6))} aria-label={`Valor médio de um ${quem} novo, em reais`} /></span>
+      <span className={styles.reais}><b aria-hidden="true">R$</b><input inputMode="numeric" placeholder="Ex.: 600" value={valor} onChange={e => { setValor(e.target.value.replace(/\D/g, "").slice(0, 6)); document.dispatchEvent(new Event("cf:conta")); }} aria-label={`Valor médio de um ${quem} novo, em reais`} /></span>
     </label>
     <fieldset className={styles.campoConta}>
       <legend>Se a página trouxesse quantos {quemPlural} novos por mês?</legend>
