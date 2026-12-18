@@ -15,12 +15,23 @@ import styles from "./como-funciona.module.css";
 const display = Bricolage_Grotesque({ subsets: ["latin", "latin-ext"], weight: "variable", axes: ["wdth", "opsz"], variable: "--cf-display", display: "swap" });
 
 export const viewport = { themeColor: "#faf6ef" };
-export const metadata: Metadata = {
-  title: { absolute: "Onde seus pacientes se perdem | Gabriel Batista" },
-  description: "O caminho de quem procura o seu serviço no Google, tela por tela: onde ele se perde hoje e o que muda com uma página sua.",
-  robots: { index: false, follow: false },
-  alternates: { canonical: "/propostas/como-funciona" },
-};
+// The card WhatsApp shows before the lead opens the link carries her own promise, niche and city (18/12/2026).
+export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
+  const q = await searchParams;
+  const a = areaDe(q.para), cidade = cidadeDe(q.cidade);
+  const consulta = cidade ? `${a.busca} em ${cidade}` : `${a.busca} perto de mim`;
+  const title = `Onde seus ${a.quemPlural} se perdem antes de chegar até você`;
+  const description = `Quem procura “${consulta}” no Google: onde essa pessoa se perde hoje e o que muda com uma página sua.`;
+  const imagem = `/og/como-funciona?${new URLSearchParams({ ...(q.para ? { para: q.para } : {}), ...(cidade ? { cidade } : {}) })}`;
+  return {
+    title: { absolute: `${title} | Gabriel Batista` },
+    description,
+    robots: { index: false, follow: false },
+    alternates: { canonical: "/propostas/como-funciona" },
+    openGraph: { title, description, url: "/propostas/como-funciona", siteName: "Gabriel Batista", locale: "pt_BR", type: "website", images: [{ url: imagem, width: 1200, height: 630, alt: title }] },
+    twitter: { card: "summary_large_image", title, description, images: [imagem] },
+  };
+}
 
 type Props = { searchParams: Promise<{ para?: string; cidade?: string }> };
 
@@ -61,8 +72,8 @@ export default async function ComoFunciona({ searchParams }: Props) {
     ["Feita do zero, com a sua cara", "Nenhum modelo pronto. Cada página nasce da sua marca, do seu espaço e do seu jeito de atender."],
     ["Desenhada para virar conversa", "Não é só bonita: cada parte leva ao próximo passo, com as perguntas de qualificação e a mensagem pronta no WhatsApp."],
     ["Dentro das regras", "Textos revisados com um checklist das regras do seu conselho profissional, sem promessa de resultado."],
-    ["Prazo e preço fechados", "No ar em até 7 dias, com duas rodadas de ajuste antes de publicar. Sem mensalidade."],
-    ["É sua de verdade", "Domínio no seu nome e hospedagem do primeiro ano incluída. A página é sua, não fica presa a mim."],
+
+
   ];
 
   return <div className={`${styles.page} ${display.variable}`}>
@@ -79,7 +90,6 @@ export default async function ComoFunciona({ searchParams }: Props) {
       </header>
 
       {/* In the page flow, never over the scenes; Google loads only after "Aceitar", and the reading events wait for it. */}
-      <div className={styles.consentimento}><ConsentBanner copy={privacyCopy.pt} inline /></div>
       <main id="cf-conteudo">
         <section className={styles.hero} aria-labelledby="cf-titulo">
           <div className={styles.heroTexto}>
@@ -103,6 +113,7 @@ export default async function ComoFunciona({ searchParams }: Props) {
 
         {/* Static and short, for conversion (the user, 18/12/2026: "eu quero conversão"): one still phone per point, one
             line each, and the button always at hand. The scroll-driven scenes, the rail, the funnel and the sum left. */}
+        <div className={styles.consentimento}><ConsentBanner copy={privacyCopy.pt} inline /></div>
         <section className={styles.perdas} id="cf-perdas" aria-labelledby="cf-perdas-titulo" data-medir="perdas">
           <p className={styles.eyebrow}>Hoje, só com o Instagram</p>
           <h2 id="cf-perdas-titulo">Quatro lugares onde {a.quemPlural} novos escapam.</h2>
@@ -137,13 +148,7 @@ export default async function ComoFunciona({ searchParams }: Props) {
         </section>
 
         <section className={styles.como} aria-labelledby="cf-como" data-medir="oferta">
-          <h2 id="cf-como">Como funciona</h2>
-          <ol className={styles.etapas}>
-            <li><strong>Você me chama no WhatsApp.</strong><span>Por ali mesmo eu entendo o que você atende, para quem e como quer aparecer.</span></li>
-            <li><strong>Data marcada.</strong><span>Metade no início, pelo Pix, e a outra metade na entrega.</span></li>
-            <li><strong>No ar em até 7 dias.</strong><span>Com duas rodadas de ajuste antes de publicar.</span></li>
-            <li><strong>É sua.</strong><span>Domínio no seu nome e hospedagem do primeiro ano incluída. Sem mensalidade.</span></li>
-          </ol>
+          <h2 id="cf-como">Como fechar</h2>
           <div className={styles.oferta} id="cf-oferta">
             {promocao ? <>
               <p className={styles.ofertaSelo}>Oferta de dezembro · para as 3 primeiras páginas, até {oferta.ate}</p>
@@ -153,7 +158,7 @@ export default async function ComoFunciona({ searchParams }: Props) {
               <p className={styles.ofertaPreco}><b>{reais(oferta.depois)}</b></p>
               <p>Metade no início e metade na entrega, pelo Pix.</p>
             </>}
-            <ul><li>Página feita do zero</li><li>Perguntas de qualificação e mensagem pronta no WhatsApp</li><li>No ar em até 7 dias, 2 rodadas de ajuste</li><li>Domínio e 1º ano de hospedagem incluídos</li><li>Sem mensalidade</li></ul>
+            <ul><li>Você me chama no WhatsApp e a gente combina tudo por ali</li><li>Página feita do zero, com perguntas de qualificação e mensagem pronta no WhatsApp</li><li>No ar em até 7 dias, com 2 rodadas de ajuste antes de publicar</li><li>Domínio no seu nome e 1º ano de hospedagem incluídos</li><li>Sem mensalidade: a página é sua</li></ul>
             <a className={styles.ofertaBotao} data-track-place="cf-oferta" href={contatoFechar} target="_blank" rel="noopener noreferrer"><span className={styles.ctaPonto} aria-hidden="true" />Quero uma página</a>
           </div>
         </section>
