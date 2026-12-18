@@ -20,7 +20,32 @@ export type Quadro = {
   chave?: string;
   /** A screen with a legenda starts a new beat (one stretch of scroll); screens without one follow on their own. */
   legenda?: string;
+  /** In a side-by-side scene, the second phone's screen and finger at the same moment. */
+  tela2?: ReactNode;
+  dedo2?: Quadro["dedo"];
 };
+
+type Dedo = Quadro["dedo"];
+
+/** One phone: the screen, the "Simulação" mark and the finger, which keeps its last spot while hidden. */
+function Celular({ tela, chave, dedo, ativa, reduzido, passo, escala, rotulo }: { tela: ReactNode; chave: string | number; dedo: Dedo; ativa: boolean; reduzido: boolean; passo: number; escala: number; rotulo?: string }) {
+  const ultimo = useRef({ x: 50, y: 80 });
+  if (dedo && ativa) ultimo.current = { x: dedo.x, y: dedo.y };
+  return <div className={styles.lado}>
+    {rotulo && <span className={styles.ladoRotulo}>{rotulo}</span>}
+    <div className={styles.celular} style={{ zoom: escala }}>
+      <div className={styles.tela} data-espera={ativa ? undefined : ""}>
+        <Ativa.Provider value={ativa}>
+          <div key={chave} className={styles.quadro}>{tela}</div>
+        </Ativa.Provider>
+        <span className={styles.simulacao}>Simulação</span>
+        <span aria-hidden="true" className={styles.dedo} data-oculto={dedo && ativa ? undefined : ""} data-reduzido={reduzido ? "" : undefined} style={{ left: `${ultimo.current.x}%`, top: `${ultimo.current.y}%` }}>
+          <i key={passo} className={ativa && dedo?.toque ? styles.toque : ativa && dedo?.arrasta ? styles.arrasta : undefined} />
+        </span>
+      </div>
+    </div>
+  </div>;
+}
 
 /** Whether the scene is pinned in front of the reader; typing waits for it. */
 const Ativa = createContext(true);
@@ -28,7 +53,8 @@ const Ativa = createContext(true);
 /** The phone at full size, with its frame, in px: the scene shrinks it to fit short screens. */
 const ALTURA_CELULAR = 562;
 
-export function Cena({ quadros, rotulo, etapa }: { quadros: Quadro[]; rotulo: string; etapa: ReactNode }) {
+/** lados names the two phones of a side-by-side scene (every quadro then has a tela2). */
+export function Cena({ quadros, rotulo, etapa, lados }: { quadros: Quadro[]; rotulo: string; etapa: ReactNode; lados?: [string, string] }) {
   const palco = useRef<HTMLElement>(null);
   // The beats: the index of each screen that starts one.
   const inicios = quadros.map((q, n) => (n === 0 || q.legenda ? n : -1)).filter(n => n >= 0);
@@ -52,20 +78,25 @@ export function Cena({ quadros, rotulo, etapa }: { quadros: Quadro[]; rotulo: st
       const total = Math.max(1, r.height - fixo.offsetHeight);
       // Pinned (with a little slack so a beat starts when the phone has settled), and not yet scrolled past.
       setAtiva(percorrido > -40 && percorrido < total + 40);
+      // The 3D: the phone comes up from tilted back as it reaches its place, and turns a little as the beats go by.
+      el.style.setProperty("--entrada", String(Math.min(1, Math.max(0, 1 + percorrido / (window.innerHeight * .7)))));
+      el.style.setProperty("--p", String(Math.min(1, Math.max(0, percorrido / total))));
       setBatida(Math.min(inicios.length - 1, Math.max(0, Math.floor((percorrido / total) * inicios.length))));
     };
     const pedir = () => { if (!quadroPedido) quadroPedido = requestAnimationFrame(medir); };
     // Shrink the phone on short screens, so the phone and its caption always fit together.
     const ajustar = () => {
-      const livre = window.innerHeight - (window.innerWidth >= 900 ? 250 : 200);
-      setEscala(Math.max(.62, Math.min(1, livre / ALTURA_CELULAR)));
+      const livre = window.innerHeight - (window.innerWidth >= 900 ? 250 : 266) - (lados ? 30 : 0);
+      // Two phones side by side also have to fit the width: 322 px each with the gap.
+      const largura = lados ? (Math.min(el.clientWidth, 720) - 24) / 2 / 330 : 1;
+      setEscala(Math.max(lados ? .4 : .62, Math.min(1, livre / ALTURA_CELULAR, largura)));
       pedir();
     };
     ajustar();
     addEventListener("scroll", pedir, { passive: true });
     addEventListener("resize", ajustar);
     return () => { removeEventListener("scroll", pedir); removeEventListener("resize", ajustar); cancelAnimationFrame(quadroPedido); };
-  }, [inicios.length]);
+  }, [inicios.length, lados]);
 
   // A new beat jumps to its first screen; the follow-up screens of that beat then play on their own.
   const inicio = inicios[batida], fim = (inicios[batida + 1] ?? quadros.length) - 1;
@@ -78,24 +109,14 @@ export function Cena({ quadros, rotulo, etapa }: { quadros: Quadro[]; rotulo: st
 
   const atual = Math.min(Math.max(i, inicio), fim);
   const q = quadros[atual];
-  // A hidden finger stays where it last was, so it does not fly in from the corner when it comes back.
-  const ultimo = useRef({ x: 50, y: 80 });
-  if (q.dedo && ativa) ultimo.current = { x: q.dedo.x, y: q.dedo.y };
   const legenda = quadros[inicio].legenda;
 
   return <figure ref={palco} className={styles.palco} style={{ "--batidas": inicios.length } as React.CSSProperties} aria-label={rotulo}>
     <div className={styles.fixo}>
-      <div className={styles.cena}>
-        <div className={styles.celular} style={{ zoom: escala }}>
-          <div className={styles.tela} data-espera={ativa ? undefined : ""}>
-            <Ativa.Provider value={ativa}>
-              <div key={q.chave ?? atual} className={styles.quadro}>{q.tela}</div>
-            </Ativa.Provider>
-            <span className={styles.simulacao}>Simulação</span>
-            <span aria-hidden="true" className={styles.dedo} data-oculto={q.dedo && ativa ? undefined : ""} data-reduzido={reduzido ? "" : undefined} style={{ left: `${ultimo.current.x}%`, top: `${ultimo.current.y}%` }}>
-              <i key={atual} className={ativa && q.dedo?.toque ? styles.toque : ativa && q.dedo?.arrasta ? styles.arrasta : undefined} />
-            </span>
-          </div>
+      <div className={`${styles.cena} ${lados ? styles.cenaDupla : ""}`}>
+        <div className={styles.celulares}>
+          <Celular tela={q.tela} chave={q.chave ?? atual} dedo={q.dedo} ativa={ativa} reduzido={reduzido} passo={atual} escala={escala} rotulo={lados?.[0]} />
+          {lados && <Celular tela={q.tela2} chave={`b${q.chave ?? atual}`} dedo={q.dedo2} ativa={ativa} reduzido={reduzido} passo={atual} escala={escala} rotulo={lados[1]} />}
         </div>
         <figcaption className={styles.legendaCena}>
           <span className={styles.etapaCena}>{etapa}<span aria-hidden="true"> · </span>{batida + 1} de {inicios.length}</span>

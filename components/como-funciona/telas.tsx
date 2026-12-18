@@ -147,7 +147,7 @@ export function SuaPagina({ c, rolagem = 0 }: { c: Contexto; rolagem?: 0 | 1 | 2
       <div className={styles.siteBloco}><b>Como funciona</b><span>Uma avaliação antes da primeira sessão, para entender o que você procura.</span></div>
       <div className={styles.siteBloco}><b>Para quem é indicado</b><span>O que pode e o que não pode ser feito, explicado antes de agendar.</span></div>
       <div className={styles.siteBloco}><b>Endereço e horários</b><span>{c.cidade || "Sua cidade"} · segunda a sábado</span></div>
-      <span className={styles.siteBotao}>Agendar pelo WhatsApp</span>
+      <span className={styles.siteBotao}>Agendar avaliação</span>
     </div></div>
   </div>;
 }
@@ -158,5 +158,21 @@ export function Notificacao({ texto }: { texto: string }) {
     <span className={styles.relogioGrande}>10:42</span>
     <span className={styles.data}>sexta-feira</span>
     <div className={styles.notificacao}><small>WhatsApp · agora</small><strong>Novo contato</strong><span>{texto}</span></div>
+  </div>;
+}
+
+/** The two qualifying questions on her page, before the WhatsApp opens: passo 0 or 1, escolha marks a tapped answer. */
+export function Quiz({ c, passo, escolha }: { c: Contexto; passo: 0 | 1; escolha?: number }) {
+  const pergunta = passo === 0 ? c.a.pergunta : "Quando você quer começar?";
+  const opcoes = passo === 0 ? c.a.opcoes : ["Esta semana", "Este mês", "Só pesquisando"];
+  return <div className={styles.site}>
+    <div className={styles.navegador}>seunome.com.br</div>
+    <div className={styles.quiz}>
+      <small>Agendar avaliação · {passo + 1} de 2</small>
+      <span className={styles.quizBarra}><i style={{ width: passo === 0 ? "50%" : "100%" }} /></span>
+      <strong>{pergunta}</strong>
+      {opcoes.map((o, n) => <span key={o} className={styles.quizOpcao} data-escolhida={escolha === n ? "" : undefined}>{o}</span>)}
+      <p>Leva 10 segundos. A sua resposta já vai na mensagem.</p>
+    </div>
   </div>;
 }

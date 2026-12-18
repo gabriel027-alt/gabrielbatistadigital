@@ -4,24 +4,42 @@
  * It replaces the Aura as the first link: the Aura shows the level of the work, this page shows why it matters to her.
  *
  * Honest by rule: no invented case, client, number or promise of result (CFM/CFO). The page speaks of the way to the
- * professional, never of clinical results. Price stays out: the offer is talked about in the conversation.
+ * professional, never of clinical results. Since 17/12/2026 (the user's request) it also shows the December offer, a sum
+ * the reader does with her own numbers, the qualifying questions per niche and a finished project of her field.
  *
  * The link takes ?para=<area> (the service she sells) and ?cidade=<city>; both are public facts of the business,
  * never a person's name.
  */
-export type Area = { procedimento: string; busca: string; profissional: string; quem: string; quemPlural: string };
-
-export const areas: Record<string, Area> = {
-  estetica: { procedimento: "drenagem linfática", busca: "drenagem linfática", profissional: "esteticista", quem: "paciente", quemPlural: "pacientes" },
-  harmonizacao: { procedimento: "harmonização facial", busca: "harmonização facial", profissional: "especialista em harmonização", quem: "paciente", quemPlural: "pacientes" },
-  fisio: { procedimento: "fisioterapia dermatofuncional", busca: "fisioterapia dermatofuncional", profissional: "fisioterapeuta", quem: "paciente", quemPlural: "pacientes" },
-  nutri: { procedimento: "acompanhamento nutricional", busca: "nutricionista", profissional: "nutricionista", quem: "paciente", quemPlural: "pacientes" },
-  psicologia: { procedimento: "terapia", busca: "psicóloga", profissional: "psicóloga", quem: "paciente", quemPlural: "pacientes" },
-  odonto: { procedimento: "clareamento dental", busca: "clareamento dental", profissional: "dentista", quem: "paciente", quemPlural: "pacientes" },
-  advocacia: { procedimento: "consulta", busca: "advogado", profissional: "advogado", quem: "cliente", quemPlural: "clientes" },
+/** A finished project of the field, public on the site, shown as the level of the work (never as her page). */
+export type Referencia = { nome: string; href: string; imagem: string; segmento: string };
+export type Area = {
+  procedimento: string; busca: string; profissional: string; quem: string; quemPlural: string;
+  /** What the message from the page asks for ("uma avaliação de drenagem linfática"). */
+  pedido: string;
+  /** The first qualifying question on her page, and its answers. */
+  pergunta: string; opcoes: string[];
+  referencia: Referencia;
 };
 
-const geral: Area = { procedimento: "o seu serviço", busca: "estética", profissional: "profissional", quem: "paciente", quemPlural: "pacientes" };
+const aura: Referencia = { nome: "Aura", href: "/propostas/aura", imagem: "/images/projects/aura-film-poster.webp", segmento: "harmonização facial" };
+const cerne: Referencia = { nome: "Cerne Implantes", href: "/modelos/implantes", imagem: "/images/projects/brands/cerne-hero.webp", segmento: "odontologia" };
+const lume: Referencia = { nome: "Lume Psicologia", href: "/modelos/psicologia", imagem: "/images/projects/brands/lume-hero.webp", segmento: "psicologia" };
+const arrimo: Referencia = { nome: "Arrimo Advocacia", href: "/modelos/previdenciario", imagem: "/images/projects/brands/arrimo-hero.webp", segmento: "advocacia" };
+
+export const areas: Record<string, Area> = {
+  estetica: { procedimento: "drenagem linfática", busca: "drenagem linfática", profissional: "esteticista", quem: "paciente", quemPlural: "pacientes", pedido: "drenagem linfática", pergunta: "O que você procura?", opcoes: ["Pós-operatório", "Inchaço e retenção", "Relaxar e cuidar de mim"], referencia: aura },
+  harmonizacao: { procedimento: "harmonização facial", busca: "harmonização facial", profissional: "especialista em harmonização", quem: "paciente", quemPlural: "pacientes", pedido: "uma avaliação de harmonização", pergunta: "O que mais te incomoda?", opcoes: ["Lábios", "Olheiras", "Contorno do rosto"], referencia: aura },
+  fisio: { procedimento: "fisioterapia dermatofuncional", busca: "fisioterapia dermatofuncional", profissional: "fisioterapeuta", quem: "paciente", quemPlural: "pacientes", pedido: "uma avaliação de fisioterapia", pergunta: "O que você procura?", opcoes: ["Pós-operatório", "Dor ou lesão", "Recuperação após o parto"], referencia: aura },
+  nutri: { procedimento: "acompanhamento nutricional", busca: "nutricionista", profissional: "nutricionista", quem: "paciente", quemPlural: "pacientes", pedido: "uma consulta de nutrição", pergunta: "Qual é o seu objetivo?", opcoes: ["Emagrecer com saúde", "Ganhar massa", "Reeducação alimentar"], referencia: aura },
+  psicologia: { procedimento: "terapia", busca: "psicóloga", profissional: "psicóloga", quem: "paciente", quemPlural: "pacientes", pedido: "uma primeira sessão", pergunta: "O que te traz à terapia?", opcoes: ["Ansiedade", "Relacionamentos", "Autoconhecimento"], referencia: lume },
+  odonto: { procedimento: "clareamento dental", busca: "clareamento dental", profissional: "dentista", quem: "paciente", quemPlural: "pacientes", pedido: "uma avaliação", pergunta: "O que você procura?", opcoes: ["Clareamento", "Implante", "Alinhadores"], referencia: cerne },
+  advocacia: { procedimento: "consulta", busca: "advogado", profissional: "advogado", quem: "cliente", quemPlural: "clientes", pedido: "uma consulta", pergunta: "Qual é o seu caso?", opcoes: ["Trabalhista", "Família", "Aposentadoria"], referencia: arrimo },
+};
+
+const geral: Area = { procedimento: "o seu serviço", busca: "estética", profissional: "profissional", quem: "paciente", quemPlural: "pacientes", pedido: "uma avaliação", pergunta: "O que você procura?", opcoes: ["Uma avaliação", "Um tratamento", "Tirar uma dúvida"], referencia: aura };
+
+/** The December offer the user decided on 11/12/2026: valid for pages closed until 22/12/2026. */
+export const oferta = { preco: 1497, depois: 2497, ate: "22/12", fim: new Date("2026-12-23T03:00:00Z") };
 
 export function areaDe(para?: string): Area {
   return (para && areas[para.toLowerCase()]) || geral;
