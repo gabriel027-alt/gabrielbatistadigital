@@ -242,7 +242,7 @@ export default async function ComoFunciona({ searchParams }: Props) {
           <p className={styles.eyebrow}>Por que fazer comigo</p>
           <h2 id="cf-porque">Não é só uma página bonita. É o caminho até o seu WhatsApp.</h2>
           <div className={styles.quemFaz}>
-            <span className={styles.quemFoto}><Image src="/images/hero/gabriel-contact.webp" alt="Gabriel Batista trabalhando no notebook" fill sizes="120px" /></span>
+            <span className={styles.quemFoto}><Image src="/images/hero/gabriel-sobre-mobile.webp" alt="Gabriel Batista" fill sizes="120px" /></span>
             <p><strong>Gabriel Batista</strong>Eu converso com você, escrevo os textos, desenho e publico a sua página. Do começo ao fim, uma pessoa só.</p>
           </div>
           <ul className={styles.diferenciais}>{diferenciais.map(([t, d], n) => <li key={t}><svg className={styles.icone} viewBox="0 0 24 24" aria-hidden="true"><path d={icones[n]} /></svg><strong>{t}</strong><span>{d}</span></li>)}</ul>
