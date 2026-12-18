@@ -68,6 +68,7 @@ export function Cena({ quadros, rotulo, etapa, lados }: { quadros: Quadro[]; rot
   const [estreito, setEstreito] = useState(false);
   const [metade, setMetade] = useState(0);
   const [escolha, setEscolha] = useState<number | null>(null);
+  const [parado, setParado] = useState(false);
 
   useEffect(() => {
     const el = palco.current;
@@ -90,7 +91,11 @@ export function Cena({ quadros, rotulo, etapa, lados }: { quadros: Quadro[]; rot
       setBatida(Math.floor(avanco));
       setMetade(avanco - Math.floor(avanco) >= .5 ? 1 : 0);
     };
-    const pedir = () => { if (!quadroPedido) quadroPedido = requestAnimationFrame(medir); };
+    // The swipe hint (the user's review, 18/12/2026: people who know nothing of this must see they have to keep going):
+    // it shows after the reader has stopped for a moment on a pinned scene, and goes away at the first scroll.
+    let espera = 0;
+    const parou = () => { window.clearTimeout(espera); setParado(false); espera = window.setTimeout(() => setParado(true), 2600); };
+    const pedir = () => { parou(); if (!quadroPedido) quadroPedido = requestAnimationFrame(medir); };
     // Shrink the phone on short screens, so the phone and its caption always fit together.
     const ajustar = () => {
       const so1 = Boolean(lados) && window.innerWidth < 700;
@@ -104,7 +109,7 @@ export function Cena({ quadros, rotulo, etapa, lados }: { quadros: Quadro[]; rot
     ajustar();
     addEventListener("scroll", pedir, { passive: true });
     addEventListener("resize", ajustar);
-    return () => { removeEventListener("scroll", pedir); removeEventListener("resize", ajustar); cancelAnimationFrame(quadroPedido); };
+    return () => { removeEventListener("scroll", pedir); removeEventListener("resize", ajustar); cancelAnimationFrame(quadroPedido); window.clearTimeout(espera); };
   }, [inicios.length, lados]);
 
   // A new beat jumps to its first screen; the follow-up screens of that beat then play on their own.
@@ -140,6 +145,7 @@ export function Cena({ quadros, rotulo, etapa, lados }: { quadros: Quadro[]; rot
           <span key={batida} className={styles.fraseCena} aria-live="polite">{legenda}</span>
           <span className={styles.barra} aria-hidden="true">{inicios.map((_, n) => <i key={n} data-on={n <= batida ? "" : undefined} />)}</span>
         </figcaption>
+        <span className={styles.deslize} aria-hidden="true" data-on={ativa && parado && atual >= fim ? "" : undefined}><i className={styles.deslizeDedo} />{batida + 1 < inicios.length ? "Deslize para continuar" : "Deslize para o próximo passo"}</span>
       </div>
     </div>
   </figure>;

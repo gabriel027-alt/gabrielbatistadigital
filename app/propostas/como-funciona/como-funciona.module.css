@@ -485,3 +485,17 @@
 .consentimento{background:#201714;padding:0 5vw}
 .cookiesBotao{padding:0;border:0;background:none;color:inherit;font:inherit;text-decoration:underline;cursor:pointer}
 .footer a{color:inherit}
+
+/* The page in three lines, and the swipe hint (the user's review, 18/12/2026). */
+.resumo{display:grid;gap:8px;margin:0 0 22px;padding:14px 16px;list-style:none;border-left:3px solid #c4372b;border-radius:0 12px 12px 0;background:rgba(255,188,149,.08);font-size:15px;line-height:1.45}
+.resumo b{color:#ffbc95;font-weight:600}
+.resumo a{color:#ffbc95;text-underline-offset:3px}
+.oferta{scroll-margin-top:120px}
+.deslizeDedo{position:relative;display:inline-block;flex:none;width:18px;height:26px}
+.deslizeDedo::before{content:"";position:absolute;left:3px;top:2px;width:12px;height:12px;border-radius:50%;background:currentColor;opacity:.9;animation:deslizeToque 1.6s ease-in-out infinite}
+.deslizeDedo::after{content:"";position:absolute;left:8px;top:0;width:2px;height:24px;border-radius:2px;background:linear-gradient(currentColor,transparent);opacity:.35}
+@keyframes deslizeToque{0%{transform:translateY(12px);opacity:0}20%{opacity:.95}80%{opacity:.95}100%{transform:translateY(-4px);opacity:0}}
+.deslize{position:absolute;left:50%;bottom:150px;white-space:nowrap;z-index:9;display:inline-flex;align-items:center;gap:8px;padding:9px 16px 9px 12px;border-radius:999px;background:rgba(32,23,20,.92);color:#ffbc95;font-size:14px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.25);opacity:0;transform:translate(-50%,10px);transition:opacity .35s,transform .35s;pointer-events:none}
+.deslize[data-on]{opacity:1;transform:translate(-50%,0)}
+@media(max-width:899px){.deslize{bottom:136px}}
+@media(prefers-reduced-motion:reduce){.deslizeDedo::before{animation:none;transform:none;opacity:.9}}
