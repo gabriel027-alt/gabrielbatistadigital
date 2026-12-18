@@ -1,17 +1,13 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import Image from "next/image";
 import { Bricolage_Grotesque } from "next/font/google";
-import { Arrow } from "@/components/ui/icons";
 import { ComoFuncionaReveal } from "@/components/ComoFuncionaReveal";
-import { Cena, type Quadro } from "@/components/como-funciona/Cena";
-import { Conta } from "@/components/como-funciona/Conta";
-import { Trilha } from "@/components/como-funciona/Trilha";
+import { CelularFixo } from "@/components/como-funciona/Cena";
 import { Medicao } from "@/components/como-funciona/Medicao";
 import { ContactTracking } from "@/components/ContactTracking";
 import { ConsentBanner, ConsentPreferences } from "@/components/ConsentBanner";
 import { privacyCopy } from "@/lib/privacy-copy";
-import { Feed, GoogleInicio, GoogleResultados, IgBusca, IgPerfil, Notificacao, Quiz, SiteConcorrente, SuaPagina, TelaInicial, Zap, type Contexto } from "@/components/como-funciona/telas";
+import { GoogleResultados, IgPerfil, Notificacao, SuaPagina, TelaInicial, Zap, type Contexto } from "@/components/como-funciona/telas";
 import { areaDe, cidadeDe, oferta } from "@/lib/como-funciona";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
 import styles from "./como-funciona.module.css";
@@ -28,14 +24,6 @@ export const metadata: Metadata = {
 
 type Props = { searchParams: Promise<{ para?: string; cidade?: string }> };
 
-/** One step: the text on one side, and the pinned phone that the reader's scroll moves forward on the other. */
-function Passo({ numero, rotulo, titulo, children, cena, rotuloCena, virada = false }: { numero: string; rotulo: React.ReactNode; titulo: string; children: React.ReactNode; cena: Quadro[]; rotuloCena: string; virada?: boolean }) {
-  return <li className={`${styles.passo} ${virada ? styles.virada : ""}`} id={`cf-passo-${numero.split(" ")[0]}`} data-passo>
-    <div className={styles.texto}><p className={styles.numero}>{numero} · {rotulo}</p><h2>{titulo}</h2>{children}</div>
-    <Cena quadros={cena} rotulo={rotuloCena} etapa={<>Passo {numero.split(" ")[0]}<span aria-hidden="true"> · </span>{rotulo}</>} />
-  </li>;
-}
-
 export default async function ComoFunciona({ searchParams }: Props) {
   const q = await searchParams;
   const a = areaDe(q.para), cidade = cidadeDe(q.cidade);
@@ -48,79 +36,15 @@ export default async function ComoFunciona({ searchParams }: Props) {
   const continuar = "Oi, Gabriel! Vi a página que você me mandou e quero ver a prévia da minha.";
   const comercial = (process.env.NEXT_PUBLIC_WHATSAPP_COMERCIAL ?? "").replace(/\D/g, "");
   const contato = comercial ? `https://wa.me/${comercial}?text=${encodeURIComponent(continuar)}` : buildWhatsAppUrl(continuar);
-  const perda = <span className={styles.perda}>Perda</span>;
+
   // The message her page writes from the two answers: the lead never types it.
   const pedido = `Olá! Vi sua página e quero agendar ${a.pedido} (${a.opcoes[0].toLowerCase()}). Quero começar esta semana. Tem horário no sábado?`;
   const generico = "Olá! Gostaria de mais informações.";
   const promocao = Date.now() < oferta.fim.getTime();
   const reais = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
-  const ref = a.referencia;
-  const resposta = "Oi! Tenho sábado às 10h. Posso reservar para você?";
 
-  // Finger positions are % of the phone screen. Each list is one scene; each screen with a legenda is one beat, moved
-  // forward by the reader's scroll, and the screens after it without one play on their own.
-  const busca: Quadro[] = [
-    { tela: <GoogleInicio c={c} />, ms: 1200, dedo: { x: 50, y: 30 }, legenda: "Ela abre o Google." },
-    { tela: <GoogleInicio c={c} teclado />, ms: 500, dedo: { x: 50, y: 30, toque: true } },
-    { chave: "g", tela: <GoogleInicio c={c} teclado digitando />, ms: 2900, legenda: "Digita o que quer e onde." },
-    { chave: "g", tela: <GoogleInicio c={c} teclado digitando />, ms: 700, dedo: { x: 86, y: 93, toque: true }, legenda: "E pesquisa." },
-  ];
-  const resultados: Quadro[] = [
-    { chave: "r", tela: <GoogleResultados c={c} />, ms: 1800, legenda: "Aparecem os concorrentes que têm página." },
-    { chave: "r", tela: <GoogleResultados c={c} rolagem={1} />, ms: 1600, dedo: { x: 60, y: 70, arrasta: true }, legenda: "Ela rola a tela procurando." },
-    { chave: "r", tela: <GoogleResultados c={c} rolagem={2} />, ms: 1900, dedo: { x: 60, y: 70, arrasta: true }, legenda: "Você não está entre eles." },
-    { chave: "r", tela: <GoogleResultados c={c} rolagem={2} />, ms: 700, dedo: { x: 50, y: 47, toque: true } },
-    { tela: <SiteConcorrente c={c} />, ms: 2200, legenda: "Ela entra no site de um concorrente." },
-  ];
-  const perfil: Quadro[] = [
-    { tela: <IgBusca c={c} />, ms: 2600, legenda: "Mesmo quem procura no Instagram acha você no meio de outros perfis." },
-    { chave: "igb", tela: <IgBusca c={c} digitando={false} />, ms: 900, dedo: { x: 40, y: 32 } },
-    { chave: "igb", tela: <IgBusca c={c} digitando={false} />, ms: 500, dedo: { x: 40, y: 32, toque: true } },
-    { chave: "igp", tela: <IgPerfil c={c} />, ms: 1700, legenda: "Abre o seu perfil." },
-    { chave: "igp", tela: <IgPerfil c={c} duvidas />, ms: 2200, legenda: "E as dúvidas ficam sem resposta." },
-    { tela: <TelaInicial aviso="Fechou o app sem perguntar" />, ms: 1500, legenda: "Muita gente não pergunta: só fecha." },
-  ];
-  const anuncio: Quadro[] = [
-    { chave: "feed", tela: <Feed />, ms: 1600, dedo: { x: 55, y: 60, arrasta: true }, legenda: "Ela vê o seu anúncio no feed." },
-    { chave: "feed", tela: <Feed />, ms: 600, dedo: { x: 50, y: 60, toque: true }, legenda: "Toca em enviar mensagem." },
-    { tela: <Zap nome="Seu nome" status="visto por último hoje" vazio="Nenhuma mensagem ainda" campo="Olá! Gostaria de mais informações." />, ms: 2300, dedo: { x: 88, y: 93 }, legenda: "Cai numa conversa vazia, sem preço nem endereço." },
-    { tela: <TelaInicial aviso="Mensagem não enviada" />, ms: 1800, legenda: "Desiste antes do “oi”. O clique já foi pago." },
-  ];
-  const conta: Quadro[] = [
-    { tela: <IgPerfil c={c} />, ms: 1800, legenda: "Hoje, tudo passa por um perfil." },
-    { tela: <TelaInicial aviso="Não foi possível carregar este perfil" />, ms: 2000, legenda: "Se ele cair, os contatos novos param." },
-  ];
-  const comPagina: Quadro[] = [
-    { tela: <GoogleInicio c={c} teclado digitando />, ms: 2600, legenda: "A mesma busca…" },
-    { chave: "rv", tela: <GoogleResultados c={c} comVoce />, ms: 1300, legenda: "…agora com a sua página entre os resultados." },
-    { chave: "rv", tela: <GoogleResultados c={c} comVoce rolagem={1} />, ms: 1500, dedo: { x: 60, y: 70, arrasta: true } },
-    { chave: "rv", tela: <GoogleResultados c={c} comVoce rolagem={1} />, ms: 600, dedo: { x: 45, y: 58, toque: true }, legenda: "Ela toca na sua página." },
-    { chave: "site", tela: <SuaPagina c={c} />, ms: 1700, legenda: "Vê quem você é e o seu espaço." },
-    { chave: "site", tela: <SuaPagina c={c} rolagem={1} />, ms: 2000, dedo: { x: 60, y: 70, arrasta: true }, legenda: "Entende como funciona, para quem é e onde fica." },
-    { chave: "site", tela: <SuaPagina c={c} rolagem={2} />, ms: 1300, dedo: { x: 60, y: 70, arrasta: true } },
-    { chave: "site", tela: <SuaPagina c={c} rolagem={2} />, ms: 600, dedo: { x: 50, y: 72, toque: true }, legenda: `E toca em “${a.botao}”.` },
-    { chave: "qz0", tela: <Quiz c={c} passo={0} />, ms: 1100, dedo: { x: 50, y: 41 }, legenda: "A página faz duas perguntas rápidas." },
-    { chave: "qz0", tela: <Quiz c={c} passo={0} escolha={0} />, ms: 700, dedo: { x: 50, y: 41, toque: true } },
-    { chave: "qz1", tela: <Quiz c={c} passo={1} />, ms: 900, dedo: { x: 50, y: 41 } },
-    { chave: "qz1", tela: <Quiz c={c} passo={1} escolha={0} />, ms: 900, dedo: { x: 50, y: 41, toque: true } },
-    { chave: "zap", tela: <Zap nome="Seu nome" status="online" campo={pedido} />, ms: 1900, dedo: { x: 88, y: 93 }, legenda: "O WhatsApp já abre com a mensagem pronta. Ela não digita nada." },
-    { chave: "zap", tela: <Zap nome="Seu nome" status="online" campo={pedido} />, ms: 600, dedo: { x: 88, y: 93, toque: true } },
-    { chave: "zap", tela: <Zap nome="Seu nome" status="online" mensagens={[{ de: "eu", texto: pedido, hora: "10:42" }]} />, ms: 1800 },
-  ];
-  const conversa: Quadro[] = [
-    { tela: <Notificacao texto={pedido} />, ms: 2200, legenda: "No seu celular, a mensagem chega pronta." },
-    { chave: "zap2", tela: <Zap nome="Novo contato" status="online" mensagens={[{ de: "ela", texto: pedido, hora: "10:42" }]} campo={resposta} digitandoCampo />, ms: 3200, legenda: "Você responde com um horário, não com dez perguntas." },
-    { chave: "zap2", tela: <Zap nome="Novo contato" status="online" mensagens={[{ de: "ela", texto: pedido, hora: "10:42" }, { de: "eu", texto: resposta, hora: "10:44" }]} />, ms: 1600 },
-    { chave: "zap2", tela: <Zap nome="Novo contato" status="digitando…" mensagens={[{ de: "ela", texto: pedido, hora: "10:42" }, { de: "eu", texto: resposta, hora: "10:44" }]} />, ms: 1400 },
-    { chave: "zap2", tela: <Zap nome="Novo contato" status="online" mensagens={[{ de: "ela", texto: pedido, hora: "10:42" }, { de: "eu", texto: resposta, hora: "10:44" }, { de: "ela", texto: "Pode sim! Até sábado 😊", hora: "10:45" }]} />, ms: 2000, legenda: "Quem chega pela página já sabe o que quer." },
-  ];
-  const funil = [
-    { etapa: "Aparecer", hoje: `Quem pesquisa no Google não vê o perfil e vai para quem tem página.`, pagina: "Você aparece com o seu nome, o serviço e a cidade." },
-    { etapa: "Entender", hoje: "Preço, endereço e como funciona ficam espalhados em posts e destaques.", pagina: "Tudo numa página: como funciona, para quem é e onde fica." },
-    { etapa: "Confiar", hoje: "Ela não sabe quem você é antes de chamar, e fica com a que explicou melhor.", pagina: "Sua história, seu espaço, sua formação e o que esperar do primeiro atendimento." },
-    { etapa: "Chamar", hoje: "O botão abre um WhatsApp em branco, e muita gente desiste antes do “oi”.", pagina: "Duas perguntas rápidas e o WhatsApp abre com a mensagem pronta." },
-    { etapa: "Agendar", hoje: "Você responde dez perguntas, a conversa esfria e ela some.", pagina: "Você já sabe o que ela quer e para quando: responde com um horário." },
-  ];
+
+
   const icones = [
     "M4 5h16v11H9l-5 4z M8 9h8 M8 12h5",
     "M4 20l4-1L19 8l-3-3L5 16z M14 7l3 3",
@@ -140,16 +64,14 @@ export default async function ComoFunciona({ searchParams }: Props) {
 
   return <div className={`${styles.page} ${display.variable}`}>
     <ComoFuncionaReveal>
-      {/* The opening: the "g" of the brand and its red dot, which then opens the page. CSS only, so the page shows
-          without JavaScript; once a session, and never with reduced motion. */}
-      <div id="cf-intro" className={styles.intro} aria-hidden="true"><span className={styles.introMarca}><span className={styles.introG}>g</span><span className={styles.introPonto} /></span><span className={styles.introFrase}>o caminho até você</span></div>
-      <script dangerouslySetInnerHTML={{ __html: `try{if(sessionStorage.getItem("cf-intro"))document.head.insertAdjacentHTML("beforeend","<style>#cf-intro{display:none!important}</style>");sessionStorage.setItem("cf-intro","1")}catch(e){}` }} />
-      <Trilha contato={contato} passos={[{ rotulo: "A busca", perda: false }, { rotulo: "Os concorrentes", perda: true }, { rotulo: "O perfil", perda: true }, { rotulo: "O anúncio", perda: true }, { rotulo: "Uma conta só", perda: true }, { rotulo: "Com a página", perda: false }, { rotulo: "A conversa", perda: false }]} />
+      {/* The fixed button shows once the hero's own button has left the screen, so the two never sit on top of each other. */}
+      <script dangerouslySetInnerHTML={{ __html: `addEventListener("DOMContentLoaded",function(){var b=document.querySelector("[data-track-place=cf-hero]"),f=document.getElementById("cf-fixo");if(!b||!f||!window.IntersectionObserver){f&&f.setAttribute("data-visivel","");return}new IntersectionObserver(function(e){e[0].isIntersecting?f.removeAttribute("data-visivel"):f.setAttribute("data-visivel","")}).observe(b)})` }} />
       <Medicao />
       <ContactTracking />
       <a className={styles.skip} href="#cf-conteudo">Pular para o conteúdo</a>
+      <a id="cf-fixo" className={styles.ctaFixo} data-track-place="cf-fixo" href={contato} target="_blank" rel="noopener noreferrer"><span className={styles.ctaPonto} aria-hidden="true" />Quero ver como ficaria a minha</a>
       <header className={styles.header}>
-        <Link className={styles.logo} href="/">Gabriel<span aria-hidden="true">•</span>Batista</Link>
+        <span className={styles.logo}>Gabriel<span aria-hidden="true">•</span>Batista</span>
         <a className={styles.headerLink} data-track-place="cf-topo" href={contato} target="_blank" rel="noopener noreferrer"><span className={styles.ctaPonto} aria-hidden="true" />Quero ver a minha</a>
       </header>
 
@@ -160,74 +82,47 @@ export default async function ComoFunciona({ searchParams }: Props) {
           <div className={styles.heroTexto}>
             <p className={styles.eyebrow}>O caminho até você</p>
             <h1 id="cf-titulo">Onde seus {a.quemPlural} se perdem antes de chegar até você<span className={styles.ponto}>.</span></h1>
-            <p className={styles.sub}>Acompanhe alguém procurando {a.procedimento} {ondeBusca}, tela por tela.</p>
+            <p className={styles.sub}>O caminho de quem procura {a.procedimento} {ondeBusca}, e onde você perde essa pessoa hoje.</p>
             {/* The page in three lines, for whoever won't scroll it all (the user's review, 18/12/2026). */}
             <ul className={styles.resumo}>
               <li><b>Hoje:</b> quem procura no Google não te encontra, e quem acha o perfil ainda precisa perguntar tudo.</li>
               <li><b>Com uma página sua:</b> você aparece, a pessoa vê o que precisa e chama no WhatsApp com a mensagem pronta.</li>
-              <li><b>Como:</b> eu faço tudo, no ar em até 7 dias. <a href="#cf-oferta">Ver a condição de dezembro</a></li>
+              <li><b>Como:</b> eu faço tudo, no ar em até 7 dias.</li>
             </ul>
-            <a className={styles.descer} href="#cf-passo-1"><i className={styles.deslizeDedo} aria-hidden="true" />Deslize para ver o caminho</a>
+            <div className={styles.heroAcoes}>
+              <a className={styles.heroCta} data-track-place="cf-hero" href={contato} target="_blank" rel="noopener noreferrer"><span className={styles.ctaPonto} aria-hidden="true" />Quero ver como ficaria a minha</a>
+              <a className={styles.heroVer} href="#cf-perdas">Ver onde você perde ↓</a>
+            </div>
           </div>
           {/* Generated by the user on Higgsfield (Grok Imagine 2.0, 17/12/2026): someone searching at night, screen not shown. */}
           <figure className={styles.heroFoto}><Image src="/images/como-funciona/busca-sofa.webp" alt="Mulher no sofá, à noite, procurando um serviço no celular" fill preload sizes="(min-width: 900px) 42vw, 90vw" /></figure>
         </section>
 
-        <ol className={styles.passos}>
-          <Passo numero="1 de 7" rotulo="Hoje" titulo="Tudo começa numa busca." cena={busca} rotuloCena="Simulação: a pessoa abre o Google e digita a busca">
-            <p>Muita gente que procura {a.procedimento} pela primeira vez não começa pelo Instagram. Abre o Google e digita o que quer e onde: “{consulta}”.</p>
-          </Passo>
-          <Passo numero="2 de 7" rotulo={perda} titulo="Quem tem página aparece. Quem não tem, fica de fora." cena={resultados} rotuloCena="Simulação: os resultados mostram concorrentes e a pessoa entra no site de um deles">
-            <p>Os resultados mostram quem tem um site com o serviço e a cidade. O perfil do Instagram raramente aparece nessa busca. A pessoa rola, escolhe entre os que viu e entra no site de outro profissional. Você nem fica sabendo que ela procurou.</p>
-          </Passo>
-          <Passo numero="3 de 7" rotulo={perda} titulo="Quando ela acha o perfil, ainda falta tudo." cena={perfil} rotuloCena="Simulação: a pessoa acha o perfil, fica com dúvidas e fecha o aplicativo">
-            <p>Quanto custa, onde fica, como funciona, se atende no sábado: no perfil, a resposta está espalhada entre posts e destaques. Para saber, ela precisa perguntar. Muita gente não pergunta, só fecha.</p>
-          </Passo>
-          <Passo numero="4 de 7" rotulo={perda} titulo="O anúncio leva a uma conversa em branco." cena={anuncio} rotuloCena="Simulação: a pessoa toca no anúncio, cai numa conversa vazia e desiste">
-            <p>Se você impulsiona posts ou anuncia, quem clica cai direto num WhatsApp vazio, sem ter visto preço, endereço ou como funciona. Parte desiste antes do “oi”, e o clique já foi pago.</p>
-          </Passo>
-          <Passo numero="5 de 7" rotulo={<span className={styles.perda}>Risco</span>} titulo="Tudo depende de uma conta só." cena={conta} rotuloCena="Simulação: o perfil fica fora do ar">
-            <p>Se o perfil for invadido, suspenso ou o alcance cair, os {a.quemPlural} novos param de chegar no mesmo dia. Uma página com o seu nome e o seu endereço é sua, e continua no ar.</p>
-          </Passo>
-        </ol>
-
-        <section className={styles.funil} aria-labelledby="cf-funil" data-medir="funil">
-          <p className={styles.eyebrow}>O funil, etapa por etapa</p>
-          <h2 id="cf-funil">Onde o {a.quem} escapa hoje, e o que a página muda.</h2>
-          <p className={styles.funilSub}>Todo {a.quem} novo passa por estas cinco etapas antes de agendar. Em cada uma, uma parte vai embora sem você saber. A página fecha esses buracos.</p>
-          <ol className={styles.etapasFunil}>
-            {funil.map((f, n) => <li key={f.etapa} style={{ "--n": n } as React.CSSProperties}>
-              <span className={styles.funilNumero}>{String(n + 1).padStart(2, "0")}</span>
-              <strong>{f.etapa}</strong>
-              <p className={styles.funilHoje}><b>Hoje, só com o Instagram</b>{f.hoje}</p>
-              <p className={styles.funilPagina}><b>Com a página</b>{f.pagina}</p>
-              {/* The funnel drawn: the path of today narrows at each stage, the path with a page stays wide. */}
-              <span className={styles.funilBarras} aria-hidden="true"><i style={{ "--w": [1, .74, .52, .34, .2][n] } as React.CSSProperties} /><i style={{ "--w": [1, .96, .92, .88, .84][n] } as React.CSSProperties} /></span>
-            </li>)}
+        {/* Static and short, for conversion (the user, 18/12/2026: "eu quero conversão"): one still phone per point, one
+            line each, and the button always at hand. The scroll-driven scenes, the rail, the funnel and the sum left. */}
+        <section className={styles.perdas} id="cf-perdas" aria-labelledby="cf-perdas-titulo" data-medir="perdas">
+          <p className={styles.eyebrow}>Hoje, só com o Instagram</p>
+          <h2 id="cf-perdas-titulo">Quatro lugares onde {a.quemPlural} novos escapam.</h2>
+          <ol className={styles.cartoes}>
+            <li><CelularFixo tela={<GoogleResultados c={c} rolagem={2} />} /><span className={styles.cartaoNumero}>01</span><h3>Você não aparece no Google.</h3><p>Quem pesquisa “{consulta}” vê os concorrentes que têm página e entra no site deles.</p></li>
+            <li><CelularFixo tela={<IgPerfil c={c} duvidas />} /><span className={styles.cartaoNumero}>02</span><h3>No perfil, falta o básico.</h3><p>Preço, endereço e como funciona ficam espalhados. Muita gente não pergunta: só fecha.</p></li>
+            <li><CelularFixo tela={<Zap nome="Seu nome" status="visto por último hoje" vazio="Nenhuma mensagem ainda" campo={generico} />} /><span className={styles.cartaoNumero}>03</span><h3>O anúncio cai numa conversa em branco.</h3><p>Quem clica não viu nada antes do WhatsApp. Parte desiste antes do “oi”, e o clique já foi pago.</p></li>
+            <li><CelularFixo tela={<TelaInicial aviso="Não foi possível carregar este perfil" />} /><span className={styles.cartaoNumero}>04</span><h3>Tudo depende de uma conta só.</h3><p>Se o perfil cair ou o alcance despencar, os {a.quemPlural} novos param de chegar no mesmo dia.</p></li>
           </ol>
-          <p className={styles.funilLegenda} aria-hidden="true"><span><i />Hoje, só com o Instagram</span><span><i />Com a página</span><small>Desenho para mostrar o formato do caminho, não uma medição.</small></p>
         </section>
 
-        <ol className={styles.passos} start={6}>
-          <Passo virada numero="6 de 7" rotulo="Com uma página sua" titulo="Ela encontra, entende e chama já sabendo o que quer." cena={comPagina} rotuloCena="Simulação: a pessoa encontra a sua página no Google, lê e chama no WhatsApp">
-            <p>Uma página com o seu nome, os seus serviços e a sua cidade dá ao Google onde te mostrar. Quem chega vê o que você faz, como funciona e onde fica. Antes do WhatsApp, a página faz duas perguntas rápidas, e a conversa já abre com a mensagem pronta: a pessoa só toca em enviar.</p>
-            <p className={styles.nota}>Aparecer no Google depende também de tempo e de outros fatores. A página é a base que hoje falta.</p>
-          </Passo>
-          <Passo virada numero="7 de 7" rotulo="Depois da página" titulo="A conversa já começa pela metade." cena={conversa} rotuloCena="Simulação: a mensagem chega no celular da profissional e o horário é marcado">
-            <p>Em vez de “Olá, gostaria de mais informações”, chega uma mensagem que já diz o serviço e o dia. Você responde com um horário, não com dez perguntas, e o tempo que ia para explicar o básico fica para atender.</p>
-            <p className={styles.nota}>Simulação para mostrar o caminho. Não é a conversa de um cliente real nem promessa de resultado.</p>
-          </Passo>
-        </ol>
-
-        <section className={styles.contaSecao} aria-labelledby="cf-conta" data-medir="conta">
-          <div>
-            <p className={styles.eyebrow}>Faça a conta</p>
-            <h2 id="cf-conta">Quanto vale um {a.quem} que procura e não chega?</h2>
-            <p className={styles.funilSub}>Coloque o seu número. A conta usa só o que você digitar.</p>
-          </div>
-          <Conta preco={promocao ? oferta.preco : oferta.depois} quem={a.quem} quemPlural={a.quemPlural} />
+        <section className={styles.solucao} aria-labelledby="cf-solucao" data-medir="solucao">
+          <p className={styles.eyebrow}>Com uma página sua</p>
+          <h2 id="cf-solucao">Ela encontra, entende e chama já sabendo o que quer.</h2>
+          <ol className={styles.cartoes}>
+            <li><CelularFixo tela={<GoogleResultados c={c} comVoce />} /><span className={styles.cartaoNumero}>01</span><h3>Você aparece na busca.</h3><p>Com o seu nome, o seu serviço e a sua cidade.</p></li>
+            <li><CelularFixo tela={<SuaPagina c={c} rolagem={1} />} /><span className={styles.cartaoNumero}>02</span><h3>Ela entende antes de chamar.</h3><p>Quem você é, o seu espaço, como funciona e onde fica.</p></li>
+            <li><CelularFixo tela={<Zap nome="Seu nome" status="online" mensagens={[{ de: "eu", texto: pedido, hora: "10:42" }]} />} /><span className={styles.cartaoNumero}>03</span><h3>A mensagem chega pronta.</h3><p>Duas perguntas rápidas e o WhatsApp abre com o pedido escrito. Ela só toca em enviar.</p></li>
+            <li><CelularFixo tela={<Notificacao texto={pedido} />} /><span className={styles.cartaoNumero}>04</span><h3>Você responde com um horário.</h3><p>Não com dez perguntas. O tempo de explicar o básico vira tempo de atender.</p></li>
+          </ol>
+          <p className={styles.nota}>Simulação para mostrar o caminho, sem promessa de resultado. Aparecer no Google também depende de tempo.</p>
+          <a className={styles.solucaoCta} data-track-place="cf-solucao" href={contato} target="_blank" rel="noopener noreferrer"><span className={styles.ctaPonto} aria-hidden="true" />Quero ver como ficaria a minha</a>
         </section>
-
         <section className={styles.porque} aria-labelledby="cf-porque" data-medir="porque">
           <p className={styles.eyebrow}>Por que fazer comigo</p>
           <h2 id="cf-porque">Não é só uma página bonita. É o caminho até o seu WhatsApp.</h2>
@@ -236,10 +131,6 @@ export default async function ComoFunciona({ searchParams }: Props) {
             <p><strong>Gabriel Batista</strong>Eu converso com você, escrevo os textos, desenho e publico a sua página. Do começo ao fim, uma pessoa só.</p>
           </div>
           <ul className={styles.diferenciais}>{diferenciais.map(([t, d], n) => <li key={t}><svg className={styles.icone} viewBox="0 0 24 24" aria-hidden="true"><path d={icones[n]} /></svg><strong>{t}</strong><span>{d}</span></li>)}</ul>
-          <Link className={styles.referencia} href={ref.href}>
-            <span className={styles.referenciaFoto}><Image src={ref.imagem} alt={`Projeto ${ref.nome}, de ${ref.segmento}`} fill sizes="(min-width: 900px) 40vw, 90vw" /></span>
-            <span className={styles.referenciaTexto}><small>Veja ao vivo um projeto de {ref.segmento}</small><strong>{ref.nome}</strong><span>Um exemplo do nível do acabamento, não um modelo: a sua nasce do zero. <b>Abrir o projeto <Arrow size={14} /></b></span></span>
-          </Link>
         </section>
 
         <section className={styles.como} aria-labelledby="cf-como" data-medir="oferta">
