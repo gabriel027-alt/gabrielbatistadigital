@@ -36,6 +36,9 @@ export default async function ComoFunciona({ searchParams }: Props) {
   const continuar = "Oi, Gabriel! Vi a página que você me mandou e quero ver a prévia da minha.";
   const comercial = (process.env.NEXT_PUBLIC_WHATSAPP_COMERCIAL ?? "").replace(/\D/g, "");
   const contato = comercial ? `https://wa.me/${comercial}?text=${encodeURIComponent(continuar)}` : buildWhatsAppUrl(continuar);
+  // At the offer the lead can skip the preview and ask for the page itself; a call only if they ask for one (the user, 18/12/2026).
+  const fechar = "Oi, Gabriel! Vi a página que você me mandou e quero uma página para mim. Como fazemos?";
+  const contatoFechar = comercial ? `https://wa.me/${comercial}?text=${encodeURIComponent(fechar)}` : buildWhatsAppUrl(fechar);
 
   // The message her page writes from the two answers: the lead never types it.
   const pedido = `Olá! Vi sua página e quero agendar ${a.pedido} (${a.opcoes[0].toLowerCase()}). Quero começar esta semana. Tem horário no sábado?`;
@@ -136,7 +139,7 @@ export default async function ComoFunciona({ searchParams }: Props) {
         <section className={styles.como} aria-labelledby="cf-como" data-medir="oferta">
           <h2 id="cf-como">Como funciona</h2>
           <ol className={styles.etapas}>
-            <li><strong>Uma conversa de 15 minutos.</strong><span>O que você atende, para quem e como você quer aparecer.</span></li>
+            <li><strong>Você me chama no WhatsApp.</strong><span>Por ali mesmo eu entendo o que você atende, para quem e como quer aparecer.</span></li>
             <li><strong>Data marcada.</strong><span>Metade no início, pelo Pix, e a outra metade na entrega.</span></li>
             <li><strong>No ar em até 7 dias.</strong><span>Com duas rodadas de ajuste antes de publicar.</span></li>
             <li><strong>É sua.</strong><span>Domínio no seu nome e hospedagem do primeiro ano incluída. Sem mensalidade.</span></li>
@@ -151,7 +154,7 @@ export default async function ComoFunciona({ searchParams }: Props) {
               <p>Metade no início e metade na entrega, pelo Pix.</p>
             </>}
             <ul><li>Página feita do zero</li><li>Perguntas de qualificação e mensagem pronta no WhatsApp</li><li>No ar em até 7 dias, 2 rodadas de ajuste</li><li>Domínio e 1º ano de hospedagem incluídos</li><li>Sem mensalidade</li></ul>
-            <a className={styles.ofertaBotao} data-track-place="cf-oferta" href={contato} target="_blank" rel="noopener noreferrer"><span className={styles.ctaPonto} aria-hidden="true" />Quero ver como ficaria a minha</a>
+            <a className={styles.ofertaBotao} data-track-place="cf-oferta" href={contatoFechar} target="_blank" rel="noopener noreferrer"><span className={styles.ctaPonto} aria-hidden="true" />Quero uma página</a>
           </div>
         </section>
 
@@ -163,7 +166,7 @@ export default async function ComoFunciona({ searchParams }: Props) {
             <details><summary>Em quanto tempo eu apareço no Google?</summary><p>Depende da sua cidade, da concorrência e do tempo. Não existe prazo garantido, e quem promete isso está chutando. A página é a base que hoje falta para o Google ter onde te mostrar.</p></details>
             <details><summary>E se eu não gostar?</summary><p>Antes de publicar, são duas rodadas de ajuste. A página só vai ao ar quando você aprovar.</p></details>
             <details><summary>Tem mensalidade?</summary><p>Não. O domínio fica no seu nome e o primeiro ano de hospedagem está incluído. Mudanças depois da entrega são combinadas à parte, só se você pedir.</p></details>
-            <details><summary>Eu preciso escrever os textos ou tirar fotos?</summary><p>Não precisa chegar com nada pronto. Na conversa de 15 minutos eu entendo o que você faz e escrevo os textos; você só confere. Se tiver fotos do espaço, melhor; se não, a gente combina.</p></details>
+            <details><summary>Eu preciso escrever os textos ou tirar fotos?</summary><p>Não precisa chegar com nada pronto. Pelo WhatsApp eu entendo o que você faz e escrevo os textos; você só confere. Se tiver fotos do espaço, melhor; se não, a gente combina.</p></details>
           </div>
         </section>
 
@@ -174,6 +177,7 @@ export default async function ComoFunciona({ searchParams }: Props) {
             <h2 id="cf-final">Quer ver como ficaria a sua?</h2>
             <p>Eu monto uma prévia com o seu perfil, sem compromisso. É só responder <strong>“quero ver”</strong> na nossa conversa do WhatsApp, ou tocar no botão.</p>
             <a className={styles.finalBotao} data-track-place="cf-final" href={contato} target="_blank" rel="noopener noreferrer"><span className={styles.ctaPonto} aria-hidden="true" />Quero ver como ficaria a minha</a>
+            <a className={styles.finalFechar} data-track-place="cf-final-fechar" href={contatoFechar} target="_blank" rel="noopener noreferrer">Já decidi: quero uma página</a>
           </div>
         </section>
       </main>

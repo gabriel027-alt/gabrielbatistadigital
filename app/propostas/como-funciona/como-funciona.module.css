@@ -546,3 +546,5 @@
   .cartaoCelular{grid-row:auto;zoom:.62;margin-bottom:18px}
 }
 @media(max-width:899px){.heroCta,.solucaoCta{width:100%}}
+.finalFechar{display:inline-block;margin-top:16px;color:inherit;font-weight:600;text-underline-offset:4px}
+@media(min-width:900px){.finalFechar{margin-left:20px}}
