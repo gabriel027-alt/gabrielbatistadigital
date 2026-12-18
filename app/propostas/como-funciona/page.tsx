@@ -28,7 +28,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
     description,
     robots: { index: false, follow: false },
     alternates: { canonical: "/propostas/como-funciona" },
-    openGraph: { title, description, url: "/propostas/como-funciona", siteName: "Gabriel Batista", locale: "pt_BR", type: "website", images: [{ url: imagem, width: 1200, height: 630, alt: title }] },
+    openGraph: { title, description, url: "/propostas/como-funciona", siteName: "Gabriel Batista", locale: "pt_BR", type: "website", images: [{ url: imagem, width: 800, height: 420, alt: title }] },
     twitter: { card: "summary_large_image", title, description, images: [imagem] },
   };
 }
