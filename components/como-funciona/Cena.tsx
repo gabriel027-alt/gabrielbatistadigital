@@ -47,6 +47,11 @@ function Celular({ tela, chave, dedo, ativa, reduzido, passo, escala, rotulo }: 
   </div>;
 }
 
+/** A still phone for the static page (the user, 18/12/2026): the screen as it ends, nothing moving, no finger. */
+export function CelularFixo({ tela }: { tela: ReactNode }) {
+  return <div className={styles.cartaoCelular} aria-hidden="true"><Celular tela={tela} chave="f" dedo={undefined} ativa reduzido passo={0} escala={1} /></div>;
+}
+
 /** Whether the scene is pinned in front of the reader; typing waits for it. */
 const Ativa = createContext(true);
 
