@@ -16,20 +16,20 @@ export async function GET(request: Request) {
   const src = `data:image/jpeg;base64,${foto.toString("base64")}`;
   return new ImageResponse(
     <div style={{ width: "100%", height: "100%", display: "flex", background: "#201714" }}>
-      <div style={{ width: 700, display: "flex", flexDirection: "column", justifyContent: "center", padding: "0 56px 0 64px", color: "#f3e6dc" }}>
-        <div style={{ display: "flex", alignItems: "center", fontSize: 24, fontWeight: 700, letterSpacing: 3, color: "#ffbc95" }}>
-          <div style={{ width: 12, height: 12, borderRadius: 6, background: "#c4372b", marginRight: 14 }} />O CAMINHO ATÉ VOCÊ
+      <div style={{ width: 467, display: "flex", flexDirection: "column", justifyContent: "center", padding: "0 36px 0 42px", color: "#f3e6dc" }}>
+        <div style={{ display: "flex", alignItems: "center", fontSize: 16, fontWeight: 700, letterSpacing: 2, color: "#ffbc95" }}>
+          <div style={{ width: 8, height: 8, borderRadius: 4, background: "#c4372b", marginRight: 10 }} />O CAMINHO ATÉ VOCÊ
         </div>
-        <div style={{ display: "flex", flexWrap: "wrap", fontSize: 64, fontWeight: 700, lineHeight: 1.04, letterSpacing: -2, marginTop: 22 }}>
+        <div style={{ display: "flex", flexWrap: "wrap", fontSize: 42, fontWeight: 700, lineHeight: 1.06, letterSpacing: -1, marginTop: 14 }}>
           Onde seus {a.quemPlural} se perdem antes de chegar até você
         </div>
-        <div style={{ display: "flex", marginTop: 26, padding: "14px 22px", borderRadius: 999, background: "#ffffff14", fontSize: 26, color: "#ffd9c0", alignSelf: "flex-start" }}>
+        <div style={{ display: "flex", marginTop: 18, padding: "9px 15px", borderRadius: 999, background: "#ffffff14", fontSize: 17, color: "#ffd9c0", alignSelf: "flex-start" }}>
           “{consulta}”
         </div>
       </div>
       {/* eslint-disable-next-line @next/next/no-img-element -- ImageResponse renders plain img elements */}
-      <img src={src} width={500} height={630} alt="" style={{ objectFit: "cover", objectPosition: "50% 35%" }} />
+      <img src={src} width={333} height={420} alt="" style={{ objectFit: "cover", objectPosition: "50% 35%" }} />
     </div>,
-    { width: 1200, height: 630, headers: { "Cache-Control": "public, max-age=86400, s-maxage=604800" } },
+    { width: 800, height: 420, headers: { "Cache-Control": "public, max-age=86400, s-maxage=604800" } },
   );
 }
