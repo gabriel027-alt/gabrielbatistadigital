@@ -109,17 +109,6 @@ export default async function ComoFunciona({ searchParams }: Props) {
     { chave: "zap2", tela: <Zap nome="Novo contato" status="digitando…" mensagens={[{ de: "ela", texto: pedido, hora: "10:42" }, { de: "eu", texto: resposta, hora: "10:44" }]} />, ms: 1400 },
     { chave: "zap2", tela: <Zap nome="Novo contato" status="online" mensagens={[{ de: "ela", texto: pedido, hora: "10:42" }, { de: "eu", texto: resposta, hora: "10:44" }, { de: "ela", texto: "Pode sim! Até sábado 😊", hora: "10:45" }]} />, ms: 2000, legenda: "Quem chega pela página já sabe o que quer." },
   ];
-  // The same person on two phones at the same moment: only Instagram on the left, with a page on the right.
-  const lento = [{ de: "eu" as const, texto: generico, hora: "21:14" }];
-  const rapido = [{ de: "eu" as const, texto: pedido, hora: "21:14" }];
-  const duelo: Quadro[] = [
-    { tela: <IgPerfil c={c} />, tela2: <SuaPagina c={c} />, ms: 1500, legenda: "A mesma pessoa encontra você, nos dois casos." },
-    { tela: <IgPerfil c={c} duvidas />, tela2: <SuaPagina c={c} rolagem={1} />, dedo2: { x: 60, y: 70, arrasta: true }, ms: 1500, legenda: "Ela procura preço, endereço e como funciona." },
-    { tela: <Zap nome="Seu nome" status="visto por último hoje" vazio="Nenhuma mensagem ainda" campo={generico} />, tela2: <Quiz c={c} passo={0} escolha={0} />, dedo2: { x: 50, y: 41, toque: true }, ms: 1500, legenda: "Decide chamar: de um lado, um “oi” genérico; do outro, duas respostas." },
-    { tela: <Zap nome="Seu nome" status="visto por último hoje" mensagens={lento} />, tela2: <Zap nome="Seu nome" status="online" mensagens={rapido} />, ms: 1500, legenda: "As duas mensagens chegam no seu WhatsApp." },
-    { tela: <Zap nome="Seu nome" status="online" mensagens={[...lento, { de: "ela", texto: "Oi! Qual procedimento você procura? Para quando?", hora: "23:40" }]} />, tela2: <Zap nome="Seu nome" status="online" mensagens={[...rapido, { de: "ela", texto: resposta, hora: "21:20" }]} />, ms: 1500, legenda: "Numa, você ainda precisa perguntar tudo. Na outra, já responde com um horário." },
-    { tela: <TelaInicial aviso="Ela já agendou em outro lugar" />, tela2: <Zap nome="Seu nome" status="online" mensagens={[...rapido, { de: "ela", texto: resposta, hora: "21:20" }, { de: "eu", texto: "Pode sim! Até sábado 😊", hora: "21:21" }]} />, ms: 1500, legenda: "A diferença não é o anúncio nem o perfil: é o caminho." },
-  ];
   const funil = [
     { etapa: "Aparecer", hoje: `Quem pesquisa no Google não vê o perfil e vai para quem tem página.`, pagina: "Você aparece com o seu nome, o serviço e a cidade." },
     { etapa: "Entender", hoje: "Preço, endereço e como funciona ficam espalhados em posts e destaques.", pagina: "Tudo numa página: como funciona, para quem é e onde fica." },
@@ -224,16 +213,6 @@ export default async function ComoFunciona({ searchParams }: Props) {
             <p className={styles.nota}>Simulação para mostrar o caminho. Não é a conversa de um cliente real nem promessa de resultado.</p>
           </Passo>
         </ol>
-
-        <section className={styles.duelo} aria-labelledby="cf-duelo" data-medir="duelo">
-          <div className={styles.dueloTexto}>
-            <p className={styles.eyebrow}>Lado a lado</p>
-            <h2 id="cf-duelo">A mesma pessoa, os dois caminhos, ao mesmo tempo.</h2>
-            <p>Role a página e acompanhe os dois celulares juntos: à esquerda, o caminho de hoje, só com o Instagram; à direita, o mesmo momento com uma página sua.</p>
-          </div>
-          <Cena quadros={duelo} lados={["Só Instagram", "Com uma página"]} rotulo="Simulação lado a lado: o caminho só com o Instagram e o caminho com uma página" etapa={<>Lado a lado</>} />
-          <p className={styles.chamada}><a data-track-place="cf-lado-a-lado" href={contato} target="_blank" rel="noopener noreferrer"><span className={styles.ctaPonto} aria-hidden="true" />Quero o caminho da direita</a></p>
-        </section>
 
         <section className={styles.contaSecao} aria-labelledby="cf-conta" data-medir="conta">
           <div>

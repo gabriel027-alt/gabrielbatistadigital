@@ -69,6 +69,8 @@ export function Cena({ quadros, rotulo, etapa, lados }: { quadros: Quadro[]; rot
   const [metade, setMetade] = useState(0);
   const [escolha, setEscolha] = useState<number | null>(null);
   const [parado, setParado] = useState(false);
+  // Where each beat starts on the page, for the auto-advance, and whether the reader went back up (then it waits).
+  const geo = useRef({ topoPagina: 0, total: 1, subiu: false });
 
   useEffect(() => {
     const el = palco.current;
@@ -82,6 +84,8 @@ export function Cena({ quadros, rotulo, etapa, lados }: { quadros: Quadro[]; rot
       const r = el.getBoundingClientRect();
       const percorrido = topo - r.top;
       const total = Math.max(1, r.height - fixo.offsetHeight);
+      geo.current.topoPagina = r.top + window.scrollY - topo;
+      geo.current.total = total;
       // Pinned (with a little slack so a beat starts when the phone has settled), and not yet scrolled past.
       setAtiva(percorrido > -40 && percorrido < total + 40);
       // The 3D: the phone comes up from tilted back as it reaches its place, and turns a little as the beats go by.
@@ -93,17 +97,25 @@ export function Cena({ quadros, rotulo, etapa, lados }: { quadros: Quadro[]; rot
     };
     // The swipe hint (the user's review, 18/12/2026: people who know nothing of this must see they have to keep going):
     // it shows after the reader has stopped for a moment on a pinned scene, and goes away at the first scroll.
-    let espera = 0;
-    const parou = () => { window.clearTimeout(espera); setParado(false); espera = window.setTimeout(() => setParado(true), 2600); };
+    let espera = 0, ultimoY = window.scrollY;
+    const parou = () => {
+      geo.current.subiu = window.scrollY < ultimoY - 2 ? true : window.scrollY > ultimoY + 2 ? false : geo.current.subiu;
+      ultimoY = window.scrollY;
+      window.clearTimeout(espera); setParado(false); espera = window.setTimeout(() => setParado(true), 2200);
+    };
     const pedir = () => { parou(); if (!quadroPedido) quadroPedido = requestAnimationFrame(medir); };
     // Shrink the phone on short screens, so the phone and its caption always fit together.
     const ajustar = () => {
       const so1 = Boolean(lados) && window.innerWidth < 700;
       setEstreito(so1);
-      const livre = window.innerHeight - (window.innerWidth >= 1100 ? 250 : window.innerWidth >= 900 ? 284 : 300) - (lados ? (so1 ? 72 : 30) : 0);
+      // The real pinned height (100svh minus the bars), not innerHeight: on a phone the browser bars hide part of
+      // innerHeight, and the caption used to fall off the bottom (the user's review, 18/12/2026).
+      const fixo = el.firstElementChild as HTMLElement;
+      const altura = fixo.clientHeight || window.innerHeight;
+      const livre = altura - (window.innerWidth >= 900 ? 178 : 150) - (lados ? (so1 ? 72 : 30) : 0);
       // Two phones side by side also have to fit the width: 322 px each with the gap.
       const largura = lados && !so1 ? (Math.min(el.clientWidth, 720) - 24) / 2 / 330 : 1;
-      setEscala(Math.max(lados && !so1 ? .4 : .62, Math.min(1, livre / ALTURA_CELULAR, largura)));
+      setEscala(Math.max(lados && !so1 ? .4 : .5, Math.min(1, livre / ALTURA_CELULAR, largura)));
       pedir();
     };
     ajustar();
@@ -122,6 +134,15 @@ export function Cena({ quadros, rotulo, etapa, lados }: { quadros: Quadro[]; rot
   }, [ativa, i, inicio, fim, quadros]);
 
   const atual = Math.min(Math.max(i, inicio), fim);
+  const ultima = batida + 1 >= inicios.length;
+  // The information moves on by itself (the user's review, 18/12/2026): once a beat has played and the reader has
+  // stopped for a moment, the page glides to the next beat. Any touch or scroll takes over; going back up pauses it.
+  useEffect(() => {
+    if (!ativa || !parado || atual < fim || ultima || geo.current.subiu) return;
+    const { topoPagina, total } = geo.current;
+    const alvo = topoPagina + ((batida + 1) / inicios.length) * total + 8;
+    window.scrollTo({ top: alvo, behavior: reduzido ? "auto" : "smooth" });
+  }, [ativa, parado, atual, fim, ultima, batida, inicios.length, reduzido]);
   const q = quadros[atual];
   const legenda = quadros[inicio].legenda;
   const lado = escolha ?? metade;
@@ -144,8 +165,8 @@ export function Cena({ quadros, rotulo, etapa, lados }: { quadros: Quadro[]; rot
           <span className={styles.etapaCena}>{etapa}<span aria-hidden="true"> · </span>{batida + 1} de {inicios.length}</span>
           <span key={batida} className={styles.fraseCena} aria-live="polite">{legenda}</span>
           <span className={styles.barra} aria-hidden="true">{inicios.map((_, n) => <i key={n} data-on={n <= batida ? "" : undefined} />)}</span>
+          <span className={styles.deslize} aria-hidden="true" data-on={ativa && parado && atual >= fim && (ultima || geo.current.subiu) ? "" : undefined}><i className={styles.deslizeDedo} />{ultima ? "Deslize para o próximo passo" : "Deslize para continuar"}</span>
         </figcaption>
-        <span className={styles.deslize} aria-hidden="true" data-on={ativa && parado && atual >= fim ? "" : undefined}><i className={styles.deslizeDedo} />{batida + 1 < inicios.length ? "Deslize para continuar" : "Deslize para o próximo passo"}</span>
       </div>
     </div>
   </figure>;

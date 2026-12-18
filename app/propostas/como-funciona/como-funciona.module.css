@@ -162,7 +162,7 @@
 .botaoOutro{margin-top:auto;padding:12px;border-radius:999px;background:#2f6f8f;color:#fff;text-align:center;font-weight:700}
 
 /* Instagram */
-.igBuscaCampo{display:flex;align-items:center;gap:10px;flex:none;min-height:38px;padding:0 12px;border-radius:10px;background:#efefef;font-size:14px}
+.igBuscaCampo{display:flex;align-items:center;gap:10px;flex:none;min-width:0;min-height:38px;padding:0 12px;border-radius:10px;background:#efefef;font-size:14px;white-space:nowrap;overflow:hidden}
 .igContas{display:flex;flex-direction:column;gap:14px;padding-top:6px}
 .igContas>div{display:flex;align-items:center;gap:10px}
 .igContas div div{display:flex;flex-direction:column;line-height:1.25}
@@ -403,8 +403,8 @@
   .trilha[data-aberto] .trilhaConta{background:var(--dark)}
 }
 @media(max-width:1099px){
-  .trilha{left:0;right:0;top:72px;height:34px;display:flex;align-items:center;gap:12px;padding:0 5vw;background:#201714f2;color:var(--paper);border-top:1px solid #ffffff12}
-  .trilha ol{order:2;display:flex;gap:7px;margin-left:auto}
+  .trilha{left:0;right:0;top:72px;height:34px;display:flex;align-items:center;gap:10px;padding:0 max(5vw,16px);overflow:hidden;background:#201714f2;color:var(--paper);border-top:1px solid #ffffff12}
+  .trilha ol{order:2;display:flex;flex:none;gap:7px;margin-left:auto;padding:0 4px}
   .trilha li a{display:block;width:8px;height:8px;border-radius:50%;background:#ffffff26;font-size:0;transition:transform .3s,background .3s}
   .trilha li[data-perda] a{background:#a24a2a88}
   .trilha li[data-feito] a{background:#ffffff66}
@@ -495,7 +495,9 @@
 .deslizeDedo::before{content:"";position:absolute;left:3px;top:2px;width:12px;height:12px;border-radius:50%;background:currentColor;opacity:.9;animation:deslizeToque 1.6s ease-in-out infinite}
 .deslizeDedo::after{content:"";position:absolute;left:8px;top:0;width:2px;height:24px;border-radius:2px;background:linear-gradient(currentColor,transparent);opacity:.35}
 @keyframes deslizeToque{0%{transform:translateY(12px);opacity:0}20%{opacity:.95}80%{opacity:.95}100%{transform:translateY(-4px);opacity:0}}
-.deslize{position:absolute;left:50%;bottom:150px;white-space:nowrap;z-index:9;display:inline-flex;align-items:center;gap:8px;padding:9px 16px 9px 12px;border-radius:999px;background:rgba(32,23,20,.92);color:#ffbc95;font-size:14px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.25);opacity:0;transform:translate(-50%,10px);transition:opacity .35s,transform .35s;pointer-events:none}
+.legendaCena{position:relative}.legendaCena:has(.deslize[data-on]) .barra{opacity:0}
+.deslize{position:absolute;left:50%;bottom:-6px;white-space:nowrap;z-index:9;display:inline-flex;align-items:center;gap:8px;padding:9px 16px 9px 12px;border-radius:999px;background:rgba(32,23,20,.92);color:#ffbc95;font-size:14px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.25);opacity:0;transform:translate(-50%,10px);transition:opacity .35s,transform .35s;pointer-events:none}
 .deslize[data-on]{opacity:1;transform:translate(-50%,0)}
-@media(max-width:899px){.deslize{bottom:136px}}
+
 @media(prefers-reduced-motion:reduce){.deslizeDedo::before{animation:none;transform:none;opacity:.9}}
+@media(max-width:899px){.fraseCena{font-size:15px}}
