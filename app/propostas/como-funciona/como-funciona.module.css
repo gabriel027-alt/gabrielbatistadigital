@@ -20,7 +20,7 @@
 .descer:hover{background:#000}
 
 .passos{list-style:none;margin:0;padding:0}
-.passo{display:grid;grid-template-columns:1fr;gap:36px;align-items:center;padding:clamp(56px,10vh,110px) 5vw;border-top:1px solid #2b211d1a}
+.passo{display:grid;grid-template-columns:1fr;gap:8px;padding:clamp(56px,10vh,110px) 5vw 0;border-top:1px solid #2b211d1a}
 .texto{max-width:560px}
 .numero{margin:0 0 14px;font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--soft)}
 .perda{color:var(--copper)}
@@ -32,8 +32,10 @@
 .virada .numero{color:#ffbc95}
 
 @media(min-width:900px){
-  .passo{grid-template-columns:minmax(0,1fr) auto;gap:8vw;min-height:88vh}
+  .passo{grid-template-columns:minmax(0,1fr) auto;gap:8vw;padding-top:0}
   .passo:nth-child(even) .texto{order:2}
+  /* The text stays beside the pinned phone while the reader scrolls through the beats. */
+  .texto{position:sticky;top:calc(50vh - 150px);align-self:start;margin-top:calc(50vh - 150px)}
 }
 
 /* Steps come in when they reach the screen; the component adds data-visivel. Without JavaScript, or with reduced
@@ -66,23 +68,29 @@
 /* The simulated phones (17/12/2026, the user's review): each step plays a short scene with a finger that glides,
    taps and scrolls, on screens that keep the layout and colours of Google, Instagram and WhatsApp (never a logo).
    Competitors are generic. Every phone says "Simulação". */
-.cena{justify-self:center;display:flex;flex-direction:column;align-items:center;gap:12px;width:min(300px,84vw);margin:0}
+/* The scene: a tall stretch of page (one screen height per beat) with the phone and its caption pinned inside. */
+.palco{--batidas:3;position:relative;height:calc(100svh + var(--batidas) * 58svh);margin:0}
+.fixo{position:sticky;top:72px;display:flex;justify-content:center;height:calc(100svh - 72px);padding:8px 0 16px}
+.cena{display:flex;flex-direction:column;align-items:center;gap:12px;width:min(300px,84vw)}
+@media(min-width:900px){.palco{height:calc(100vh + var(--batidas) * 62vh)}.fixo{top:72px;align-items:center;height:calc(100vh - 72px);padding:0}}
+.etapaCena{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;opacity:.7}
+.fraseCena{font-size:17px;font-weight:600;line-height:1.35;animation:legenda .45s cubic-bezier(.2,.7,.2,1) both}
+@keyframes legenda{from{opacity:0;transform:translateY(8px)}}
+.barra{display:flex;gap:4px;width:100%;max-width:220px;margin-top:4px}
+.barra i{flex:1;height:3px;border-radius:2px;background:currentColor;opacity:.18;transition:opacity .3s}
+.barra i[data-on]{opacity:.85}
 .celular{width:100%;padding:11px;border-radius:44px;background:#1a1411;box-shadow:0 30px 60px -30px #2b211d80,inset 0 0 0 1px #ffffff14}
 .tela{position:relative;height:540px;border-radius:34px;background:#fff;color:#202124;font-size:13px;line-height:1.4;overflow:hidden}
 .tela::before{content:"";position:absolute;z-index:5;top:10px;left:50%;width:84px;height:22px;border-radius:12px;background:#1a1411;transform:translateX(-50%)}
 .quadro{position:absolute;inset:0;display:flex;flex-direction:column;gap:10px;padding:44px 14px 14px;animation:surge .35s ease both}
 @keyframes surge{from{opacity:0}}
 .simulacao{position:absolute;z-index:6;top:14px;right:16px;padding:1px 6px;border-radius:6px;background:#0000000d;color:#0007;font-size:9px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
-.legendaCena{min-height:3em;max-width:280px;text-align:center;font-size:15px;font-weight:600;line-height:1.4}
-.controles{display:flex;align-items:center;gap:14px;min-height:36px}
-.pontos{display:flex;gap:5px}
-.pontos i{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.22;transition:opacity .3s}
-.pontos i[data-on]{opacity:.8}
-.deNovo{min-height:36px;padding:0 14px;border:1px solid currentColor;border-radius:999px;background:none;color:inherit;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.legendaCena{display:flex;flex-direction:column;align-items:center;gap:6px;min-height:7.2em;max-width:300px;text-align:center}
 
 /* The finger: a soft round tip that glides between spots, ripples on a tap and travels up on a swipe. */
 .dedo{position:absolute;z-index:7;width:0;height:0;transition:left .55s cubic-bezier(.3,.7,.2,1),top .55s cubic-bezier(.3,.7,.2,1),opacity .3s;pointer-events:none}
 .dedo[data-oculto]{opacity:0}
+.dedo[data-reduzido]{transition:none}
 .dedo i{position:absolute;left:-17px;top:-17px;width:34px;height:34px;border-radius:50%;background:#20212440;box-shadow:0 0 0 2px #fffc,0 4px 14px #0004}
 .toque{animation:aperta .5s ease}
 .toque::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid #fff;animation:onda .6s ease-out forwards}
@@ -92,7 +100,7 @@
 @keyframes arrasta{0%{transform:translateY(40px);opacity:0}25%{opacity:1}100%{transform:translateY(-90px);opacity:0}}
 .cursor{display:inline-block;width:1px;height:1.05em;margin-left:1px;vertical-align:text-bottom;background:currentColor;animation:piscar 1s steps(1) infinite}
 @keyframes piscar{50%{opacity:0}}
-@media(prefers-reduced-motion:reduce){.quadro,.toque,.toque::after,.arrasta,.cursor{animation:none}.dedo{transition:none}}
+@media(prefers-reduced-motion:reduce){.quadro,.toque,.toque::after,.arrasta,.cursor,.fraseCena{animation:none}.dedo{transition:none}}
 
 /* Google */
 .googleTopo{display:grid;place-items:center;height:70px}
@@ -225,3 +233,5 @@
 .siteBloco{display:flex;flex-direction:column;gap:2px;padding:10px 0;border-bottom:1px solid #2b211d1a}
 .siteBloco span{color:var(--soft);font-size:12px}
 .siteBotao{padding:14px;border-radius:999px;background:var(--copper);color:#fff;text-align:center;font-weight:700}.janela{flex:1;min-height:0;margin:0 -14px;padding:2px 14px 0;overflow:hidden}
+/* Until the phone is pinned in front of the reader, nothing on it moves. */
+.tela[data-espera] *{animation-play-state:paused!important}

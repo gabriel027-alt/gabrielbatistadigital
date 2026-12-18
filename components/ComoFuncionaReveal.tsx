@@ -29,7 +29,7 @@ export function ComoFuncionaReveal({ children }: { children: ReactNode }) {
       p.dataset.visivel = "true";
       p.querySelectorAll<HTMLElement>("[data-digitar]").forEach(digitar);
       observador.unobserve(p);
-    }), { threshold: .25 });
+    }), { rootMargin: "0px 0px -20% 0px" });
     passos.forEach(p => observador.observe(p));
     return () => { observador.disconnect(); delete document.documentElement.dataset.cfAnima; };
   }, []);
