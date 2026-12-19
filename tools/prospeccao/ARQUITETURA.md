@@ -191,3 +191,10 @@ Todas entram por `executarBusca` (`busca/buscar.js`) como `fontes` e seguem o me
   - Telas: cartão "Áudio e ligação" no lead (`interface/cartao-roteiro.js`) e a seção "Primeiro: conversas, ligações e áudios" no topo da Fila do dia, com botão de ligar (`tel:`).
 - **Avaliações no Google sem site** (`pontuacao.js`, `anotarGoogle` em `busca/anuncio.js`): o Gabriel anota no lead o total de avaliações e a nota do Perfil da Empresa no Google. Com 30 ou mais e o achado `sem-site`, a nota sobe 20 (dor alta) e o lead qualifica (`google-avaliacoes-sem-site`).
 - Textos de venda, contrato e lista do conselho: `docs/comercial/KIT-FECHAMENTO-DEZEMBRO.md`, `CONTRATO-PAGINA-CLINICA.md`, `CHECKLIST-CFM-CFO.md`.
+## Caça diária de perfis — 19/12/2026 (Claude)
+
+- `node tools/prospeccao/cli.js caca` (`busca/caca-diaria.js`): uma vez por dia útil, pela Tavily, sem IA. `--teste` mostra sem gravar; `--forcar` roda de novo no mesmo dia.
+- Rotação: 5 nichos (harmonização, biomédica esteta, dentista HOF, dentista clareamento/facetas, estética avançada) × 6 cidades de MG × 2 variantes = 60 consultas; 16 por dia (~350/mês, dentro das 1.000 grátis). O ponto da rotação fica em `caca-estado.json`, na pasta de dados.
+- Filtro (`avaliarCandidato`), com o que as prospecções ensinaram: só perfil de pessoa (Dra./Dr./biomédica); procedimento de ticket alto ou agendamento direto; 1.500 a 60 mil seguidores; fora rede, franquia, unidades, curso/mentoria, site próprio no trecho, só serviço barato, nutrição, psicologia, plástica e registro de outro estado. No máximo 15 perfis novos por dia, os de mais pontos.
+- Perfis tirados à mão: campo `ignorar` de `caca-estado.json` (fora do Git).
+- Avisa no Windows e no Telegram o que entrou em "Conferir à mão", ou que a cota da Tavily acabou (aí a rotação não avança).

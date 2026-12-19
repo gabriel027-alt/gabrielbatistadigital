@@ -123,6 +123,28 @@ const comandos = {
     }
   },
   /** Pulso: manda o aviso que estiver na hora (manhã, fim do dia, urgências). --teste, --manha ou --fim forçam um. */
+  /**
+   * Caça diária de perfis do Instagram pela Tavily (sem IA). Uma vez por dia útil; --forcar roda de novo, --teste não grava.
+   * Avisa no Telegram e no Windows o que entrou em "Conferir à mão", ou que a cota acabou.
+   */
+  async caca() {
+    const { cacarDoDia, textoCaca } = await import('./busca/caca-diaria.js');
+    const w = await ws();
+    const arquivoLog = path.join(w.pasta, 'caca.log');
+    const log = (l) => { const linha = `${new Date().toISOString()} ${l}`; console.log(linha); try { fs.appendFileSync(arquivoLog, `${linha}\n`); } catch { /* sem log */ } };
+    const teste = args.includes('--teste');
+    const r = await cacarDoDia(w, { forcar: args.includes('--forcar') || teste, gravar: !teste, log });
+    log(`Caça: ${r.estado}${r.vistos != null ? `, ${r.vistos} vistos, ${r.aproveitados.length} aproveitados` : ''}${r.erro ? ` (${r.erro})` : ''}`);
+    for (const a of r.aproveitados || []) log(`  + @${a.usuario} | ${a.nicho} | ${a.cidade} | ${a.pontos} pts`);
+    for (const [m, n] of Object.entries(r.descartes || {})) log(`  - ${n}× ${m}`);
+    const texto = textoCaca(r);
+    if (texto && !teste) {
+      const { enviarPorCanais } = await import('./pulso/canais.js');
+      const canais = w.config?.()?.avisos?.canais || { windows: true, telegram: true };
+      await enviarPorCanais({ titulo: 'Caça diária', curto: texto.split('\n')[0], corpo: texto }, { canais, privado: w.privado(), link: 'http://127.0.0.1:4317/funil' })
+        .catch((e) => log(`Aviso da caça: ${e.message}`));
+    }
+  },
   async avisos() {
     const { verificarAvisos } = await import('./pulso/avisos.js');
     const forcar = args.includes('--teste') ? 'teste' : args.includes('--manha') ? 'manha' : args.includes('--fim') ? 'fim' : undefined;
