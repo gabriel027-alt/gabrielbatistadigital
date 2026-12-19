@@ -52,3 +52,12 @@ test('caça: a rotação percorre todas as consultas sem repetir dentro do ciclo
   assert.equal(vistas.size, total);
   assert.equal(consultasDoDia(0).length, CONSULTAS_POR_DIA);
 });
+test('caça: a cidade tem de aparecer no perfil, e perfil de outro estado sai', () => {
+  const emBH = { ...bom, titulo: 'Dra. Fulana / Harmonização Facial BH', cidade: 'Belo Horizonte' };
+  assert.equal(avaliarCandidato(emBH).ok, true);
+  assert.match(avaliarCandidato({ ...bom, cidade: 'Belo Horizonte' }).motivo, /cidade não aparece/);
+  assert.match(avaliarCandidato({ ...emBH, trecho: 'Botox. Nova Iguaçu - Barra da Tijuca' }).motivo, /outro estado/);
+  assert.match(avaliarCandidato({ ...emBH, trecho: 'Botox. Viana/ES' }).motivo, /outro estado/);
+  assert.match(avaliarCandidato({ ...emBH, trecho: 'Botox. Rua Duarte, São Paulo' }).motivo, /outro estado/);
+  assert.equal(avaliarCandidato({ ...bom, titulo: 'Dra. Fulana / Harmonização', trecho: 'Botox. Montes Claros', cidade: 'Montes Claros' }).ok, true);
+});

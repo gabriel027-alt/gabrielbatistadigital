@@ -40,6 +40,19 @@ const FORA_NICHO = /nutri|psic[oó]log|plástic|plastica|cirurgi[aã]o pl|neurol
 const SITE_PROPRIO = /\b(?:www\.)?[a-z0-9-]+\.(?:com\.br|com|med\.br|odo\.br|site)\b/gi;
 const LINK_DE_BIO = /instagram|wa\.me|whatsapp|linktr|linktree|bit\.ly|beacons|taplink|pink\.med|aja\.bio|tinyurl|linkme|lnk\.bio/i;
 
+/** Como cada cidade aparece em bio e título (nome, sigla, DDD no número). */
+export const SINAIS_CIDADE = {
+  'Belo Horizonte': /belo horizonte|\bbh\b|\(?31\)?\s?9\d{4}/i,
+  'Montes Claros': /montes claros|\bmoc\b|\(?38\)?\s?9\d{4}/i,
+  Contagem: /contagem/i,
+  'Uberlândia': /uberl[aâ]ndia|\budi\b|\(?34\)?\s?9\d{4}/i,
+  'Juiz de Fora': /juiz de fora|\bjf\b|\(?32\)?\s?9\d{4}/i,
+  'Divinópolis': /divin[oó]polis|\(?37\)?\s?9\d{4}/i,
+};
+const OUTRAS_CIDADES = /\b(rio de janeiro|s[aã]o paulo|barra da tijuca|nova igua[cç]u|niter[oó]i|curitiba|goi[aâ]nia|bras[ií]lia|salvador|vit[oó]ria|vila velha|viana)\b/i;
+const OUTRA_UF = /[\s/(-](RJ|SP|ES|BA|GO|DF|PR|SC|RS|PE|CE|MT|MS|PA|AM|MA|PB|RN|AL|SE|PI|TO|RO|AC|AP|RR)\b/;
+const OUTRO_ESTADO = { test: (s) => OUTRAS_CIDADES.test(s) || OUTRA_UF.test(s) };
+
 /** O perfil é de uma pessoa (dono que responde), não de uma clínica com recepção? */
 export function perfilDePessoa(usuario = '', titulo = '') {
   if (/^(dra?|drª|biomedica|biomed|dentista)[._]?/i.test(usuario)) return true;
@@ -50,8 +63,11 @@ export function perfilDePessoa(usuario = '', titulo = '') {
  * Avalia um candidato só pelo que o buscador mostrou. Devolve { ok, motivo, pontos }.
  * Função pura: os testes cobrem cada regra.
  */
-export function avaliarCandidato({ usuario = '', titulo = '', trecho = '', seguidores = null, rede = false }) {
+export function avaliarCandidato({ usuario = '', titulo = '', trecho = '', seguidores = null, rede = false, cidade = null }) {
   const texto = `${titulo} ${trecho}`;
+  // A consulta cita a cidade, mas o buscador devolve perfis de todo o Brasil: a cidade tem de aparecer no próprio perfil.
+  if (cidade && OUTRO_ESTADO.test(texto)) return { ok: false, motivo: 'perfil de outro estado' };
+  if (cidade && SINAIS_CIDADE[cidade] && !SINAIS_CIDADE[cidade].test(texto)) return { ok: false, motivo: 'a cidade não aparece no perfil' };
   if (rede) return { ok: false, motivo: 'rede ou franquia (bio cita outras unidades)' };
   if (ESTRUTURA.test(texto)) return { ok: false, motivo: 'estrutura grande, curso ou mentoria' };
   if (FORA_NICHO.test(texto)) return { ok: false, motivo: 'nicho fraco nas prospecções (nutrição, psicologia, plástica ou outra especialidade)' };
@@ -117,7 +133,7 @@ export async function cacarDoDia(ws, { buscar = fetch, forcar = false, gravar = 
       vistos.add(u);
       if (ignorar.has(u.toLowerCase())) { descartes['na lista de ignorados'] = (descartes['na lista de ignorados'] || 0) + 1; continue; }
       if (acharExistente(ws, { usuario: u })) { descartes['já está na ferramenta'] = (descartes['já está na ferramenta'] || 0) + 1; continue; }
-      const a = avaliarCandidato({ usuario: u, titulo: c.titulo || '', trecho: c.instagram.trechoBusca || '', seguidores: c.instagram.seguidores ?? null, rede: Boolean(c.instagram.rede) });
+      const a = avaliarCandidato({ usuario: u, titulo: c.titulo || '', trecho: c.instagram.trechoBusca || '', seguidores: c.instagram.seguidores ?? null, rede: Boolean(c.instagram.rede), cidade: q.cidade });
       if (!a.ok) { descartes[a.motivo] = (descartes[a.motivo] || 0) + 1; continue; }
       candidatos.push({ c, q, pontos: a.pontos });
     }
