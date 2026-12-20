@@ -28,6 +28,33 @@ export function salvarFotoPrevia(ws, leadId, dataUrl) {
   fs.writeFileSync(path.join(pasta, `foto.${ext}`), Buffer.from(m[2], 'base64'));
 }
 
+/** Largura e altura de um PNG ou JPEG (só o cabeçalho), ou null. */
+export function dimensoesImagem(buf) {
+  if (!buf || buf.length < 24) return null;
+  if (buf.readUInt32BE(0) === 0x89504e47) return { largura: buf.readUInt32BE(16), altura: buf.readUInt32BE(20) };
+  if (buf[0] === 0xff && buf[1] === 0xd8) {
+    let i = 2;
+    while (i + 9 < buf.length) {
+      if (buf[i] !== 0xff) { i += 1; continue; }
+      const m = buf[i + 1];
+      if (m >= 0xc0 && m <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(m)) return { altura: buf.readUInt16BE(i + 5), largura: buf.readUInt16BE(i + 7) };
+      i += 2 + buf.readUInt16BE(i + 2);
+    }
+  }
+  return null;
+}
+
+/** Foto boa para ocupar o topo: pelo menos 480 px de largura (o recorte do círculo do perfil fica abaixo disso). */
+export const LARGURA_FOTO_TOPO = 480;
+
+function fotoNitida(pasta) {
+  for (const ext of Object.keys(TIPOS_FOTO)) {
+    const arq = path.join(pasta, `foto.${ext}`);
+    if (fs.existsSync(arq)) return (dimensoesImagem(fs.readFileSync(arq))?.largura || 0) >= LARGURA_FOTO_TOPO;
+  }
+  return false;
+}
+
 function fotoComoDataUrl(pasta, nome = 'foto') {
   for (const [ext, tipo] of Object.entries(TIPOS_FOTO)) {
     const arq = path.join(pasta, `${nome}.${ext}`);
@@ -52,6 +79,7 @@ export async function gerarPrevia(ws, leadId, { navegador = null, abrir = null, 
   dados.foto = fotoComoDataUrl(pasta);
   // Imagem de ambiente gerada por IA (consultório nas cores da marca): vai no topo; a foto real fica em "Quem atende".
   dados.ambiente = fotoComoDataUrl(pasta, 'ambiente');
+  dados.fotoNitida = fotoNitida(pasta);
   const html = montarPaginaClinica(dados, { previa: true });
   const arquivoHtml = path.join(pasta, 'index.html');
   fs.writeFileSync(arquivoHtml, html);

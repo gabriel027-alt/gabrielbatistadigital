@@ -151,8 +151,11 @@ export function montarPaginaClinica(d, { previa = false } = {}) {
   const titulo = d.cidade ? `${esc(principal)}<br><em>em ${esc(d.cidade)}</em>` : esc(principal);
   const frase = d.frase ? `${d.frase}.` : 'Avaliação individual, para indicar só o que faz sentido para você.';
   const foto = d.foto ? `<img src="${esc(d.foto)}" alt="${esc(d.nome)}">` : `<div class="monograma" aria-hidden="true">${esc(iniciais(d.nome))}</div>`;
-  // Topo: a imagem de ambiente (IA, sem pessoas) quando houver; a foto real da pessoa fica em "Quem atende".
-  const topo = d.ambiente ? `<img src="${esc(d.ambiente)}" alt="">` : foto;
+  // Topo: a foto real da pessoa quando é nítida (converte mais: ela se reconhece); senão o ambiente gerado (IA, sem pessoas).
+  // Com a foto no topo, o ambiente vai para o fundo da faixa escura.
+  const pessoaNoTopo = Boolean(d.foto && (d.fotoNitida || !d.ambiente));
+  const topo = pessoaNoTopo ? foto : `<img src="${esc(d.ambiente)}" alt="">`;
+  const fundoBanda = pessoaNoTopo && d.ambiente ? ` style="background-image:linear-gradient(rgba(0,0,0,.62), rgba(0,0,0,.62)), url('${esc(d.ambiente)}')"` : '';
   const mini = d.foto ? `<img src="${esc(d.foto)}" alt="">` : `<span class="ini">${esc(iniciais(d.nome))}</span>`;
   const atende = d.recepcao ? `A recepção responde e marca a avaliação com <b>${esc(d.nome)}</b>` : `Avaliação com <b>${esc(d.nome)}</b>`;
   const confianca = [
@@ -189,6 +192,7 @@ export function montarPaginaClinica(d, { previa = false } = {}) {
   .topo a.mini { font-size:13px; text-decoration:none; background:var(--deep); color:#fff; padding:8px 16px; border-radius:8px; white-space:nowrap; }
   .hero { position:relative; }
   .foto { margin:0; height:clamp(250px, 36vh, 340px); overflow:hidden; background:var(--surface); position:relative; }
+  .foto.pessoa { height:clamp(330px, 50vh, 440px); }
   .foto img { width:100%; height:100%; object-fit:cover; object-position:center 20%; display:block; }
   .foto::after { content:""; position:absolute; inset:auto 0 0 0; height:38%; background:linear-gradient(transparent, var(--bg)); }
   .monograma { height:100%; display:grid; place-items:center; font-family:var(--serif); font-size:88px; color:var(--claro); background:linear-gradient(135deg, var(--accent), var(--deep)); }
@@ -229,7 +233,7 @@ export function montarPaginaClinica(d, { previa = false } = {}) {
   .card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:20px 22px; }
   .card h3 { margin:0 0 6px; font-size:17px; font-family:var(--serif); font-weight:400; }
   .card p { margin:0; color:var(--muted); font-size:14.5px; }
-  .banda { background:var(--deep); color:#f3ebe3; }
+  .banda { background:var(--deep); background-size:cover; background-position:center; color:#f3ebe3; }
   .banda div { max-width:1140px; margin:0 auto; padding:44px 6%; display:grid; gap:18px; }
   .banda h2 { color:#fff; margin:0; }
   .banda p { margin:0; color:rgba(255,255,255,.72); }
@@ -262,12 +266,12 @@ ${previa ? '<div class="faixa">Prévia · Gabriel Batista Digital</div>' : ''}
 </header>
 
 <div class="hero">
-  <figure class="foto">${topo}</figure>
+  <figure class="foto${pessoaNoTopo ? ' pessoa' : ''}">${topo}</figure>
   <div class="texto">
     <p class="rotulo">${esc(d.rotulo)}${d.cidade ? ` · ${esc(d.cidade)}` : ''}</p>
     <h1>${titulo}</h1>
     <p class="sub">${esc(frase)}</p>
-    <p class="quem">${mini}<span>${atende}</span></p>
+    <p class="quem">${pessoaNoTopo ? '' : mini}<span>${atende}</span></p>
     <div class="acoes">
       <a class="cta" href="${esc(wa)}">Agendar avaliação</a>
       <a class="link" href="#tratamentos">Ver tratamentos</a>
@@ -300,7 +304,7 @@ ${previa ? '<div class="faixa">Prévia · Gabriel Batista Digital</div>' : ''}
   <div class="cards">${cards}</div>
 </section>
 
-<div class="banda" id="contato"><div>
+<div class="banda" id="contato"${fundoBanda}><div>
   <div>
     <h2>Atendimento${d.cidade ? ` em ${esc(d.cidade)}` : ''}</h2>
     <p>Horários e endereço confirmados pelo WhatsApp, na hora de agendar.</p>
