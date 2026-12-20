@@ -122,7 +122,16 @@ const comandos = {
       throw new Error(`Rodada falhou: ${e.message} (detalhes em ${arquivoLog})`);
     }
   },
-  /** Pulso: manda o aviso que estiver na hora (manhã, fim do dia, urgências). --teste, --manha ou --fim forçam um. */
+  /** Manda um texto pelos canais do Pulso (Windows e Telegram): avisar <arquivo.md> [título]. Usado pela revisão semanal. */
+  async avisar() {
+    if (!args[0]) throw new Error('uso: avisar <arquivo> [título]');
+    const texto = fs.readFileSync(args[0], 'utf8').trim();
+    const w = await ws();
+    const { enviarPorCanais } = await import('./pulso/canais.js');
+    const canais = w.config?.()?.avisos?.canais || { windows: true, telegram: true };
+    await enviarPorCanais({ titulo: args[1] || 'Revisão semanal', curto: texto.split('\n')[0].slice(0, 120), corpo: texto }, { canais, privado: w.privado(), link: 'http://127.0.0.1:4317/pulso' });
+    console.log('aviso enviado');
+  },
   /**
    * Caça diária de perfis do Instagram pela Tavily (sem IA). Uma vez por dia útil; --forcar roda de novo, --teste não grava.
    * Avisa no Telegram e no Windows o que entrou em "Conferir à mão", ou que a cota acabou.
@@ -145,6 +154,7 @@ const comandos = {
         .catch((e) => log(`Aviso da caça: ${e.message}`));
     }
   },
+  /** Pulso: manda o aviso que estiver na hora (manhã, fim do dia, urgências). --teste, --manha ou --fim forçam um. */
   async avisos() {
     const { verificarAvisos } = await import('./pulso/avisos.js');
     const forcar = args.includes('--teste') ? 'teste' : args.includes('--manha') ? 'manha' : args.includes('--fim') ? 'fim' : undefined;

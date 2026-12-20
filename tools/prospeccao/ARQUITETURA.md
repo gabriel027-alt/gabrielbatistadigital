@@ -198,3 +198,8 @@ Todas entram por `executarBusca` (`busca/buscar.js`) como `fontes` e seguem o me
 - Filtro (`avaliarCandidato`), com o que as prospecções ensinaram: só perfil de pessoa (Dra./Dr./biomédica); procedimento de ticket alto ou agendamento direto; 1.500 a 60 mil seguidores; fora rede, franquia, unidades, curso/mentoria, site próprio no trecho, só serviço barato, nutrição, psicologia, plástica e registro de outro estado. No máximo 15 perfis novos por dia, os de mais pontos.
 - Perfis tirados à mão: campo `ignorar` de `caca-estado.json` (fora do Git).
 - Avisa no Windows e no Telegram o que entrou em "Conferir à mão", ou que a cota da Tavily acabou (aí a rotação não avança).
+## Teste link x prévia e revisão semanal — 19/12/2026 (Claude)
+
+- **Teste a partir de 21/12:** metade dos envios leva o link da página "Como funciona" (`/caminho?...&ref=`), a outra metade leva a imagem da prévia da página da própria lead (`node tools/prospeccao/cli.js previa <leadId>` gera `capturas/<leadId>/previa-celular.png`; com a foto da lead colada na página do lead, fica pessoal). O grupo vai no campo `teste` ('link' ou 'previa') do rascunho registrado.
+- **`avisar <arquivo> [título]`:** manda um texto pelos canais do Pulso (Windows e Telegram).
+- **Revisão semanal:** tarefa agendada do app Claude `prospeccao-revisao-semanal` (não é do repositório), sextas às 18h. Lê `leads.json`, `rascunhos.json`, `registro.jsonl` e `caca.log` sem alterar nada, escreve `%USERPROFILE%\GB-Digital\prospeccao\revisoes\AAAA-MM-DD.md` e manda pelo `avisar`. Não lê o GA4.
