@@ -28,9 +28,9 @@ export function salvarFotoPrevia(ws, leadId, dataUrl) {
   fs.writeFileSync(path.join(pasta, `foto.${ext}`), Buffer.from(m[2], 'base64'));
 }
 
-function fotoComoDataUrl(pasta) {
+function fotoComoDataUrl(pasta, nome = 'foto') {
   for (const [ext, tipo] of Object.entries(TIPOS_FOTO)) {
-    const arq = path.join(pasta, `foto.${ext}`);
+    const arq = path.join(pasta, `${nome}.${ext}`);
     if (fs.existsSync(arq)) return `data:${tipo};base64,${fs.readFileSync(arq).toString('base64')}`;
   }
   return '';
@@ -50,6 +50,8 @@ export async function gerarPrevia(ws, leadId, { navegador = null, abrir = null, 
   const pasta = pastaPrevia(ws, leadId);
   fs.mkdirSync(pasta, { recursive: true });
   dados.foto = fotoComoDataUrl(pasta);
+  // Imagem de ambiente gerada por IA (consultório nas cores da marca): vai no topo; a foto real fica em "Quem atende".
+  dados.ambiente = fotoComoDataUrl(pasta, 'ambiente');
   const html = montarPaginaClinica(dados, { previa: true });
   const arquivoHtml = path.join(pasta, 'index.html');
   fs.writeFileSync(arquivoHtml, html);

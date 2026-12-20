@@ -151,6 +151,8 @@ export function montarPaginaClinica(d, { previa = false } = {}) {
   const titulo = d.cidade ? `${esc(principal)}<br><em>em ${esc(d.cidade)}</em>` : esc(principal);
   const frase = d.frase ? `${d.frase}.` : 'Avaliação individual, para indicar só o que faz sentido para você.';
   const foto = d.foto ? `<img src="${esc(d.foto)}" alt="${esc(d.nome)}">` : `<div class="monograma" aria-hidden="true">${esc(iniciais(d.nome))}</div>`;
+  // Topo: a imagem de ambiente (IA, sem pessoas) quando houver; a foto real da pessoa fica em "Quem atende".
+  const topo = d.ambiente ? `<img src="${esc(d.ambiente)}" alt="">` : foto;
   const mini = d.foto ? `<img src="${esc(d.foto)}" alt="">` : `<span class="ini">${esc(iniciais(d.nome))}</span>`;
   const atende = d.recepcao ? `A recepção responde e marca a avaliação com <b>${esc(d.nome)}</b>` : `Avaliação com <b>${esc(d.nome)}</b>`;
   const confianca = [
@@ -260,7 +262,7 @@ ${previa ? '<div class="faixa">Prévia · Gabriel Batista Digital</div>' : ''}
 </header>
 
 <div class="hero">
-  <figure class="foto">${foto}</figure>
+  <figure class="foto">${topo}</figure>
   <div class="texto">
     <p class="rotulo">${esc(d.rotulo)}${d.cidade ? ` · ${esc(d.cidade)}` : ''}</p>
     <h1>${titulo}</h1>

@@ -36,8 +36,9 @@ const comandos = {
       if (iDados >= 0) {
         const { salvarFotoPrevia } = await import('./previa/gerar.js');
         const dados = JSON.parse(fs.readFileSync(args[iDados + 1], 'utf8'));
-        const { foto, ...marca } = dados;
+        const { foto, ambiente, ...marca } = dados;
         w.leads.atualizar(ids[0], { previaMarca: marca });
+        if (ambiente) { const { pastaPrevia } = await import('./previa/gerar.js'); const dir = pastaPrevia(w, ids[0]); fs.mkdirSync(dir, { recursive: true }); for (const e of ['png', 'jpg', 'webp']) fs.rmSync(path.join(dir, `ambiente.${e}`), { force: true }); fs.copyFileSync(ambiente, path.join(dir, `ambiente${path.extname(ambiente).toLowerCase()}`)); }
         if (foto) { const ext = path.extname(foto).slice(1).toLowerCase().replace('jpg', 'jpeg'); salvarFotoPrevia(w, ids[0], `data:image/${ext};base64,${fs.readFileSync(foto).toString('base64')}`); }
       }
       for (const id of ids) {
@@ -133,6 +134,12 @@ const comandos = {
     }
   },
   /** Manda um texto pelos canais do Pulso (Windows e Telegram): avisar <arquivo.md> [título]. Usado pela revisão semanal. */
+  /** Imagem de ambiente pela assinatura do ChatGPT (Codex CLI): imagem "<pedido>" <saida.png>. Nunca rosto de pessoa real. */
+  async imagem() {
+    if (args.length < 2) throw new Error('uso: imagem "<pedido>" <saida.png>');
+    const { gerarImagemIA } = await import('./previa/imagem-ia.js');
+    console.log(await gerarImagemIA(args[0], args[1]));
+  },
   async avisar() {
     if (!args[0]) throw new Error('uso: avisar <arquivo> [título]');
     const texto = fs.readFileSync(args[0], 'utf8').trim();
