@@ -5,6 +5,7 @@
 - **Envios:** 18/12, 6 (Hendyara respondeu); 19/12, 3 até as 11h (Dra. Leila respondeu em 1 minuto). Cada envio tem um código `&ref=` (de 1812-1 a 1912-4) para ver no GA4 quem abriu; nomes e números só na ferramenta.
 - **Nichos:** nutrição descartada em lote (perfis fracos, ticket baixo); seguem estética avançada, harmonização e odontologia (clareamento, facetas, HOF).
 - **Caça diária** (`node tools/prospeccao/cli.js caca`, commit `128f90d`): Tavily, 16 buscas por dia útil, filtro com o que as prospecções ensinaram, no máximo 15 perfis por dia. Tarefa do Windows "GB Prospeccao - Caca diaria", criada com autorização do Gabriel em 19/12, nos dias úteis às 7h, na cópia principal. Detalhes em `tools/prospeccao/ARQUITETURA.md`.
+- **Preço (20/12, decisão do Gabriel):** R$ 1.497 mantido para os primeiros clientes até 31/01/2027 (antes valia até 22/12); a página mostra "Condição para os primeiros clientes · até 31/01".
 - **Voz clonada (Voicebox):** instalada e parada; soou "meio dublada". A página seguiu sem voz.
 ## Ligações e copiloto da conversa — 16/12/2026 (Claude)
 

@@ -40,8 +40,8 @@ export const areas: Record<string, Area> = {
 
 const geral: Area = { procedimento: "o seu serviço", busca: "estética", profissional: "profissional", quem: "paciente", quemPlural: "pacientes", pedido: "uma avaliação", botao: "Agendar avaliação", pergunta: "O que você procura?", opcoes: ["Uma avaliação", "Um tratamento", "Tirar uma dúvida"], referencia: aura };
 
-/** The December offer the user decided on 11/12/2026: valid for pages closed until 22/12/2026. */
-export const oferta = { preco: 1497, depois: 2497, ate: "22/12", fim: new Date("2026-12-23T03:00:00Z") };
+/** The launch offer: decided on 11/12/2026 until 22/12; on 20/12/2026 the user kept it for the first clients through January (31/01/2027). */
+export const oferta = { preco: 1497, depois: 2497, ate: "31/01", fim: new Date("2027-02-01T03:00:00Z") };
 
 export function areaDe(para?: string): Area {
   return (para && areas[para.toLowerCase()]) || geral;
