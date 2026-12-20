@@ -30,7 +30,17 @@ const comandos = {
     const w = await ws();
     const navegador = await abrirNavegador();
     try {
-      for (const id of args) {
+      // --dados <arquivo.json>: leitura do print do perfil (procedimentos, cores, frase, rotulo, foto = caminho de um recorte).
+      const iDados = args.indexOf('--dados');
+      const ids = iDados >= 0 ? args.filter((_, i) => i !== iDados && i !== iDados + 1) : args;
+      if (iDados >= 0) {
+        const { salvarFotoPrevia } = await import('./previa/gerar.js');
+        const dados = JSON.parse(fs.readFileSync(args[iDados + 1], 'utf8'));
+        const { foto, ...marca } = dados;
+        w.leads.atualizar(ids[0], { previaMarca: marca });
+        if (foto) { const ext = path.extname(foto).slice(1).toLowerCase().replace('jpg', 'jpeg'); salvarFotoPrevia(w, ids[0], `data:image/${ext};base64,${fs.readFileSync(foto).toString('base64')}`); }
+      }
+      for (const id of ids) {
         const r = await gerarPrevia(w, id, { navegador, ator: 'claude-code' });
         console.log(`${id}: prévia gerada (${r.procedimentos.join(', ')})`);
       }

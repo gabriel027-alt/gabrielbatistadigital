@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { dadosDoLead, montarPaginaClinica, iniciais, areaDoNicho, fraseDaBio } from '../previa/modelo-clinica.js';
+import { dadosDoLead, montarPaginaClinica, iniciais, areaDoNicho, fraseDaBio, coresDaMarca } from '../previa/modelo-clinica.js';
 import { gerarPrevia, salvarFotoPrevia } from '../previa/gerar.js';
 import { criarWsTeste } from './ajuda.js';
 
@@ -35,7 +35,9 @@ test('prévia: cidade "a confirmar" sai limpa; página sem promessa e com aviso 
   assert.match(html, /Prévia · Gabriel Batista Digital/);
   assert.match(html, new RegExp(`wa\\.me/${NUM}`));
   assert.match(html, /Harmonização facial · Belo Horizonte/);
-  assert.match(html, /Dra\. Lua<br><em>Prado<\/em>/);
+  assert.match(html, /Avaliação com <b>Dra\. Lua Prado<\/b>/);
+  assert.match(html, /<em>em Belo Horizonte<\/em>/);
+  assert.doesNotMatch(html, /border-radius:999px 999px/);
   assert.doesNotMatch(html, /melhor|garant|antes e depois/i);
   assert.doesNotMatch(montarPaginaClinica(d), /Prévia ·/);
 });
@@ -104,4 +106,23 @@ test('nota: anotar as avaliações do Google à mão recalcula o lead', async ()
   assert.equal(typeof r.nota, 'number');
   anotarGoogle(ws, lead.id, { avaliacoes: '' });
   assert.equal(ws.leads.obter(lead.id).google, null);
+});
+test('prévia: a leitura do print (previaMarca) troca procedimentos, cores, rótulo e frase', () => {
+  const lead = { nicho: 'biomédica esteta', cidade: 'Viana', contatoNome: 'Dra. Fulana Souza', instagram: { usuario: 'drafulana' },
+    previaMarca: { rotulo: 'Biomédica esteta', frase: 'Cuidando de pele e autoestima', cores: { fundo: '#f2eeeb', destaque: '#cba041', escuro: '#1d1a17' },
+      procedimentos: [{ titulo: 'Enzimas', descricao: 'Com indicação na avaliação.' }, { titulo: 'Vasinhos' }] } };
+  const d = dadosDoLead(lead);
+  assert.deepEqual(d.procedimentos.map((p) => p.titulo), ['Enzimas', 'Vasinhos']);
+  assert.equal(d.rotulo, 'Biomédica esteta');
+  assert.equal(d.frase, 'Cuidando de pele e autoestima');
+  const html = montarPaginaClinica(d, { previa: true });
+  assert.match(html, /--accent:#cba041/);
+  assert.match(html, /--bg:#f2eeeb/);
+});
+
+test('prévia: cores do perfil só valem em #rrggbb e frase com promessa é ignorada', () => {
+  assert.deepEqual(coresDaMarca({ destaque: 'red', escuro: '#12345', fundo: 'url(x)' }), {});
+  assert.deepEqual(coresDaMarca(null), {});
+  const d = dadosDoLead({ nicho: 'estética', cidade: 'BH', contatoNome: 'Dra. Fulana', previaMarca: { frase: 'O melhor resultado garantido' } });
+  assert.notEqual(d.frase, 'O melhor resultado garantido');
 });
