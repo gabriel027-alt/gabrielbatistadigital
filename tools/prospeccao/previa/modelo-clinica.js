@@ -186,7 +186,7 @@ export function montarPaginaClinica(d, { previa = false } = {}) {
   body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.6 "Segoe UI", system-ui, -apple-system, Arial, sans-serif; -webkit-font-smoothing:antialiased; }
   a { color:inherit; }
   svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; flex:none; }
-  .faixa { background:var(--deep); color:var(--claro); font-size:10.5px; text-align:center; padding:5px 14px; letter-spacing:.16em; text-transform:uppercase; }
+  .faixa { background:var(--deep); color:#fff; font-size:10.5px; text-align:center; padding:5px 14px; letter-spacing:.16em; text-transform:uppercase; }
   .topo { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:14px 6%; max-width:1240px; margin:0 auto; }
   .assinatura { font-family:var(--serif); font-size:17px; letter-spacing:.01em; }
   .topo a.mini { font-size:13px; text-decoration:none; background:var(--deep); color:#fff; padding:8px 16px; border-radius:8px; white-space:nowrap; }
