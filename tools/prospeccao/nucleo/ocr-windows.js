@@ -33,7 +33,15 @@ try {
   if (-not $motor) { $motor = [Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages() }
   if (-not $motor) { throw 'Sem idioma de OCR instalado no Windows.' }
   $resultado = Esperar ($motor.RecognizeAsync($imagem)) ([Windows.Media.Ocr.OcrResult])
-  $resultado.Lines | ForEach-Object { $_.Text }
+  if ($env:OCR_CAIXAS) {
+    # One line per OCR line: x|y|w|h|text, in the original image's pixels (the image was scaled up for reading).
+    $resultado.Lines | ForEach-Object {
+      $r = $_.Words | ForEach-Object { $_.BoundingRect }
+      $x1 = ($r | Measure-Object -Property X -Minimum).Minimum; $y1 = ($r | Measure-Object -Property Y -Minimum).Minimum
+      $x2 = ($r | ForEach-Object { $_.X + $_.Width } | Measure-Object -Maximum).Maximum; $y2 = ($r | ForEach-Object { $_.Y + $_.Height } | Measure-Object -Maximum).Maximum
+      '{0}|{1}|{2}|{3}|{4}' -f [int]($x1 / $escala), [int]($y1 / $escala), [int](($x2 - $x1) / $escala), [int](($y2 - $y1) / $escala), $_.Text
+    }
+  } else { $resultado.Lines | ForEach-Object { $_.Text } }
 } finally { $fluxo.Dispose() }
 `;
 
@@ -49,14 +57,14 @@ export function ocrDisponivel() {
  * @param {{pastaTemp:string, tempoMs?:number}} op
  * @returns {Promise<string>} linhas reconhecidas, separadas por \n
  */
-export function lerTextoDaImagem(imagem, { pastaTemp, tempoMs = 60000, escala = 3 }) {
+export function lerTextoDaImagem(imagem, { pastaTemp, tempoMs = 60000, escala = 3, caixas = false }) {
   if (!ocrDisponivel()) return Promise.reject(new Error('A leitura de print usa o OCR do Windows; neste sistema, cole o texto do perfil.'));
   fs.mkdirSync(pastaTemp, { recursive: true });
   const arquivo = path.join(pastaTemp, `ocr-${crypto.randomBytes(6).toString('hex')}.img`);
   fs.writeFileSync(arquivo, imagem);
   return new Promise((resolve, reject) => {
     execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-EncodedCommand', COMANDO], {
-      env: { ...process.env, OCR_ARQUIVO: arquivo, OCR_ESCALA: String(escala) }, timeout: tempoMs, windowsHide: true, maxBuffer: 4_000_000, encoding: 'utf8',
+      env: { ...process.env, OCR_ARQUIVO: arquivo, OCR_ESCALA: String(escala), ...(caixas ? { OCR_CAIXAS: '1' } : {}) }, timeout: tempoMs, windowsHide: true, maxBuffer: 4_000_000, encoding: 'utf8',
     }, (erro, saida, falha) => {
       try { fs.unlinkSync(arquivo); } catch { /* já removido */ }
       if (erro) {
@@ -68,6 +76,22 @@ export function lerTextoDaImagem(imagem, { pastaTemp, tempoMs = 60000, escala = 
       resolve(saida.replace(/^﻿/, '').replace(/\r/g, '').trim());
     });
   });
+}
+
+/**
+ * Linhas do print com a posição de cada uma, em pixels da imagem original (para marcar pontos sobre o print).
+ * @returns {Promise<Array<{x:number,y:number,w:number,h:number,texto:string}>>}
+ */
+export async function lerLinhasComCaixas(imagem, op) {
+  const saida = await lerTextoDaImagem(imagem, { ...op, caixas: true });
+  return linhasDeCaixas(saida);
+}
+
+export function linhasDeCaixas(saida) {
+  return String(saida).split('\n').map((l) => {
+    const m = /^(-?\d+)\|(-?\d+)\|(\d+)\|(\d+)\|(.*)$/.exec(l.trim());
+    return m ? { x: +m[1], y: +m[2], w: +m[3], h: +m[4], texto: m[5] } : null;
+  }).filter(Boolean);
 }
 
 /** data:image/...;base64,... → Buffer (só PNG, JPEG ou WebP). */

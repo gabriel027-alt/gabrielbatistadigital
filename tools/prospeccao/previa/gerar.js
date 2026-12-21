@@ -41,6 +41,13 @@ export function dimensoesImagem(buf) {
       i += 2 + buf.readUInt16BE(i + 2);
     }
   }
+  // WebP (prints colados no chat costumam vir assim): VP8X, VP8 (com perda) ou VP8L (sem perda).
+  if (buf.length >= 30 && buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP') {
+    const tipo = buf.toString('ascii', 12, 16);
+    if (tipo === 'VP8X') return { largura: 1 + buf.readUIntLE(24, 3), altura: 1 + buf.readUIntLE(27, 3) };
+    if (tipo === 'VP8 ') return { largura: buf.readUInt16LE(26) & 0x3fff, altura: buf.readUInt16LE(28) & 0x3fff };
+    if (tipo === 'VP8L') { const b = buf.readUInt32LE(21); return { largura: (b & 0x3fff) + 1, altura: ((b >> 14) & 0x3fff) + 1 }; }
+  }
   return null;
 }
 

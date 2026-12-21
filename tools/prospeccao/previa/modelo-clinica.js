@@ -249,6 +249,9 @@ export function montarPaginaClinica(d, { previa = false } = {}) {
     .hero { min-height:calc(100vh - 90px); display:flex; align-items:center; }
     .foto { position:absolute; inset:0 0 0 44%; height:auto; }
     .foto::after { inset:0 auto 0 0; width:45%; height:auto; background:linear-gradient(90deg, var(--bg), transparent); }
+  /* The person's photo keeps its mobile height and short fade only on the phone (bug seen 21/12: face cut, stray strip). */
+  .foto.pessoa { height:auto; }
+  .foto.pessoa::after { height:auto; width:30%; background:linear-gradient(90deg, var(--bg), transparent); }
     .texto { margin:0 auto; width:100%; padding:40px 6%; }
     .texto > * { max-width:520px; }
     .confianca { grid-auto-flow:column; justify-content:start; gap:22px; }

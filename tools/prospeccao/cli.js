@@ -49,14 +49,25 @@ const comandos = {
   },
   /** Diagnóstico personalizado em PDF (produto pago): diagnostico <leadId> [--perdidos N] [--ticket VALOR] */
   async diagnostico() {
-    if (!args[0]) throw new Error('uso: diagnostico <leadId> [--perdidos N] [--ticket VALOR]');
+    if (!args[0]) throw new Error('uso: diagnostico <leadId> [--perfil print] [--busca print] [--nota id=texto] [--marcar id] [--sem-busca-web] [--perdidos N] [--ticket VALOR]');
     const { gerarRelatorio } = await import('./diagnostico/relatorio.js');
+    const { guardarProva } = await import('./diagnostico/provas.js');
     const { abrirNavegador } = await import('./analise/analisar.js');
     const valor = (nome) => { const i = args.indexOf(nome); return i >= 0 ? args[i + 1] : null; };
+    const todos = (nome) => args.flatMap((a, i) => (a === nome && args[i + 1] ? [args[i + 1]] : []));
     const w = await ws();
+    // Prints que o Gabriel tirou (perfil e busca no Google) e o que ele viu à mão viram prova no diagnóstico.
+    for (const tipo of ['perfil', 'busca']) if (valor(`--${tipo}`)) guardarProva(w, args[0], tipo, valor(`--${tipo}`));
+    const novasNotas = Object.fromEntries(todos('--nota').map((n) => [n.slice(0, n.indexOf('=')), n.slice(n.indexOf('=') + 1)]));
+    const novasMarcas = todos('--marcar');
+    if (Object.keys(novasNotas).length || novasMarcas.length) {
+      const lead = w.leads.obter(args[0]);
+      const d = lead.diagnostico || {};
+      w.leads.atualizar(args[0], { diagnostico: { ...d, marcados: [...new Set([...(d.marcados || []), ...novasMarcas, ...Object.keys(novasNotas)])], notas: { ...(d.notas || {}), ...novasNotas } } });
+    }
     const navegador = await abrirNavegador();
     try {
-      const r = await gerarRelatorio(w, args[0], { navegador, perdidos: valor('--perdidos'), ticket: valor('--ticket'), ator: 'claude-code' });
+      const r = await gerarRelatorio(w, args[0], { navegador, perdidos: valor('--perdidos'), ticket: valor('--ticket'), ator: 'claude-code', buscaWeb: !args.includes('--sem-busca-web') });
       console.log(`${args[0]}: diagnóstico com ${r.pontos} ponto(s) em ${r.pdf}`);
     } finally { await navegador.close(); }
   },
