@@ -48,6 +48,28 @@ function formSecretaria(lead, ctx) {
   </form>`;
 }
 
+/** Decisão sobre o lead, no topo da página: aprovar (só pede o WhatsApp) ou descartar. Também desfaz um descarte por engano. */
+export function cartaoDecisao(lead, ctx) {
+  if (!lead.instagram || lead.unidoA || !['conferir', 'descartado'].includes(lead.estado)) return '';
+  const ig = lead.instagram;
+  const numero = lead.whatsapp?.numero || ig.whatsappDigitado;
+  const contato = numero ? formatarBR(numero) : /wa\.me|whatsapp/i.test(ig.linkBio || '') ? ig.linkBio : '';
+  const descartado = lead.estado === 'descartado';
+  return html`<section class="cartao decisao" id="decisao" aria-labelledby="t-decisao"><h2 id="t-decisao">${descartado ? 'Descartado por engano?' : 'Este lead serve?'}</h2>
+    <p>${descartado ? html`Motivo do descarte: ${lead.descarte?.motivo || 'não registrado'}. Se foi engano, aprove abaixo.`
+    : lead.faltaContato ? html`<strong>Não achei o WhatsApp na conferência.</strong> Abra o link da bio, copie o número e cole aqui.`
+      : 'Abra o perfil, veja se vale a pena e decida. Para aprovar, basta o WhatsApp.'}
+    <a href="https://www.instagram.com/${ig.usuario}/" target="_blank" rel="noopener noreferrer">Abrir @${ig.usuario}</a></p>
+    <form method="post" action="/lead/${lead.id}/aprovar-lead" class="linha-form">${campoCsrf(ctx.sessao)}
+      <div class="campo"><label for="dec-contato">WhatsApp (link da bio ou número)</label><input id="dec-contato" name="contato" type="text" required value="${contato}" placeholder="wa.me/… ou DDD + número"></div>
+      ${lead.cidade ? '' : html`<div class="campo"><label for="dec-cidade">Cidade</label><input id="dec-cidade" name="cidade" type="text" required placeholder="ex.: Goiânia, GO"></div>`}
+      <div class="campo" style="align-self:end"><button class="botao primario grande" type="submit">✓ Aprovar este lead</button></div>
+    </form>
+    <p class="ajuda">Aprovar não envia nada: o lead sai de "Conferir à mão" e segue para a mensagem.</p>
+    ${descartado ? '' : html`<div class="decisao-nao"><span class="suave">Não serve?</span> ${formDescartar(lead, ctx)}</div>`}
+  </section>`;
+}
+
 /** Perfil do Instagram: o que o buscador mostrou e o formulário da conferência à mão. */
 function secaoInstagram(lead, config, ctx) {
   const ig = lead.instagram;
@@ -235,7 +257,7 @@ export function paginaLead(ctx, leadId, { editar = false, instrucao = null, erro
   ];
   const proximo = (() => {
     if (lead.estado === 'descartado') return null;
-    if (lead.estado === 'conferir') return html`Abra o perfil, anote a bio e o link na <a href="#instagram">seção Instagram</a> e salve. A ferramenta mede e dá a nota.`;
+    if (lead.estado === 'conferir') return html`Decida em <a href="#decisao">Este lead serve?</a>. Se quiser a nota completa, preencha a <a href="#instagram">seção Instagram</a>.`;
     if (lead.estado === 'analisando') return 'A ferramenta ainda está analisando. Atualize em um minuto.';
     if (enviado) return lead.estado === 'enviado' ? html`Enviado. Quando a pessoa responder, registre na <a href="#t-res">seção Resposta</a> e mande as mensagens 3 e 4.` : 'Conversa registrada.';
     if (filaItem?.estado === 'agendado') return html`Aprovado. Envie pela <a href="/fila-do-dia">Fila do dia</a>, em Enviar (ou na <a href="#enviar">seção abaixo</a>), a partir de ${formatarHora(Date.parse(filaItem.agendadoPara), filaItem.fusoDestino)}.`;
@@ -339,7 +361,8 @@ export function paginaLead(ctx, leadId, { editar = false, instrucao = null, erro
   const corpo = html`
 <div class="cabeca"><div><p class="suave"><a href="/buscar">Buscar</a> / lead</p><h1>${lead.empresa}</h1>
 <p>${seloLead(lead)} <span class="num">Nota ${lead.nota ?? '–'}</span> · ${lead.cidade || 'cidade a conferir'}${lead.regiao ? `, ${lead.regiao}` : ''} · ${lead.pais} · ${lead.idioma} · <a href="${lead.site}" target="_blank" rel="noopener noreferrer">${lead.dominio}</a></p>
-<p class="suave">Canal: ${lead.canal === 'whatsapp' ? 'WhatsApp' : 'e-mail'} · contato público: ${lead.canal === 'whatsapp' ? (lead.whatsapp ? `WhatsApp ${formatarBR(lead.whatsapp.numero)} (${lead.whatsapp.origem === 'link' ? 'link' : 'texto'} no ${lead.whatsapp.onde})` : 'nenhum WhatsApp') : ((lead.emails || []).join(', ') || 'nenhum')} · fonte: ${lead.fonte}</p></div><div>${formDescartar(lead, ctx)}</div></div>
+<p class="suave">Canal: ${lead.canal === 'whatsapp' ? 'WhatsApp' : 'e-mail'} · contato público: ${lead.canal === 'whatsapp' ? (lead.whatsapp ? `WhatsApp ${formatarBR(lead.whatsapp.numero)} (${lead.whatsapp.origem === 'link' ? 'link' : 'texto'} no ${lead.whatsapp.onde})` : 'nenhum WhatsApp') : ((lead.emails || []).join(', ') || 'nenhum')} · fonte: ${lead.fonte}</p></div><div>${cartaoDecisao(lead, ctx) ? '' : formDescartar(lead, ctx)}</div></div>
+${cartaoDecisao(lead, ctx)}
 ${trilha}
 <form method="post" action="/lead/${lead.id}/nome" class="cartao linha-form">${campoCsrf(ctx.sessao)}
   <div class="campo"><label for="nome-empresa">Nome da empresa</label><input id="nome-empresa" name="empresa" type="text" value="${lead.empresa}">

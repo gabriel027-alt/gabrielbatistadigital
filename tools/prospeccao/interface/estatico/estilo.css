@@ -286,6 +286,9 @@ main.largo { max-width: 1640px; }
 .status-perfil:empty { display: none; }
 .status-perfil ul { margin: 4px 0 0; padding-left: 20px; }
 .preenchido-agora { outline: 2px solid var(--copper); outline-offset: 1px; }
+.decisao { margin-block: 12px; border: 2px solid var(--copper); }
+.botao.grande { min-height: 48px; padding-inline: 22px; font-size: 1.05rem; }
+.decisao-nao { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
 .proximo-passo { margin-block: 12px; }
 .proximo-passo p { margin: 8px 0 0; }
 .trilha { display: flex; flex-wrap: wrap; gap: 6px 18px; list-style: none; margin: 0; padding: 0; color: var(--suave, inherit); }

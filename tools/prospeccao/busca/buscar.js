@@ -156,7 +156,7 @@ export const LINK_CURTO_WHATS = /(?:api\.whatsapp\.com|wa\.me)\/message\//i;
  * Cada dado vira prova conferida. Link na bio com site próprio: mede o site (ou une ao lead que já tem esse site).
  * Sem site (nenhum link, wa.me, Linktree…): "sem site próprio", com o WhatsApp da bio quando houver.
  */
-export async function conferirInstagram(ws, leadId, dados, { navegador = null, analisar = analisarSite, seguir = seguirLinkDaBio } = {}) {
+export async function conferirInstagram(ws, leadId, dados, { navegador = null, analisar = analisarSite, seguir = seguirLinkDaBio, aprovado = false } = {}) {
   const lead = ws.leads.obter(leadId);
   if (!lead?.instagram) throw new Error('Este lead não veio do Instagram.');
   const bioTexto = (dados.bioTexto || '').trim();
@@ -255,11 +255,44 @@ export async function conferirInstagram(ws, leadId, dados, { navegador = null, a
   // Filtro de perfil: pequeno ou só serviço barato sai da fila. Quem paga anúncio com destino fraco fica.
   const filtro = filtroDePerfil(ig, agora);
   const agoraLead = ws.leads.obter(leadId);
-  if (filtro && !r.unidoA && agoraLead.estado !== 'descartado' && !anuncioFraco(agoraLead.anuncio)) {
+  // Aprovado pelo Gabriel: a decisão dele vale mais que o filtro e que a nota.
+  if (aprovado && !r.unidoA) {
+    ws.leads.atualizar(leadId, { estado: 'analisado', descarte: null, faltaContato: false, aprovadoEm: new Date(agora).toISOString() });
+    return { ...r, aprovado: true };
+  }
+  // Sem contato na bio não prova que não há contato (o print pode ter sido lido errado): nunca descarta, pede o número.
+  const faltaContato = !r.unidoA && agoraLead.estado === 'descartado' && /^sem WhatsApp público/.test(agoraLead.descarte?.motivo || '');
+  if (agoraLead.faltaContato || faltaContato) ws.leads.atualizar(leadId, { faltaContato, ...(faltaContato ? { estado: 'conferir', descarte: null } : {}) });
+  if (filtro && !r.unidoA && (faltaContato || agoraLead.estado !== 'descartado') && !anuncioFraco(agoraLead.anuncio)) {
     ws.leads.atualizar(leadId, { estado: 'descartado', descarte: { motivo: filtro.motivo, filtro: filtro.codigo } });
     ws.registro.anotar({ acao: 'descartado', regra: 'filtro-de-perfil', ator: 'sistema', alvo: leadId, detalhe: { motivo: filtro.motivo } });
     return { ...r, filtro };
   }
+  return r;
+}
+
+/**
+ * "Aprovar este lead": decisão do Gabriel depois de ver o perfil. Só precisa do WhatsApp (número ou link da bio).
+ * Vale também para um lead descartado por engano. Não envia nada nem aprova mensagem.
+ */
+export async function aprovarLead(ws, leadId, { contato = '', cidade = '' } = {}, op = {}) {
+  const lead = ws.leads.obter(leadId);
+  if (!lead?.instagram) throw new Error('Este lead não veio do Instagram.');
+  if (lead.unidoA) throw new Error('Este lead foi unido a outro: abra o outro.');
+  if (!['conferir', 'descartado'].includes(lead.estado)) throw new Error('Este lead já está aprovado.');
+  const ig = lead.instagram;
+  const texto = String(contato).trim();
+  const bruto = texto ? numeroDoLink(texto) || texto.split('?')[0].replace(/\D/g, '') : lead.whatsapp?.numero || ig.whatsappDigitado || numeroDoLink(ig.linkBio || '') || '';
+  const n = normalizarBR(bruto);
+  if (!n.ok) throw new Error('Para aprovar, cole o WhatsApp do lead: o link da bio (wa.me/…) ou o número com DDD.');
+  const r = await conferirInstagram(ws, leadId, {
+    linkBio: ig.linkBio || `https://wa.me/${n.numero}`, whatsappNumero: n.numero, cidade,
+    bioTexto: ig.bioTexto || ig.bioTrecho || 'Perfil visto e aprovado pelo usuário',
+    ultimaPublicacao: ig.ultimaPublicacao || '', bioTemAgendar: ig.bioTemAgendar || '',
+    seguidores: '', publicacoes: '',
+    siteFinal: ig.linkSeguido?.digitado ? ig.linkSeguido.siteProprio || 'nenhum' : '',
+  }, { ...op, aprovado: true });
+  ws.registro.anotar({ acao: 'lead-aprovado', regra: 'decisao-do-usuario', ator: 'usuario', alvo: leadId, detalhe: { antes: lead.estado, unidoA: r.unidoA || null } });
   return r;
 }
 

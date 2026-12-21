@@ -219,3 +219,9 @@ A pedido do Gabriel, o diagnóstico deixou de ser um texto de modelo e virou fer
 - **Textos:** para quem não tem recepção (`lead.secretaria`), "a recepção" vira "você"; o exemplo de mensagem vira o procedimento dela; sem "landing page". O que o Gabriel viu à mão entra com `--nota id=texto` (nunca mais "Você marcou que viu isso").
 - **Visual:** Bricolage Grotesque e Manrope (as da página "Como funciona"), sem serifa com itálico nem rótulo acima de todo título (proibições da régua).
 - A prévia de computador tinha um corte no rosto e uma faixa solta quando a foto da pessoa está no topo: corrigido em `modelo-clinica.js`.
+
+## Aprovar o lead (21/12/2026)
+
+- **Defeito corrigido:** a conferência do Instagram descartava o lead quando não achava o WhatsApp, mesmo se o print tinha sido lido errado (o OCR leu "wa.me/" como "wa-nV"). Dois leads bons caíram nisso e foram recuperados.
+- **Agora:** `consertarLink` reconhece essas leituras quando há um número logo depois; e a falta de contato nunca descarta sozinha: o lead fica em "Conferir à mão" com `faltaContato` e pede o número. O filtro de perfil (pequeno, ticket baixo) continua valendo.
+- **Quadro "Este lead serve?"** no topo da página (`cartaoDecisao`): **Aprovar este lead** só pede o WhatsApp (link da bio ou número) e chama `aprovarLead`; a decisão do Gabriel vale mais que o filtro e a nota. Num lead descartado, o mesmo quadro desfaz o descarte. Aprovar o lead não envia nada nem aprova mensagem.

@@ -43,7 +43,9 @@ function juntarNumeros(linhas) {
 
 /** Corrige leituras comuns do OCR em links ("bit-ly" → "bit.ly"). */
 function consertarLink(texto) {
-  return texto.replace(/\bbit[-,\s]ly\b/gi, 'bit.ly').replace(/\blinktr[-,\s]ee\b/gi, 'linktr.ee').replace(/\bwa[-,\s]me\b/gi, 'wa.me');
+  return texto.replace(/\bbit[-,\s]ly\b/gi, 'bit.ly').replace(/\blinktr[-,\s]ee\b/gi, 'linktr.ee').replace(/\bwa[-,\s]me\b/gi, 'wa.me')
+    // "wa.me/3899…" vira "wa-nV3899…" ou "wa-me13899…" no print pequeno: o número logo depois confirma que é o link.
+    .replace(/\bwa[^a-z0-9]{0,2}[mn][a-zA-Z]{0,2}[/\\|]?(?=\d{10,13}(?!\d))/gi, 'wa.me/');
 }
 
 function acharLink(linhas) {
