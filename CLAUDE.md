@@ -6,6 +6,7 @@
 - **Nichos:** nutrição descartada em lote (perfis fracos, ticket baixo); seguem estética avançada, harmonização e odontologia (clareamento, facetas, HOF).
 - **Caça diária** (`node tools/prospeccao/cli.js caca`, commit `128f90d`): Tavily, 16 buscas por dia útil, filtro com o que as prospecções ensinaram, no máximo 15 perfis por dia. Tarefa do Windows "GB Prospeccao - Caca diaria", criada com autorização do Gabriel em 19/12, nos dias úteis às 7h, na cópia principal. Detalhes em `tools/prospeccao/ARQUITETURA.md`.
 - **Preço (20/12, decisão do Gabriel):** R$ 1.497 mantido para os primeiros clientes até 31/01/2027 (antes valia até 22/12); a página mostra "Condição para os primeiros clientes · até 31/01".
+- **Mensalidade (20/12, decisão do Gabriel):** acompanhamento mensal opcional por R$ 397, sem fidelidade (Google, ajustes da página, anúncio e relatório); a página segue sem mensalidade. Preços de oferta terminam em 7 ou 99. Oferta em `docs/comercial/OFERTA-ACOMPANHAMENTO-MENSAL.md`.
 - **Voz clonada (Voicebox):** instalada e parada; soou "meio dublada". A página seguiu sem voz.
 ## Ligações e copiloto da conversa — 16/12/2026 (Claude)
 
