@@ -72,3 +72,21 @@ test('aprovar um perfil com "e mais 2" links não pede o site: o Gabriel já viu
   await aprovarLead(ws, id, { contato: NUM }, semMedir);
   assert.equal(ws.leads.obter(id).estado, 'analisado');
 });
+
+test('link curto (wa.me/message e wa.me/qr) aprova na hora e pede o número depois', async () => {
+  for (const tipo of ['message', 'qr']) {
+    const { ws, id } = await lead();
+    await aprovarLead(ws, id, { contato: `wa.me/${tipo}/FP2C7ABCDEF1` }, semMedir);
+    let l = ws.leads.obter(id);
+    assert.equal(l.estado, 'analisado');
+    assert.equal(l.faltaNumero, true);
+    assert.equal(l.instagram.linkBio, `https://wa.me/${tipo}/FP2C7ABCDEF1`);
+    assert.match(String(cartaoDecisao(l, ctx)), /Falta só o número/);
+    await assert.rejects(aprovarLead(ws, id, { contato: `wa.me/${tipo}/FP2C7ABCDEF1` }, semMedir), /número com DDD/);
+    await aprovarLead(ws, id, { contato: LOCAL }, semMedir);
+    l = ws.leads.obter(id);
+    assert.equal(l.whatsapp.numero, NUM);
+    assert.equal(l.faltaNumero, false);
+    assert.equal(String(cartaoDecisao(l, ctx)), '');
+  }
+});

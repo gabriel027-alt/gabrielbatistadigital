@@ -50,8 +50,17 @@ function formSecretaria(lead, ctx) {
 
 /** Decisão sobre o lead, no topo da página: aprovar (só pede o WhatsApp) ou descartar. Também desfaz um descarte por engano. */
 export function cartaoDecisao(lead, ctx) {
-  if (!lead.instagram || lead.unidoA || !['conferir', 'descartado'].includes(lead.estado)) return '';
+  if (!lead.instagram || lead.unidoA) return '';
   const ig = lead.instagram;
+  if (lead.faltaNumero && lead.estado === 'analisado') {
+    return html`<section class="cartao decisao" id="decisao" aria-labelledby="t-decisao"><h2 id="t-decisao">✓ Aprovado. Falta só o número</h2>
+    <p>O link da bio esconde o número. <a href="${ig.linkBio}" target="_blank" rel="noopener noreferrer">Abrir a conversa</a>, toque no nome no topo e copie o número para cá. Sem ele, a ferramenta não registra o envio.</p>
+    <form method="post" action="/lead/${lead.id}/aprovar-lead" class="linha-form">${campoCsrf(ctx.sessao)}
+      <div class="campo"><label for="dec-contato">Número do WhatsApp</label><input id="dec-contato" name="contato" type="text" required placeholder="DDD + número"></div>
+      <div class="campo" style="align-self:end"><button class="botao primario grande" type="submit">Salvar número</button></div>
+    </form></section>`;
+  }
+  if (!['conferir', 'descartado'].includes(lead.estado)) return '';
   const numero = lead.whatsapp?.numero || ig.whatsappDigitado;
   const contato = numero ? formatarBR(numero) : /wa\.me|whatsapp/i.test(ig.linkBio || '') ? ig.linkBio : '';
   const descartado = lead.estado === 'descartado';

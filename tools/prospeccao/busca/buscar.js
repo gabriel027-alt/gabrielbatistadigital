@@ -257,7 +257,7 @@ export async function conferirInstagram(ws, leadId, dados, { navegador = null, a
   const agoraLead = ws.leads.obter(leadId);
   // Aprovado pelo Gabriel: a decisão dele vale mais que o filtro e que a nota.
   if (aprovado && !r.unidoA) {
-    ws.leads.atualizar(leadId, { estado: 'analisado', descarte: null, faltaContato: false, aprovadoEm: new Date(agora).toISOString() });
+    ws.leads.atualizar(leadId, { estado: 'analisado', descarte: null, faltaContato: false, faltaNumero: false, aprovadoEm: new Date(agora).toISOString() });
     return { ...r, aprovado: true };
   }
   // Sem contato na bio não prova que não há contato (o print pode ter sido lido errado): nunca descarta, pede o número.
@@ -275,14 +275,24 @@ export async function conferirInstagram(ws, leadId, dados, { navegador = null, a
  * "Aprovar este lead": decisão do Gabriel depois de ver o perfil. Só precisa do WhatsApp (número ou link da bio).
  * Vale também para um lead descartado por engano. Não envia nada nem aprova mensagem.
  */
+const LINK_SEM_NUMERO = /(?:wa\.me|whatsapp\.com)\/(message|qr)\/([A-Za-z0-9]+)/i;
 export async function aprovarLead(ws, leadId, { contato = '', cidade = '' } = {}, op = {}) {
   const lead = ws.leads.obter(leadId);
   if (!lead?.instagram) throw new Error('Este lead não veio do Instagram.');
   if (lead.unidoA) throw new Error('Este lead foi unido a outro: abra o outro.');
-  if (!['conferir', 'descartado'].includes(lead.estado)) throw new Error('Este lead já está aprovado.');
+  if (!['conferir', 'descartado'].includes(lead.estado) && !lead.faltaNumero) throw new Error('Este lead já está aprovado.');
   const ig = lead.instagram;
   const texto = String(contato).trim();
   const bruto = texto ? numeroDoLink(texto) || texto.split('?')[0].replace(/\D/g, '') : lead.whatsapp?.numero || ig.whatsappDigitado || numeroDoLink(ig.linkBio || '') || '';
+  const curto = LINK_SEM_NUMERO.exec(texto || ig.linkBio || '');
+  if (curto && !lead.faltaNumero && !(texto ? '' : normalizarBR(bruto).ok)) {
+    // Link curto do WhatsApp Business: esconde o número. A decisão vale agora; o número entra depois, quando a conversa abrir.
+    if (cidade.trim()) anotarCidade(ws, leadId, cidade.trim());
+    if (!ws.leads.obter(leadId).cidade) throw new Error('Escreva a cidade do lead para aprovar.');
+    ws.leads.atualizar(leadId, { estado: 'analisado', descarte: null, faltaContato: false, faltaNumero: true, aprovadoEm: new Date(ws.relogio()).toISOString(), instagram: { ...ig, linkBio: `https://wa.me/${curto[1].toLowerCase()}/${curto[2]}` } });
+    ws.registro.anotar({ acao: 'lead-aprovado', regra: 'decisao-do-usuario', ator: 'usuario', alvo: leadId, detalhe: { antes: lead.estado, faltaNumero: true } });
+    return { aprovado: true, faltaNumero: true };
+  }
   const n = normalizarBR(bruto);
   if (!n.ok) throw new Error('Para aprovar, cole o WhatsApp do lead: o link da bio (wa.me/…) ou o número com DDD.');
   const r = await conferirInstagram(ws, leadId, {
