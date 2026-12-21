@@ -151,7 +151,7 @@ export default async function ComoFunciona({ searchParams }: Props) {
           <h2 id="cf-como">Como fechar</h2>
           <div className={styles.oferta} id="cf-oferta">
             {promocao ? <>
-              <p className={styles.ofertaSelo}>Oferta de dezembro · para as 3 primeiras páginas, até {oferta.ate}</p>
+              <p className={styles.ofertaSelo}>Condição para os primeiros clientes · até {oferta.ate}</p>
               <p className={styles.ofertaPreco}><s>{reais(oferta.depois)}</s> <b>{reais(oferta.preco)}</b></p>
               <p>Metade no início e metade na entrega, pelo Pix. Depois de {oferta.ate}, o valor volta para {reais(oferta.depois)}.</p>
             </> : <>
