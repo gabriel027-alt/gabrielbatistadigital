@@ -65,3 +65,10 @@ test('aprovar: pede só o WhatsApp, vence o filtro e recupera um descarte por en
   await aprovarLead(pequeno.ws, pequeno.id, { contato: LOCAL }, semMedir);
   assert.equal(pequeno.ws.leads.obter(pequeno.id).estado, 'analisado');
 });
+
+test('aprovar um perfil com "e mais 2" links não pede o site: o Gabriel já viu os links', async () => {
+  const { ws, id } = await lead();
+  ws.leads.atualizar(id, { instagram: { ...ws.leads.obter(id).instagram, bioTexto: `Harmonização facial\nwa.me/${NUM} e mais 2`, linkBio: `https://wa.me/${NUM}` } });
+  await aprovarLead(ws, id, { contato: NUM }, semMedir);
+  assert.equal(ws.leads.obter(id).estado, 'analisado');
+});

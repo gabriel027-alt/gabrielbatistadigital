@@ -190,7 +190,7 @@ export async function conferirInstagram(ws, leadId, dados, { navegador = null, a
   // Destino que decide a análise: o site próprio achado, o fim da cadeia (wa.me, página de links) ou o próprio link.
   const destino = seguido ? (seguido.siteProprio || seguido.final) : linkBio;
   // Bio com vários links ("pink.med/… e mais 1"): o WhatsApp sozinho não prova que não há site (caso Dra. Marcela).
-  if (/\be mais \d+\b|\band \d+ more\b/i.test(bioTexto) && (!destino || plataformaMeta(destino)) && !siteDigitado) {
+  if (/\be mais \d+\b|\band \d+ more\b/i.test(bioTexto) && (!destino || plataformaMeta(destino)) && !siteDigitado && !aprovado) {
     throw new Error('A bio tem mais de um link ("e mais 1"). Toque nos links no perfil e cole em "Link na bio" o que não é WhatsApp (site, Linktree, pink.med…), ou escreva em "Site do link" o site próprio, ou "nenhum".');
   }
   if (destino && LINK_CURTO_WHATS.test(destino) && !whatsappDigitado && !TEL_NA_BIO.test(bioTexto)) {
