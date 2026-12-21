@@ -47,6 +47,19 @@ const comandos = {
       }
     } finally { await navegador.close(); }
   },
+  /** Diagnóstico personalizado em PDF (produto pago): diagnostico <leadId> [--perdidos N] [--ticket VALOR] */
+  async diagnostico() {
+    if (!args[0]) throw new Error('uso: diagnostico <leadId> [--perdidos N] [--ticket VALOR]');
+    const { gerarRelatorio } = await import('./diagnostico/relatorio.js');
+    const { abrirNavegador } = await import('./analise/analisar.js');
+    const valor = (nome) => { const i = args.indexOf(nome); return i >= 0 ? args[i + 1] : null; };
+    const w = await ws();
+    const navegador = await abrirNavegador();
+    try {
+      const r = await gerarRelatorio(w, args[0], { navegador, perdidos: valor('--perdidos'), ticket: valor('--ticket'), ator: 'claude-code' });
+      console.log(`${args[0]}: diagnóstico com ${r.pontos} ponto(s) em ${r.pdf}`);
+    } finally { await navegador.close(); }
+  },
   async backup() {
     const destino = args[0] || path.join(process.env.USERPROFILE || '.', 'Documents', `prospeccao-${new Date().toISOString().slice(0, 10)}.backup`);
     const frase = await perguntar('Frase da cópia (10+ caracteres; guarde num lugar seguro): ');
