@@ -8,8 +8,8 @@
 .logo span{color:#c4372b;margin-left:1px}
 .headerLink{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;background:var(--peach);font-size:14px;font-weight:700;color:var(--dark);text-decoration:none}
 
-.hero{display:grid;gap:40px;align-items:center;padding:clamp(40px,8vh,100px) 5vw clamp(56px,9vh,100px);background:radial-gradient(ellipse at 80% 20%,#4a2a1f 0%,transparent 55%),var(--dark);color:#ecdcd0}
-.hero h1{font-size:clamp(38px,5.6vw,76px);color:var(--paper)}
+.hero{display:grid;gap:40px;align-items:center;padding:clamp(36px,6vh,80px) 5vw clamp(56px,9vh,100px);background:radial-gradient(ellipse at 80% 20%,#4a2a1f 0%,transparent 55%),var(--dark);color:#ecdcd0}
+.hero h1{font-size:clamp(36px,4.3vw,62px);color:var(--paper);max-width:780px}
 .eyebrow{margin:0 0 18px;font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--peach)}
 .sub{max-width:620px;margin:24px 0 30px;font-size:clamp(17px,1.6vw,20px);color:#cdb9ab}
 .exemplo{margin:0;justify-self:center;width:min(100%,460px)}
