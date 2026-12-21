@@ -195,6 +195,8 @@ export function montarPaginaClinica(d, { previa = false } = {}) {
   .foto.pessoa { height:clamp(330px, 50vh, 440px); }
   .foto img { width:100%; height:100%; object-fit:cover; object-position:center 20%; display:block; }
   .foto::after { content:""; position:absolute; inset:auto 0 0 0; height:38%; background:linear-gradient(transparent, var(--bg)); }
+  .foto.pessoa + .texto { margin-top:0; padding-top:22px; }
+  .foto.pessoa::after { height:14%; background:linear-gradient(transparent, color-mix(in srgb, var(--bg) 85%, transparent)); }
   .monograma { height:100%; display:grid; place-items:center; font-family:var(--serif); font-size:88px; color:var(--claro); background:linear-gradient(135deg, var(--accent), var(--deep)); }
   .texto { padding:4px 6% 34px; max-width:1240px; margin:-26px auto 0; position:relative; }
   .rotulo { text-transform:uppercase; letter-spacing:.18em; font-size:11px; color:var(--accent); margin:0 0 10px; display:flex; align-items:center; gap:10px; font-weight:600; }
