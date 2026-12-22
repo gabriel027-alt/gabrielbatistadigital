@@ -7,6 +7,13 @@
 - **Caça pela Tavily:** em 22/12, o Gabriel descartou 24 dos 27 perfis que abriu (estrutura, equipe, perfil fraco). A busca acha o nicho, mas não a qualidade; a Biblioteca de Anúncios volta a ser a fonte principal.
 - **Agente que responde (decisão do Gabriel, 21/12):** a primeira mensagem segue à mão; um agente responde depois que a pessoa responde, pela API oficial do WhatsApp, e avisa no Telegram. Em 22/12: app da Meta criado sem CNPJ, número de teste da Meta recebendo mensagens. Validação no número de teste e depois num chip novo; o número de prospecção atual não entra.
 - **Portugal (teste de 21–22/12):** 8 perfis achados, nenhum qualificado (clínicas estruturadas, site, menos de 1.000 seguidores). Pausado.
+- **Tarde de 22/12:**
+  - **Biblioteca de Anúncios ("harmonização facial", Brasil):** de uns 300 anúncios, 10 anunciantes sozinhos ficaram na lista; o Gabriel abriu e só 1 passou. Conclusão dele: quem anuncia nesses nichos já tem estrutura. O meio-termo bom é perfil caprichado, sem site, que ainda não anuncia.
+  - **Fontes sugeridas para esse meio-termo:** Google Maps aberto à mão (fichas com avaliações e sem botão "Site" já trazem a dor e o telefone) e as "contas sugeridas" do Instagram a partir de quem já se encaixou.
+  - **Placar do dia:** 4 primeiras mensagens, 1 resposta, 2 recusas.
+  - **Lead antigo sem resposta à proposta:** nenhuma mensagem nesta semana; uma única mensagem leve em 05/01/2027, sem preço, e encerra se não responder. O R$ 1.497 vale até 31/01, então nunca dizer que "acaba hoje".
+  - **Cérebro de qualificação (pedido do Gabriel, adiado por decisão dele):** a ferramenta qualificar sozinha, com a API do Google Places como fonte (custo a conferir e aprovar antes), os filtros que os descartes ensinaram, a conferência do Google e uns 5 cartões por dia. A ferramenta continua sem abrir o Instagram (termos da Meta), então fica uma olhada humana rápida por perfil. **Só começa depois que o agente que responde estiver funcionando.**
+  - **Agente que responde:** próximo passo é ligar o agente ao número de teste da Meta, rodando no notebook, sem VPS por enquanto, com token permanente guardado fora do Git.
 
 ## Prospecção de 18 e 19/12 e caça diária — 19/12/2026 (Claude)
 
