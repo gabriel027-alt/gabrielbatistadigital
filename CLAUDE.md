@@ -1,3 +1,13 @@
+## Sequência nova e agente de respostas — 22/12/2026 (Claude)
+
+- **Sequência (aprovada pelo Gabriel):** elogio → pergunta sobre o Google → prévia. Depois que a pessoa responde ao elogio, vem uma pergunta que a faz ver a dor sozinha ("Você já pesquisou 'harmonização em <cidade>' no Google pra ver quem aparece?"). A prévia entra como resposta a isso, nunca como "serviço a mais".
+- **Na qualificação:** antes da primeira mensagem, conferir a busca na web por "<procedimento> <cidade>" e pelo nome dela. Se ela já aparece (site, página de diretório, primeiros resultados), o lead perde prioridade; se não aparece, isso vira a prova da pergunta sobre o Google.
+- **Com intermediário** (recepção ou agente de IA da Meta): a prévia vai junto com o resumo, nunca só texto.
+- **Motivo:** em 22/12, duas recusas logo depois da oferta: uma pelo agente de IA da Meta, só com texto; outra depois da prévia sem a dor ("já tem alguém cuidando do marketing").
+- **Caça pela Tavily:** em 22/12, o Gabriel descartou 24 dos 27 perfis que abriu (estrutura, equipe, perfil fraco). A busca acha o nicho, mas não a qualidade; a Biblioteca de Anúncios volta a ser a fonte principal.
+- **Agente que responde (decisão do Gabriel, 21/12):** a primeira mensagem segue à mão; um agente responde depois que a pessoa responde, pela API oficial do WhatsApp, e avisa no Telegram. Em 22/12: app da Meta criado sem CNPJ, número de teste da Meta recebendo mensagens. Validação no número de teste e depois num chip novo; o número de prospecção atual não entra.
+- **Portugal (teste de 21–22/12):** 8 perfis achados, nenhum qualificado (clínicas estruturadas, site, menos de 1.000 seguidores). Pausado.
+
 ## Prospecção de 18 e 19/12 e caça diária — 19/12/2026 (Claude)
 
 - **Página /propostas/como-funciona** ficou estática e curta (decisão do Gabriel: "eu quero conversão"), com um fechamento só ("Quero a minha página") e botões para o número comercial (`NEXT_PUBLIC_WHATSAPP_COMERCIAL` na Vercel). Para o WhatsApp, usar o link leve `/caminho?para=...&cidade=...&ref=...`: a página inteira não mostra a prévia.
