@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { html, cru, dataHora } from './html.js';
 import { pagina, selo, campoCsrf } from './layout.js';
 import { PAISES, regraDoCanal, situacaoPais, liberadosDoCanal } from '../regras/paises.js';
@@ -53,6 +55,8 @@ export function paginaConfiguracoes(ctx, { erro = null } = {}) {
   const config = ws.config();
   const r = config.regras;
   const privado = ws.privado();
+  let agenteEstado = {};
+  try { agenteEstado = JSON.parse(fs.readFileSync(path.join(ws.pasta, 'agente-estado.json'), 'utf8')); } catch { /* ainda não ligou */ }
   const supressao = new Supressao(ws.pasta, ws.relogio).lista();
   const rodada = configRodada(config);
   const corpo = html`
@@ -103,6 +107,18 @@ ${rodada.retirados.length ? html`<details><summary>Fora da rotação (${rodada.r
   <div class="campo"><label for="numero-w">Número de prospecção (WhatsApp Business)</label><input id="numero-w" name="numeroProspeccao" type="text" inputmode="tel" autocomplete="off" placeholder="+55 DDD 9XXXX-XXXX" value="${privado.numeroProspeccao ? formatarBR(privado.numeroProspeccao) : ''}"><p class="ajuda">O chip separado, nunca o número principal do site. Digite exatamente o número que o WhatsApp Business mostra (Configurações → Perfil), com o 9. Fica cifrado aqui, fora do Git.</p></div>
   <div class="campo"><label for="tavily">Chave da Tavily (achar o @ de quem anuncia)</label><input id="tavily" name="tavilyChave" type="password" autocomplete="off" placeholder="${privado.tavilyChave ? 'guardada (vazio mantém)' : 'tvly-…'}"><p class="ajuda">Plano grátis da Tavily: 1.000 buscas por mês, sem cartão. Com a chave, o anúncio que leva ao Instagram tem o perfil procurado por ela, e o DuckDuckGo fica de reserva. Vazio mantém a chave guardada.</p></div>
   <div class="campo"><label for="endereco">Endereço postal físico válido (exigido nos EUA)</label><textarea id="endereco" name="enderecoPostal" rows="3">${privado.enderecoPostal || ''}</textarea><p class="ajuda">Pode ser caixa postal. Uma linha só fica melhor na assinatura.</p></div>
+  <button class="botao primario" type="submit">Salvar</button>
+</form></section>
+
+<section class="cartao" id="agente" aria-labelledby="t-agente"><h2 id="t-agente">Agente que responde (API do WhatsApp)</h2>
+<p class="suave">Responde só depois que a pessoa responde à sua primeira mensagem, com as frases da sequência (elogio → Google → prévia), e te avisa no Telegram. Preço, interesse e tudo o que foge da sequência ficam com você. Tudo cifrado aqui (DPAPI), nunca no Git. Ligue com <code>npm.cmd run prospeccao:agente</code>.</p>
+<p><strong>URL de callback:</strong> ${agenteEstado.url || 'ligue o agente para ver'}<br><strong>Token de verificação:</strong> ${privado.agenteVerifyToken || 'aparece quando o agente ligar'}</p>
+<form method="post" action="/configuracoes/agente">${campoCsrf(ctx.sessao)}
+  <div class="campo"><label for="ag-token">Token de acesso da Meta (permanente, do usuário do sistema)</label><input id="ag-token" name="agenteToken" type="password" autocomplete="off" placeholder="${privado.agenteToken ? 'guardado (vazio mantém)' : 'EAA…'}"><p class="ajuda">Cole direto aqui, nunca no chat nem em print. Vazio mantém o guardado.</p></div>
+  <div class="campo"><label for="ag-secret">Chave secreta do app</label><input id="ag-secret" name="agenteAppSecret" type="password" autocomplete="off" placeholder="${privado.agenteAppSecret ? 'guardada (vazio mantém)' : '32 letras e números'}"><p class="ajuda">Meta for Developers → app Atendimento Gabriel → Configurações do app → Básico → Chave secreta do app → Mostrar.</p></div>
+  <div class="campo"><label for="ag-num">ID do número de telefone</label><input id="ag-num" name="agenteNumeroId" type="text" inputmode="numeric" autocomplete="off" value="${privado.agenteNumeroId || ''}"><p class="ajuda">Na tela "Configuração da API", abaixo do número: "Identificação do número de telefone" (só números, não é o telefone).</p></div>
+  <div class="campo"><label for="ag-teste">Seu WhatsApp pessoal, para testar</label><input id="ag-teste" name="agenteTesteNumero" type="text" inputmode="tel" autocomplete="off" value="${privado.agenteTesteNumero || ''}"><p class="ajuda">Quando esse número escrever, o agente trata como uma "Dra. Teste". Vazio desliga o teste.</p></div>
+  <div class="campo"><label for="ag-lead">Lead usado no teste (para cidade, nicho e prévia)</label><input id="ag-lead" name="agenteTesteLead" type="text" autocomplete="off" placeholder="lead_…" value="${privado.agenteTesteLead || ''}"></div>
   <button class="botao primario" type="submit">Salvar</button>
 </form></section>
 

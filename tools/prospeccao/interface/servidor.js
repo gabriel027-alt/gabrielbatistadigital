@@ -279,6 +279,21 @@ export function criarServidor({ ws, porta = 4317, buscaFn = executarBusca, sessa
       ws.registro.anotar({ acao: 'assinatura-alterada', regra: 'configuracoes', ator: 'usuario' });
       return voltar('/configuracoes#assinatura');
     }
+    if (rota === '/configuracoes/agente') {
+      // Agente que responde (22/12/2026): token e chave secreta só entram se preenchidos (vazio mantém).
+      const token = (corpo.get('agenteToken') || '').trim();
+      const segredo = (corpo.get('agenteAppSecret') || '').trim();
+      const numeroId = (corpo.get('agenteNumeroId') || '').replace(/\D/g, '');
+      const teste = (corpo.get('agenteTesteNumero') || '').replace(/\D/g, '');
+      const testeLead = (corpo.get('agenteTesteLead') || '').trim();
+      const erro = (m) => enviar(res, 400, String(paginaConfiguracoes(ctx, { erro: m })));
+      if (token && !/^EAA[\w-]{40,}$/.test(token)) return erro('Token da Meta: começa com "EAA" e é bem longo. Copie inteiro, sem espaços.');
+      if (segredo && !/^[a-f0-9]{32}$/i.test(segredo)) return erro('Chave secreta do app: são 32 letras e números (Configurações do app → Básico).');
+      if (testeLead && !ws.leads.obter(testeLead)) return erro(`Lead do teste não encontrado: ${testeLead}`);
+      ws.salvarPrivado({ ...(token ? { agenteToken: token } : {}), ...(segredo ? { agenteAppSecret: segredo } : {}), agenteNumeroId: numeroId, agenteTesteNumero: teste, agenteTesteLead: testeLead });
+      ws.registro.anotar({ acao: 'agente-configurado', regra: 'configuracoes', ator: 'usuario' });
+      return voltar('/configuracoes#agente');
+    }
     if (rota.startsWith('/pulso/')) {
       const pulso = (chave, texto) => voltar(`/pulso?${chave}=${encodeURIComponent(texto)}#como-avisar`);
       try {

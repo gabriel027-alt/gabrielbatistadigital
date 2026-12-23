@@ -1,0 +1,173 @@
+// Agente que responde: recebe o webhook da Meta, decide com o cérebro, responde e avisa o Gabriel no Telegram.
+// Roda no notebook (sem VPS por enquanto), só em 127.0.0.1; o túnel do Cloudflare leva o webhook até aqui.
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { Colecao } from '../nucleo/armazenamento.js';
+import { registrarResultado } from '../regras/operacoes.js';
+import { enviarTelegram } from '../pulso/canais.js';
+import { decidir, ETAPAS } from './cerebro.js';
+import * as wa from './whatsapp.js';
+
+export const PORTA_AGENTE = 4320;
+const digitos = (s) => String(s || '').replace(/\D/g, '');
+
+/** Mesmo número com ou sem o 9 e o 55: compara DDD + últimos 8 dígitos. */
+export function mesmoNumero(a, b) {
+  const chave = (n) => {
+    let d = digitos(n);
+    if (d.startsWith('55') && d.length >= 12) d = d.slice(2);
+    return d.length >= 10 ? `${d.slice(0, 2)}${d.slice(-8)}` : d;
+  };
+  return Boolean(digitos(a)) && chave(a) === chave(b);
+}
+
+export function criarAgente({ ws, buscar = fetch, esperar = (ms) => new Promise((r) => setTimeout(r, ms)), atrasoMs = [35_000, 80_000] }) {
+  const conversas = new Colecao(ws.pasta, 'agente-conversas', 'conv', ws.relogio);
+  const pv = () => ws.privado();
+  const opcoes = { buscar };
+
+  const avisar = async (texto) => {
+    const p = pv();
+    try { await enviarTelegram({ token: p.telegramToken, chatId: p.telegramChatId, texto }, { buscar }); } catch (e) { console.error(`[agente] Telegram: ${e.message}`); }
+  };
+
+  /** O lead dono do número; no modo de teste, o número do Gabriel vira uma doutora de mentira. */
+  const acharLead = (numero) => {
+    const p = pv();
+    if (p.agenteTesteNumero && mesmoNumero(numero, p.agenteTesteNumero)) {
+      const base = p.agenteTesteLead ? ws.leads.obter(p.agenteTesteLead) : null;
+      return { teste: true, lead: { id: base?.id || null, contatoNome: 'Dra. Teste', cidade: base?.cidade || 'Montes Claros', nicho: base?.nicho || 'harmonização facial', agente: base?.agente } };
+    }
+    const lead = ws.leads.todos().find((l) => l.whatsapp?.numero && mesmoNumero(numero, l.whatsapp.numero));
+    return lead ? { teste: false, lead } : null;
+  };
+
+  const previaDe = (lead) => (lead?.id ? path.join(ws.pastaCapturas, lead.id, 'previa-celular.png') : '');
+
+  const conversaDe = (numero, achado) => {
+    const existente = conversas.todos().find((c) => mesmoNumero(c.numero, numero));
+    if (existente) return existente;
+    return conversas.inserir({ numero: digitos(numero), leadId: achado.lead.id, teste: achado.teste, etapa: 'elogio-enviado', respostasAgente: 0, vistos: [], historico: [] });
+  };
+
+  const nomeDe = (achado, nome) => `${achado?.lead?.contatoNome || nome || 'Alguém'}${achado?.lead?.cidade ? ` (${String(achado.lead.cidade).split(/[-,/]/)[0].trim()})` : ''}${achado?.teste ? ' [TESTE]' : ''}`;
+
+  async function tratarRecebida(m) {
+    const achado = acharLead(m.de);
+    if (!achado) {
+      await avisar(`📩 Número fora da prospecção escreveu (${m.nome || 'sem nome'}):\n"${m.texto || `(${m.tipo})`}"\n\nO agente não responde quem não é lead. Abra o WhatsApp.`);
+      return { acao: 'desconhecido' };
+    }
+    if (!achado.teste && ['recusou', 'descartado', 'suprimido'].includes(achado.lead.estado)) {
+      await avisar(`📩 ${nomeDe(achado, m.nome)} escreveu, mas está como "${achado.lead.estado}":\n"${m.texto || `(${m.tipo})`}"\n\nO agente não responde. Veja você.`);
+      return { acao: 'fora-da-sequencia' };
+    }
+    let conversa = conversaDe(m.de, achado);
+    if ((conversa.vistos || []).includes(m.id)) return { acao: 'repetida' };
+    const temPrevia = fs.existsSync(previaDe(achado.lead));
+    const d = decidir({ conversa, lead: achado.lead, texto: m.texto, temPrevia });
+    conversa = conversas.atualizar(conversa.id, (c) => ({ ...c, vistos: [...(c.vistos || []), m.id].slice(-50), historico: [...(c.historico || []), { de: 'ela', texto: m.texto || `(${m.tipo})`, em: new Date(ws.relogio()).toISOString() }] }));
+
+    const enviados = [];
+    const p = pv();
+    if (d.enviar.length) {
+      await wa.marcarLidaDigitando({ token: p.agenteToken, numeroId: p.agenteNumeroId, mensagemId: m.id }, opcoes);
+      const [min, max] = achado.teste ? [3_000, 6_000] : atrasoMs;
+      await esperar(min + Math.random() * (max - min));
+      for (const e of d.enviar) {
+        try {
+          if (e.imagem) await wa.enviarImagem({ token: p.agenteToken, numeroId: p.agenteNumeroId, para: m.de, arquivo: previaDe(achado.lead), legenda: e.texto }, opcoes);
+          else await wa.enviarTexto({ token: p.agenteToken, numeroId: p.agenteNumeroId, para: m.de, texto: e.texto }, opcoes);
+          enviados.push(e.imagem ? `[prévia] ${e.texto}` : e.texto);
+        } catch (erro) {
+          await avisar(`⚠️ O agente não conseguiu responder ${nomeDe(achado, m.nome)}: ${erro.message}\nEla escreveu: "${m.texto}"\nResponda você pelo WhatsApp.`);
+          conversas.atualizar(conversa.id, { etapa: 'com-gabriel' });
+          return { acao: 'erro', erro: erro.message };
+        }
+      }
+    }
+
+    conversas.atualizar(conversa.id, (c) => ({
+      ...c,
+      etapa: d.etapa,
+      respostasAgente: (c.respostasAgente || 0) + enviados.length,
+      historico: [...c.historico, ...enviados.map((t) => ({ de: 'agente', texto: t, em: new Date(ws.relogio()).toISOString() }))],
+    }));
+    if (!achado.teste && d.resultado && achado.lead.id) {
+      const atual = ws.leads.obter(achado.lead.id);
+      const jaTem = atual?.resultado?.tipo;
+      if (d.resultado !== 'outra' || !jaTem) {
+        try { registrarResultado(ws, achado.lead.id, d.resultado, `Agente: ${d.motivo}. Ela: "${String(m.texto).slice(0, 200)}"`, 'agente'); } catch (e) { console.error(`[agente] resultado: ${e.message}`); }
+      }
+    }
+    ws.registro.anotar({ acao: 'agente-respondeu', regra: 'agente-so-responde-depois-da-resposta', ator: 'agente', alvo: achado.lead.id || 'teste', detalhe: { tipo: d.tipo, etapa: d.etapa, enviadas: enviados.length } });
+
+    if (d.avisar !== 'nada') {
+      const icone = d.avisar === 'urgente' ? (d.tipo === 'preco' ? '💰' : d.tipo === 'interesse' ? '🔥' : '🙋') : '💬';
+      const linhas = [
+        `${icone} ${nomeDe(achado, m.nome)} escreveu:`,
+        `"${m.texto || `(${m.tipo})`}"`,
+        enviados.length ? `\nO agente respondeu:\n${enviados.map((t) => `"${t}"`).join('\n')}` : '\nO agente não respondeu.',
+        `\n${d.motivo}.`,
+        d.etapa === 'com-gabriel' ? 'A conversa agora é sua: responda pelo WhatsApp.' : `Etapa: ${ETAPAS[d.etapa]}.`,
+      ];
+      await avisar(linhas.join('\n'));
+    }
+    return { acao: 'tratada', decisao: d, enviados };
+  }
+
+  /** Quando o Gabriel escreve pelo app no mesmo número, a conversa passa a ser dele. */
+  async function tratarDoGabriel(m) {
+    const c = conversas.todos().find((x) => mesmoNumero(x.numero, m.para));
+    if (c && c.etapa !== 'com-gabriel' && c.etapa !== 'encerrada') conversas.atualizar(c.id, { etapa: 'com-gabriel' });
+  }
+
+  let fila = Promise.resolve();
+  const enfileirar = (fn) => (fila = fila.then(fn).catch((e) => console.error(`[agente] ${e.stack || e.message}`)));
+
+  function processar(json) {
+    const { recebidas, doGabriel, falhas } = wa.lerWebhook(json);
+    for (const m of doGabriel) enfileirar(() => tratarDoGabriel(m));
+    for (const m of recebidas) enfileirar(() => tratarRecebida(m));
+    for (const f of falhas) enfileirar(() => avisar(`⚠️ Mensagem do agente não entregue: ${f}`));
+    return fila;
+  }
+
+  function servidor() {
+    return http.createServer((req, res) => {
+      const url = new URL(req.url, 'http://localhost');
+      if (url.pathname !== '/webhook') { res.writeHead(404).end(); return; }
+      if (req.method === 'GET') {
+        const ok = url.searchParams.get('hub.mode') === 'subscribe' && pv().agenteVerifyToken && url.searchParams.get('hub.verify_token') === pv().agenteVerifyToken;
+        if (ok) console.log('[agente] webhook verificado pela Meta');
+        res.writeHead(ok ? 200 : 403, { 'Content-Type': 'text/plain' }).end(ok ? url.searchParams.get('hub.challenge') : 'não');
+        return;
+      }
+      if (req.method !== 'POST') { res.writeHead(405).end(); return; }
+      const partes = [];
+      req.on('data', (d) => { partes.push(d); if (partes.reduce((s, x) => s + x.length, 0) > 1_000_000) req.destroy(); });
+      req.on('end', () => {
+        const bruto = Buffer.concat(partes);
+        if (!wa.assinaturaValida(bruto, req.headers['x-hub-signature-256'], pv().agenteAppSecret)) {
+          console.error('[agente] assinatura inválida: ignorado');
+          res.writeHead(401).end();
+          return;
+        }
+        res.writeHead(200).end('ok');
+        let json;
+        try { json = JSON.parse(bruto.toString('utf8')); } catch { return; }
+        processar(json);
+      });
+    });
+  }
+
+  return { processar, servidor, conversas, tratarRecebida };
+}
+
+/** Gera o token de verificação do webhook na primeira vez (não é segredo forte, mas fica no cofre). */
+export function garantirVerifyToken(ws) {
+  if (!ws.privado().agenteVerifyToken) ws.salvarPrivado({ agenteVerifyToken: crypto.randomBytes(12).toString('hex') });
+  return ws.privado().agenteVerifyToken;
+}

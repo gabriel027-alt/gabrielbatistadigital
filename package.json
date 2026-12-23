@@ -15,6 +15,7 @@
     "test:e2e": "playwright test",
     "prospeccao": "node tools/prospeccao/iniciar.js",
     "prospeccao:rodada": "node tools/prospeccao/cli.js rodada",
+    "prospeccao:agente": "node tools/prospeccao/agente/iniciar.js",
     "prospeccao:avisos": "node tools/prospeccao/cli.js avisos",
     "prospeccao:pulso": "node tools/prospeccao/cli.js pulso",
     "prospeccao:test": "node --test --test-concurrency=1 \"tools/prospeccao/testes/*.test.js\"",
