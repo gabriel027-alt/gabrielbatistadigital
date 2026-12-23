@@ -77,16 +77,19 @@ export function criarAgente({ ws, buscar = fetch, esperar = (ms) => new Promise(
 
     const enviados = [];
     const p = pv();
+    // A Meta entrega o número brasileiro sem o 9; a lista de teste dela só aceita o número com o 9.
+    const para = achado.teste ? p.agenteTesteNumero : m.de;
     if (d.enviar.length) {
       await wa.marcarLidaDigitando({ token: p.agenteToken, numeroId: p.agenteNumeroId, mensagemId: m.id }, opcoes);
       const [min, max] = achado.teste ? [3_000, 6_000] : atrasoMs;
       await esperar(min + Math.random() * (max - min));
       for (const e of d.enviar) {
         try {
-          if (e.imagem) await wa.enviarImagem({ token: p.agenteToken, numeroId: p.agenteNumeroId, para: m.de, arquivo: previaDe(achado.lead), legenda: e.texto }, opcoes);
-          else await wa.enviarTexto({ token: p.agenteToken, numeroId: p.agenteNumeroId, para: m.de, texto: e.texto }, opcoes);
+          if (e.imagem) await wa.enviarImagem({ token: p.agenteToken, numeroId: p.agenteNumeroId, para, arquivo: previaDe(achado.lead), legenda: e.texto }, opcoes);
+          else await wa.enviarTexto({ token: p.agenteToken, numeroId: p.agenteNumeroId, para, texto: e.texto }, opcoes);
           enviados.push(e.imagem ? `[prévia] ${e.texto}` : e.texto);
         } catch (erro) {
+          console.error(`[agente] envio falhou: ${erro.message}`);
           await avisar(`⚠️ O agente não conseguiu responder ${nomeDe(achado, m.nome)}: ${erro.message}\nEla escreveu: "${m.texto}"\nResponda você pelo WhatsApp.`);
           conversas.atualizar(conversa.id, { etapa: 'com-gabriel' });
           return { acao: 'erro', erro: erro.message };

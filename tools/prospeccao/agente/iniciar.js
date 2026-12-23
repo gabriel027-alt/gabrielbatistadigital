@@ -21,6 +21,20 @@ agente.servidor().listen(PORTA_AGENTE, '127.0.0.1', () => {
   if (faltam.length) console.log(`[agente] falta em Configurações → Agente: ${faltam.join(', ')}`);
 });
 
+/** O endereço do túnel muda a cada vez: avisa a Meta sozinho (precisa do ID do app e da chave secreta). */
+async function atualizarCallback(url) {
+  const q = ws.privado();
+  if (!q.agenteAppId || !q.agenteAppSecret) return console.log('[agente] cole a URL acima na Meta (Webhook), porque falta o ID do app para atualizar sozinho.');
+  // Espera o túnel responder antes de pedir a verificação à Meta.
+  await new Promise((r) => setTimeout(r, 8000));
+  const corpo = new URLSearchParams({ object: 'whatsapp_business_account', callback_url: url, verify_token: verify, fields: 'messages', access_token: `${q.agenteAppId}|${q.agenteAppSecret}` });
+  try {
+    const r = await fetch(`https://graph.facebook.com/v24.0/${q.agenteAppId}/subscriptions`, { method: 'POST', body: corpo });
+    const j = await r.json();
+    console.log(j.success ? '[agente] a Meta já está usando o endereço novo do túnel' : `[agente] não consegui atualizar a Meta: ${j.error?.message}`);
+  } catch (e) { console.log(`[agente] não consegui atualizar a Meta: ${e.message}`); }
+}
+
 const cloudflared = [path.join(os.homedir(), 'GB-Digital', 'bin', 'cloudflared.exe')].find((c) => fs.existsSync(c));
 if (cloudflared && !process.argv.includes('--sem-tunel')) {
   const t = spawn(cloudflared, ['tunnel', '--no-autoupdate', '--url', `http://127.0.0.1:${PORTA_AGENTE}`], { windowsHide: true });
@@ -31,6 +45,7 @@ if (cloudflared && !process.argv.includes('--sem-tunel')) {
       fs.writeFileSync(estado, JSON.stringify({ url, desde: new Date().toISOString() }, null, 2));
       console.log(`[agente] túnel no ar. Na Meta, URL de callback: ${url}`);
       console.log(`[agente] Token de verificação: ${verify}`);
+      atualizarCallback(url);
     }
   };
   t.stdout.on('data', ler);
