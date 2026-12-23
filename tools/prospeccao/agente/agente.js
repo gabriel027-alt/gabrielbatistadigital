@@ -25,7 +25,12 @@ export function mesmoNumero(a, b) {
 
 export function criarAgente({ ws, buscar = fetch, esperar = (ms) => new Promise((r) => setTimeout(r, ms)), atrasoMs = [35_000, 80_000] }) {
   const conversas = new Colecao(ws.pasta, 'agente-conversas', 'conv', ws.relogio);
-  const pv = () => ws.privado();
+  // A tela de Configurações roda em outro processo: relê o cofre quando o arquivo muda.
+  let mtime = 0;
+  const pv = () => {
+    try { const m = fs.statSync(path.join(ws.pasta, 'privado.dpapi')).mtimeMs; if (m !== mtime) { mtime = m; ws._privado = null; } } catch { /* sem cofre ainda */ }
+    return ws.privado();
+  };
   const opcoes = { buscar };
 
   const avisar = async (texto) => {
