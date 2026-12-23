@@ -14,6 +14,12 @@
   - **Lead antigo sem resposta à proposta:** nenhuma mensagem nesta semana; uma única mensagem leve em 05/01/2027, sem preço, e encerra se não responder. O R$ 1.497 vale até 31/01, então nunca dizer que "acaba hoje".
   - **Cérebro de qualificação (pedido do Gabriel, adiado por decisão dele):** a ferramenta qualificar sozinha, com a API do Google Places como fonte (custo a conferir e aprovar antes), os filtros que os descartes ensinaram, a conferência do Google e uns 5 cartões por dia. A ferramenta continua sem abrir o Instagram (termos da Meta), então fica uma olhada humana rápida por perfil. **Só começa depois que o agente que responde estiver funcionando.**
   - **Agente que responde:** próximo passo é ligar o agente ao número de teste da Meta, rodando no notebook, sem VPS por enquanto, com token permanente guardado fora do Git.
+- **Noite de 22 para 23/12: agente construído** (`tools/prospeccao/agente/`, commits `2c0050c` a `aca7260`):
+  - **Como funciona:** regras fixas, sem IA (elogio → Google → prévia); preço, interesse, pergunta e recusa vão para o Gabriel; avisa no Telegram.
+  - **Como ligar:** `npm.cmd run prospeccao:agente`, com túnel do Cloudflare (`cloudflared` em `GB-Digital\bin`). O agente atualiza sozinho o endereço do webhook na Meta.
+  - **Segredos:** em Configurações → Agente. Por enquanto o token é temporário (24 horas); o permanente, de usuário do sistema, ainda falta.
+  - **Teste no número da Meta:** recebeu, decidiu e enviou. A Meta bloqueou a entrega do número de teste dos EUA para o Brasil (erro 130497, restrição entre países).
+  - **Próximo passo:** o teste real precisa de um número brasileiro no BM 01, o chip novo, cuja ativação estava pendente em 23/12.
 
 ## Prospecção de 18 e 19/12 e caça diária — 19/12/2026 (Claude)
 
