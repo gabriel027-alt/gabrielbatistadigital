@@ -29,6 +29,8 @@ Atualizado em 24/12/2026, a partir das prospecções de 07 a 23/12.
 ## Onde achar
 
 - **Google Maps aberto à mão** (melhor fonte em 23/12): fichas com avaliações e sem "Site" já trazem a dor e o telefone. 2 boas em 14 fichas, contra 3 em 27 pela Tavily.
+- **Quem abre o Maps é o coordenador** (navegador do app), pela lista de resultados de "<nicho> <cidade> MG": nome e nota com avaliações saem de uma vez. Os agentes de busca na web não carregam as fichas (24/12). Redes (Smart Fit, Pratique, Sky Fit, Via Fitness, Contorno do Corpo, unidades numeradas) saem já na lista.
+- **Estúdios de pilates com a dona à frente** (Montes Claros e Divinópolis, 24/12): notas 5,0 com 20 a 90 avaliações, nicho novo a testar.
 - **Biblioteca de Anúncios da Meta:** quem anuncia nesses nichos quase sempre já tem estrutura (1 de cerca de 300 anúncios passou em 22/12). Usar só para nichos menores.
 - **Tavily** (caça diária às 7h): acha o nicho, não a qualidade. Gabriel descartou 24 de 27.
 - **Sempre abrir o link da bio até o fim** antes de passar um perfil: Linktree, bit.ly e afins escondem site próprio (erro de 23/12 com uma doutora de Divinópolis).

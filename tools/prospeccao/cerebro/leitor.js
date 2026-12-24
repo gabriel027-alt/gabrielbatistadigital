@@ -52,14 +52,35 @@ export function registrarExecucao(ws, exec) {
   fs.appendFileSync(path.join(ws.pasta, 'cerebro-execucoes.jsonl'), JSON.stringify({ ...exec, em: new Date(ws.relogio()).toISOString() }) + '\n');
 }
 
+/** "trabalhando" vale por até 45 minutos sem novidade; depois disso o cartão volta a parado. */
+export const TRABALHANDO_MAX_MS = 45 * 60 * 1000;
+
+/** Estado atual de um agente a partir das execuções: parado, trabalhando (quantos ao mesmo tempo), entregou ou falhou. */
+function estadoDe(minhas, agora) {
+  const porTarefa = new Map();
+  for (const e of minhas) porTarefa.set(e.tarefa, e);
+  const ativos = [...porTarefa.values()].filter((e) => e.estado === 'trabalhando' && agora - Date.parse(e.em) < TRABALHANDO_MAX_MS);
+  const ultima = minhas[minhas.length - 1] || null;
+  if (ativos.length) return { estado: 'trabalhando', ativos, ultima };
+  return { estado: ultima ? (ultima.estado === 'falhou' ? 'falhou' : 'entregou') : 'parado', ativos: [], ultima };
+}
+
 export function lerAgentes(ws, pasta = PASTA_AGENTES) {
   const execs = lerExecucoes(ws);
+  const agora = ws.relogio();
   return ORDEM_AGENTES.map((a) => {
     const fm = lerFrontmatter(lerTexto(path.join(pasta, `${a.id}.md`)));
     const minhas = execs.filter((e) => e.agente === a.id);
-    const ultima = minhas[minhas.length - 1] || null;
-    return { ...a, existe: Boolean(fm.name), modelo: fm.model || '?', descricao: fm.description || '', ultima, vezes: minhas.length };
+    const entregas = minhas.filter((e) => e.estado === 'entregou').length;
+    return { ...a, existe: Boolean(fm.name), modelo: fm.model || '?', descricao: fm.description || '', ...estadoDe(minhas, agora), vezes: entregas };
   });
+}
+
+/** Linha do tempo de um dia (fuso de Brasília), mais recente primeiro. */
+export function lerLinhaDoTempo(ws, fuso = 'America/Sao_Paulo') {
+  const dia = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: fuso }).format(d);
+  const hoje = dia(new Date(ws.relogio()));
+  return lerExecucoes(ws).filter((e) => dia(new Date(e.em)) === hoje).reverse();
 }
 
 /** Arquivos da memória com título (primeiro #), data de "Atualizado em" e número de regras (itens de lista). */

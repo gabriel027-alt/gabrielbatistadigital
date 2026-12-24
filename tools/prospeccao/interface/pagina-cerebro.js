@@ -1,7 +1,7 @@
-import { html, dataHora } from './html.js';
+import { html, cru } from './html.js';
 import { pagina, campoCsrf } from './layout.js';
 import { montarPulso } from '../pulso/pulso.js';
-import { lerAgentes, lerMemoria, lerIdeias, lerPropostas } from '../cerebro/leitor.js';
+import { lerAgentes, lerMemoria, lerIdeias, lerPropostas, lerLinhaDoTempo, ORDEM_AGENTES } from '../cerebro/leitor.js';
 
 /**
  * Cérebro: o plano de hoje, os agentes (quem faz o quê e quando rodou), a memória que todos leem
@@ -19,6 +19,19 @@ const RECEITAS = [
 ];
 
 const doisDig = (n) => String(n).padStart(2, '0');
+const hora = (iso, config) => new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: config.fuso || 'America/Sao_Paulo' }).format(new Date(iso));
+const ROTULO_AGENTE = Object.fromEntries(ORDEM_AGENTES.map((a) => [a.id, a.rotulo]));
+const ROTULO_ESTADO = { trabalhando: 'começou', entregou: 'entregou', falhou: 'falhou' };
+
+function aoVivo(lista, linha, config) {
+  const ativos = lista.flatMap((a) => a.ativos.map((x) => ({ ...x, rotulo: a.rotulo })));
+  return html`<section class="cb-aovivo" aria-labelledby="t-vivo" aria-live="polite">
+  <header class="cb-cab"><span class="cb-num">00</span><h2 id="t-vivo">Agora</h2>
+    <p>${ativos.length ? `A tela se atualiza sozinha enquanto alguém trabalha.` : 'Nenhum agente trabalhando neste momento.'}</p></header>
+  ${ativos.length ? html`<ul class="cb-agora">${ativos.map((x) => html`<li><span class="cb-pulso" aria-hidden="true"></span><strong>${x.rotulo}</strong><span>${x.tarefa}${x.nota ? ` · ${x.nota}` : ''}</span><time>desde ${hora(x.em, config)}</time></li>`)}</ul>` : ''}
+  ${linha.length ? html`<ol class="cb-linha" aria-label="Linha do tempo de hoje">${linha.slice(0, 30).map((e) => html`<li class="${e.estado}"><time>${hora(e.em, config)}</time><strong>${ROTULO_AGENTE[e.agente] || e.agente}</strong><span>${ROTULO_ESTADO[e.estado] || e.estado} · ${e.tarefa}${e.nota ? ` · ${e.nota}` : ''}</span></li>`)}</ol>` : html`<p class="cb-vazio">A linha do tempo de hoje aparece aqui quando o primeiro agente começar.</p>`}
+</section>`;
+}
 
 /**
  * Triagem do plano: o Pulso lista tudo o que está pendente; o cérebro escolhe o que vale dinheiro hoje.
@@ -85,15 +98,15 @@ function agentes(lista, config) {
   <header class="cb-cab"><span class="cb-num">02</span><h2 id="t-ag">Os agentes</h2>
     <p>Cada um faz uma parte e não conversa com os outros. Só entram os que a tarefa precisa.</p></header>
   <ul class="cb-receitas" aria-label="Quem entra em cada tarefa">${RECEITAS.map((r) => html`<li><strong>${r.tarefa}</strong><span>${r.agentes.join(' → ')}</span></li>`)}</ul>
-  <ul class="cb-agentes">${lista.map((a, i) => html`<li class="${a.existe ? '' : 'falta'} ${a.ultima ? (a.ultima.ok === false ? 'erro' : 'rodou') : ''}">
+  <ul class="cb-agentes">${lista.map((a, i) => html`<li class="${a.existe ? '' : 'falta'} ${{ trabalhando: 'ativo', entregou: 'rodou', falhou: 'erro' }[a.estado] || ''}">
     <span class="cb-sigla" aria-hidden="true">${doisDig(i + 1)}</span>
     <h3>${a.rotulo}</h3>
     <p>${a.papel}</p>
     <div class="cb-rodape">
       <span class="cb-modelo" title="Modelo do Claude que esse agente usa">${MODELO[a.modelo] || a.modelo} · ${a.modelo}</span>
-      <span class="cb-estado">${!a.existe ? 'arquivo ausente' : a.ultima ? `${a.ultima.ok === false ? 'falhou' : 'rodou'} ${dataHora(a.ultima.em, config.fuso)}` : 'ainda não rodou'}</span>
+      <span class="cb-estado">${!a.existe ? 'arquivo ausente' : a.estado === 'trabalhando' ? (a.ativos.length > 1 ? `trabalhando ×${a.ativos.length}` : 'trabalhando') : a.ultima ? `${a.estado === 'falhou' ? 'falhou' : 'entregou'} ${hora(a.ultima.em, config)}${a.vezes > 1 ? ` · ${a.vezes} entregas` : ''}` : 'ainda não rodou'}</span>
     </div>
-    ${a.ultima?.entregou ? html`<p class="cb-entregou">${a.ultima.entregou}</p>` : ''}
+    ${a.estado === 'trabalhando' ? html`<ul class="cb-ativos">${a.ativos.map((x) => html`<li><strong>${x.tarefa}</strong>${x.nota ? html` · ${x.nota}` : ''}</li>`)}</ul>` : a.ultima?.nota ? html`<p class="cb-entregou">${a.ultima.nota}</p>` : ''}
   </li>`)}</ul>
 </section>`;
 }
@@ -141,13 +154,18 @@ export function paginaCerebro(ctx, { aviso = null, erro = null } = {}) {
   const p = montarPulso(ws);
   const propostas = lerPropostas(ws);
   const triado = triarPlano(p.alertas);
+  const lista = lerAgentes(ws);
+  const linha = lerLinhaDoTempo(ws, config.fuso);
+  const alguemAtivo = lista.some((a) => a.estado === 'trabalhando');
   const corpo = html`
 <div class="cerebro">
+${alguemAtivo ? cru('<meta http-equiv="refresh" content="8">') : ''}
 ${erro ? html`<div class="alerta grave" role="alert">${erro}</div>` : ''}
 ${aviso ? html`<div class="alerta info" role="status">${aviso}</div>` : ''}
 ${palco(p, triado, propostas.filter((x) => !x.decisao).length, config)}
+${aoVivo(lista, linha, config)}
 ${plano(triado)}
-${agentes(lerAgentes(ws), config)}
+${agentes(lista, config)}
 ${memoria(lerMemoria())}
 ${aprendizado(ctx, propostas, lerIdeias())}
 </div>`;

@@ -22,6 +22,18 @@ async function perguntar(texto) {
 }
 
 const comandos = {
+  /**
+   * Registro do cérebro, usado pelo coordenador para a tela /cerebro mostrar quem está trabalhando:
+   * cerebro <agente> <trabalhando|entregou|falhou> "<tarefa>" ["<passo ou o que entregou>"]
+   */
+  async cerebro() {
+    const [agente, estado, tarefa, nota = ''] = args;
+    if (!agente || !['trabalhando', 'entregou', 'falhou'].includes(estado) || !tarefa) throw new Error('uso: cerebro <agente> <trabalhando|entregou|falhou> "<tarefa>" ["<nota>"]');
+    const { registrarExecucao, ORDEM_AGENTES } = await import('./cerebro/leitor.js');
+    if (!ORDEM_AGENTES.some((a) => a.id === agente)) throw new Error(`agente desconhecido: ${agente}`);
+    registrarExecucao(await ws(), { agente, estado, tarefa, nota, ok: estado !== 'falhou' });
+    console.log(`${agente}: ${estado}`);
+  },
   /** Gera a prévia da página de um ou mais leads: previa <leadId> [<leadId>...] */
   async previa() {
     if (!args.length) throw new Error('uso: previa <leadId> [<leadId>...]');

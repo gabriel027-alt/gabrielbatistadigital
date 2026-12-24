@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { triarPlano, LIMITE_PLANO } from '../interface/pagina-cerebro.js';
-import { lerFrontmatter, lerAgentes, lerMemoria, lerIdeias, lerPropostas, decidirProposta, ORDEM_AGENTES } from '../cerebro/leitor.js';
+import { lerFrontmatter, lerAgentes, lerMemoria, lerIdeias, lerPropostas, decidirProposta, ORDEM_AGENTES, registrarExecucao, lerLinhaDoTempo } from '../cerebro/leitor.js';
 
 const alerta = (prioridade, chave, detalhe = '') => ({ prioridade, chave, titulo: chave, detalhe, link: '/' });
 
@@ -36,6 +36,23 @@ test('frontmatter e os 7 agentes do projeto existem com modelo', () => {
     assert.ok(a.existe, `falta .claude/agents/${a.id}.md`);
     assert.ok(['haiku', 'sonnet', 'opus'].includes(a.modelo), `${a.id}: modelo ${a.modelo}`);
   }
+});
+
+test('ao vivo: trabalhando por tarefa, entregou fecha a tarefa, velho vira parado', () => {
+  const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'cb-'));
+  let t = Date.parse('2026-12-24T13:00:00Z');
+  const ws = { pasta, relogio: () => t };
+  registrarExecucao(ws, { agente: 'cacador', estado: 'trabalhando', tarefa: 'A' });
+  registrarExecucao(ws, { agente: 'cacador', estado: 'trabalhando', tarefa: 'B' });
+  registrarExecucao(ws, { agente: 'cacador', estado: 'entregou', tarefa: 'A', nota: '10' });
+  let c = lerAgentes(ws).find((a) => a.id === 'cacador');
+  assert.equal(c.estado, 'trabalhando');
+  assert.deepEqual(c.ativos.map((x) => x.tarefa), ['B']);
+  assert.equal(lerLinhaDoTempo(ws).length, 3);
+  t += 2 * 60 * 60 * 1000;
+  c = lerAgentes(ws).find((a) => a.id === 'cacador');
+  assert.equal(c.estado, 'entregou');
+  assert.equal(c.vezes, 1);
 });
 
 test('memória e ideias são lidas, sem dado de lead', () => {
