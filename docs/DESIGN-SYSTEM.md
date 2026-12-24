@@ -201,7 +201,7 @@ Compartilhada por todas as marcas, sem determinar a aparência:
 | --- | --- |
 | Grade e espaço | Grade de 12 colunas, gutter de 5 vw no desktop e 6 vw no celular. Escala de espaço 4, 8, 12, 16, 24, 32, 48, 64, 96, 128, 160. |
 | Escala tipográfica | Fluida com `clamp`. Corpo de 16 a 18 px, linha de 60 a 75 caracteres, contraste AA. |
-| Motor de movimento | GSAP/ScrollTrigger, já instalado, em componente cliente por marca. Contrato obrigatório: movimento reduzido mostra o estado final; sem JS mostra o conteúdo completo; botão de pausa só quando algo se mexe sozinho por mais de 5 s e o cliente quer cumprir a WCAG 2.2.2 (decisão dele, registrada); não recalcular o ScrollTrigger a cada imagem carregada; retorno do scroll reversível. |
+| Motor de movimento | GSAP/ScrollTrigger, já instalado, em componente cliente por marca. Contrato obrigatório: movimento reduzido mostra o estado final; sem JS mostra o conteúdo completo; **nenhum botão de ativar, desativar ou pausar animações, em nenhum projeto novo** (decisão do Gabriel, 24/12/2026; fica fora da WCAG 2.2.2 por escolha dele, e o movimento reduzido do aparelho continua mostrando a página parada); não recalcular o ScrollTrigger a cada imagem carregada; retorno do scroll reversível. |
 | Dica de interação | Regra de 20/11/2026, a pedido do usuário. Toda cena ligada à rolagem tem uma dica na voz da própria marca, por `components/brand/ScrollHint.tsx`. Diz "role" no PC e "deslize" no celular, some nos primeiros 160 px da cena e volta quando a pessoa sobe. Não aparece com movimento reduzido, pausa ou sem JS. Fica dentro do palco da cena, sem cobrir o elemento principal (`desktopAlign`, `phoneTop`). Todo controle clicável (chave, filtro, comparador) diz que é uma escolha, sem depender do mouse. |
 | Conversão | Componente BrandInquiry (roteiro local, sem envio de dados). Botões de chamada em vários pontos, com textos diferentes. |
 | Ícones | `components/ModelIcon.tsx` só como apoio. Ícone nunca é o elemento de identidade. |
@@ -331,7 +331,7 @@ A linha comum fica em `components/brand/WhoAnswers.tsx`. Na Forma e na Toca ela 
 ### Conversão
 
 - Um botão logo depois de cada prova (projetos, como funciona, sobre): quem chega não procura o botão.
-- Se houver botão de pausa, pausar não pode mudar o lugar da página (guardar o que está no meio da tela e voltar a ele).
+- Sem botão de pausa ou de desativar animações em projetos novos (decisão do Gabriel, 24/12/2026). Nos modelos antigos que ainda têm um, pausar não pode mudar o lugar da página.
 - Cartões e chamadas falam com o dono do negócio: nada de dados técnicos de design (nome da fonte, cores medidas).
 
 ### Composição
