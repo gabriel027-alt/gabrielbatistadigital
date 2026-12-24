@@ -297,7 +297,7 @@ export function paginaLead(ctx, leadId, { editar = false, instrucao = null, erro
       </div></section>`;
     }
     const q = lista?.qualidade;
-    const corpoEditor = editar && rascunhoAtivo.estado === 'pronto' ? editorFormulario(rascunhoAtivo, provas, ctx) : q ? editorVisual(rascunhoAtivo, q, provas, privado, config) : html`<pre class="texto">${rascunhoAtivo.assunto}\n\n${montarCorpo(rascunhoAtivo.frases, substituicoes(privado, true))}</pre>`;
+    const corpoEditor = editar && rascunhoAtivo.estado === 'pronto' ? editorFormulario(rascunhoAtivo, provas, ctx) : q ? editorVisual(rascunhoAtivo, q, provas, privado, config) : Array.isArray(rascunhoAtivo.frases) ? html`<pre class="texto">${rascunhoAtivo.assunto}\n\n${montarCorpo(rascunhoAtivo.frases, substituicoes(privado, true))}</pre>` : html`<pre class="texto">${(rascunhoAtivo.mensagens || [rascunhoAtivo.texto || '']).join('\n\n')}</pre>`;
     return html`<section aria-labelledby="t-rasc"><div class="cabeca"><h2 id="t-rasc">Rascunho</h2><div>${seloNivel(rascunhoAtivo.nivel)} ${selo('neutro', `Variante ${rascunhoAtivo.variante}`)} ${selo('neutro', `Escritor: ${rascunhoAtivo.escritor}`)} ${selo('neutro', `${rascunhoAtivo.edicoes} edição(ões)`)}</div></div>
     ${rascunhoAtivo.sequencia && rascunhoAtivo.estado === 'pronto' ? formElogio(ws, lead, ctx) : ''}
     ${rascunhoAtivo.sequencia && rascunhoAtivo.estado === 'pronto' ? formSecretaria(lead, ctx) : ''}
