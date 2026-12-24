@@ -19,6 +19,8 @@ import { lerPaginaBiblioteca } from '../busca/anunciantes.js';
 import { PONTOS } from '../diagnostico/especialista.js';
 import { paginaDiagnostico } from './pagina-diagnostico.js';
 import { paginaPulso } from './pagina-pulso.js';
+import { paginaCerebro } from './pagina-cerebro.js';
+import { decidirProposta } from '../cerebro/leitor.js';
 import { verificarAvisos } from '../pulso/avisos.js';
 import { descobrirConversaTelegram } from '../pulso/canais.js';
 import { lerTextoDaImagem, imagemDeDataUrl } from '../nucleo/ocr-windows.js';
@@ -183,6 +185,7 @@ export function criarServidor({ ws, porta = 4317, buscaFn = executarBusca, sessa
       if (rota === '/buscar') return enviar(res, 200, String(paginaBuscar(ctx, { job: url.searchParams.get('job'), buscaId: url.searchParams.get('busca') })));
       if (rota === '/numeros') return enviar(res, 200, String(paginaNumeros(ctx)));
       if (rota === '/fila-do-dia') return enviar(res, 200, String(paginaFilaDia(ctx)));
+      if (rota === '/cerebro') return enviar(res, 200, String(paginaCerebro(ctx, { aviso: url.searchParams.get('ok'), erro: url.searchParams.get('erro') })));
       if (rota === '/pulso') return enviar(res, 200, String(paginaPulso(ctx, { aviso: url.searchParams.get('ok'), erro: url.searchParams.get('erro') })));
       if (rota === '/funil') {
         const q = url.searchParams;
@@ -297,6 +300,10 @@ export function criarServidor({ ws, porta = 4317, buscaFn = executarBusca, sessa
     if (rota.startsWith('/pulso/')) {
       const pulso = (chave, texto) => voltar(`/pulso?${chave}=${encodeURIComponent(texto)}#como-avisar`);
       try {
+        if (rota === '/cerebro/proposta') {
+          try { const p = decidirProposta(ws, String(corpo.get('id') || ''), String(corpo.get('decisao') || '')); return redirecionar(res, '/cerebro?ok=' + encodeURIComponent(p.decisao === 'aprovada' ? 'Proposta aprovada. A memória muda na próxima sessão com o Claude.' : 'Proposta recusada.')); }
+          catch (e) { return redirecionar(res, '/cerebro?erro=' + encodeURIComponent(e.message)); }
+        }
         if (rota === '/pulso/config') {
           const hora = (v, padrao) => (/^([01]\d|2[0-3]):[0-5]\d$/.test(v || '') ? v : padrao);
           const num = (v, max) => Math.max(0, Math.min(max, Math.floor(Number(v) || 0)));
