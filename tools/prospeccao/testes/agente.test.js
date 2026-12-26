@@ -1,10 +1,10 @@
-﻿import test from 'node:test';
+import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { classificar, decidir, buscaDoNicho } from '../agente/cerebro.js';
+import { classificar, decidir, buscaDoNicho, lerFiltro } from '../agente/cerebro.js';
 import { assinaturaValida, lerWebhook } from '../agente/whatsapp.js';
 import { criarAgente, mesmoNumero } from '../agente/agente.js';
 import { Workspace } from '../nucleo/workspace.js';
@@ -24,11 +24,15 @@ test('classifica as respostas típicas', () => {
   assert.equal(classificar('Amei!!'), 'interesse');
 });
 
-test('sequência: elogio → Google → prévia → Gabriel', () => {
+test('sequência: elogio → filtro → Google → prévia → Gabriel', () => {
   let d = decidir({ conversa: { etapa: 'elogio-enviado' }, lead, texto: 'Mandam sim, bastante!', temPrevia: true });
+  assert.equal(d.etapa, 'filtro-enviado');
+  assert.match(d.enviar[0].texto, /já têm site ou já fizeram anúncio/);
+  d = decidir({ conversa: { etapa: 'filtro-enviado', respostasAgente: 1 }, lead, texto: 'Não, só o Instagram mesmo', temPrevia: true });
   assert.equal(d.etapa, 'google-enviado');
+  assert.equal(d.filtro, 'nunca');
   assert.match(d.enviar[0].texto, /"ortodontista em Cláudio" no Google/);
-  d = decidir({ conversa: { etapa: 'google-enviado', respostasAgente: 1 }, lead, texto: 'Nunca pesquisei não', temPrevia: true });
+  d = decidir({ conversa: { etapa: 'google-enviado', respostasAgente: 2 }, lead, texto: 'Nunca pesquisei não', temPrevia: true });
   assert.equal(d.etapa, 'previa-enviada');
   assert.equal(d.enviar[0].imagem, true);
   assert.match(d.enviar[0].texto, /Dra\. Paula/);
@@ -47,6 +51,27 @@ test('preço, recusa e pergunta vão para o Gabriel sem inventar', () => {
   assert.equal(decidir({ conversa: { etapa: 'google-enviado' }, lead, texto: 'não', temPrevia: false }).etapa, 'com-gabriel');
   assert.equal(decidir({ conversa: { etapa: 'com-gabriel' }, lead, texto: 'oi?', temPrevia: true }).enviar.length, 0);
   assert.equal(decidir({ conversa: { etapa: 'elogio-enviado', respostasAgente: 3 }, lead, texto: 'ok', temPrevia: true }).etapa, 'com-gabriel');
+});
+
+test('filtro do Oliveira: lê a resposta e decide sem confundir "já temos site" com recusa', () => {
+  assert.equal(lerFiltro('Já tivemos site, mas não deu resultado'), 'ruim');
+  assert.equal(lerFiltro('Fizemos anúncio uma vez, gastei e nada'), 'ruim');
+  assert.equal(lerFiltro('Temos site e o anúncio dá muito resultado'), 'estruturado');
+  assert.equal(lerFiltro('Nunca fiz'), 'nunca');
+  assert.equal(lerFiltro('não, só pelo insta'), 'nunca');
+  assert.equal(lerFiltro('tenho um site sim'), 'neutro');
+  assert.equal(lerFiltro('Não tenho interesse'), 'recusa');
+  const estr = decidir({ conversa: { etapa: 'filtro-enviado', respostasAgente: 1 }, lead, texto: 'Já temos site e a agência cuida do anúncio, dá bastante retorno', temPrevia: true });
+  assert.equal(estr.etapa, 'com-gabriel');
+  assert.equal(estr.avisar, 'normal');
+  assert.equal(estr.enviar.length, 0);
+  const ruim = decidir({ conversa: { etapa: 'filtro-enviado', respostasAgente: 1 }, lead, texto: 'Já tive site, desativei', temPrevia: true });
+  assert.equal(ruim.etapa, 'google-enviado');
+  assert.match(ruim.enviar[0].texto, /^Entendi, isso acontece muito/);
+  const neutro = decidir({ conversa: { etapa: 'filtro-enviado', respostasAgente: 1 }, lead, texto: 'Já temos site', temPrevia: true });
+  assert.equal(neutro.etapa, 'google-enviado', 'site sem dizer se funciona não é recusa');
+  assert.equal(decidir({ conversa: { etapa: 'filtro-enviado', respostasAgente: 1 }, lead, texto: 'quanto custa?', temPrevia: true }).etapa, 'com-gabriel');
+  assert.equal(decidir({ conversa: { etapa: 'filtro-enviado', respostasAgente: 1 }, lead, texto: 'Por quê?', temPrevia: true }).etapa, 'com-gabriel');
 });
 
 test('nicho vira a busca do Google', () => {
@@ -82,8 +107,10 @@ test('agente de ponta a ponta no modo teste, sem rede', async () => {
   await agente.processar(msg('a', 'Foi sim rsrs'));
   const enviadas = chamadas.filter((c) => c.corpo?.type === 'text').map((c) => c.corpo.text.body);
   assert.equal(enviadas.length, 1);
-  assert.match(enviadas[0], /pesquisou "harmonização facial em Montes Claros"/);
+  assert.match(enviadas[0], /já têm site ou já fizeram anúncio/);
   assert.ok(chamadas.some((c) => c.url.includes('api.telegram.org')));
   await agente.processar(msg('b', 'nunca'));
+  assert.match(chamadas.filter((c) => c.corpo?.type === 'text').map((c) => c.corpo.text.body).at(-1), /pesquisou "harmonização facial em Montes Claros"/);
+  await agente.processar(msg('c', 'nunca'));
   assert.equal(agente.conversas.todos()[0].etapa, 'com-gabriel', 'sem prévia montada, passa para o Gabriel');
 });

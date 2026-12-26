@@ -8,14 +8,21 @@ Atualizado em 24/12/2026. Voz do Gabriel: curta, humana, de WhatsApp, sem cara d
 - Usar: **"desenho páginas de conversão sob medida"**, **"projeto desenhado só pra vocês"**, com o resultado em uma frase: "quem chega pelo Google ou pelo Instagram já cai no WhatsApp de vocês dizendo o que quer".
 - Nomes próprios das técnicas (usados no vídeo de 23/12): Entrada em 3 segundos, Prova de cara, O espelho, Voz das alunas, Qualificador em 3 toques, Mensagem pronta, Casa da corrida (evento), Rota até a porta (mapa 3D).
 
-## Sequência (aprovada em 22/12)
+## Sequência (aprovada em 22/12; filtro do Oliveira desde 26/12, decisão do Gabriel)
 
 1. **Primeira mensagem:** nome confirmado, origem do número e elogio específico, com uma pergunta fácil.
    - Saúde: "Oi, Dra. X, tudo bem? Aqui é o Gabriel. Vi seu WhatsApp no link da bio do Instagram. Gostei muito de <post real>. <pergunta fácil>?"
    - Negócio local: "Oi, tudo bem? Aqui é o Gabriel, sou daqui de <cidade>. Vi a <empresa> no Google: <N> avaliações e nota <x>, moral demais! 👏 <o que falta>. Falo com o dono?"
-2. **Ela respondeu:** a pergunta que faz ver a dor sozinha: "Você já pesquisou '<procedimento> em <cidade>' no Google pra ver quem aparece?"
-3. **Depois:** a prévia, como resposta à dor, nunca como "serviço a mais".
-4. **Pedido concreto:** ligação de 5 a 10 minutos, ou o fechamento direto se o valor já foi passado.
+2. **Ela respondeu: o filtro.** "Me conta uma coisa: vocês já têm site ou já fizeram anúncio alguma vez?" Uma pergunta só, de sim ou não.
+   - **Já tem site ou anúncio que dá resultado:** o lead perde prioridade; o Gabriel decide se segue.
+   - **Teve e não deu certo** (desativou, gastou e nada): "Entendi, isso acontece muito, e quase sempre o problema não é você." e vai para o passo 3. É a dor mais forte: a conversa da prévia parte daí ("o anúncio levava para onde?").
+   - **Nunca, só o Instagram:** "Entendi! 😄" e vai para o passo 3.
+   - "Já temos site" aqui é resposta, não recusa.
+3. **A pergunta que faz ver a dor sozinha:** "E você já pesquisou '<procedimento> em <cidade>' no Google pra ver quem aparece?"
+4. **Depois:** a prévia, como resposta à dor, nunca como "serviço a mais".
+5. **Pedido concreto:** ligação de 5 a 10 minutos, ou o fechamento direto se o valor já foi passado e a pessoa tem pressa.
+
+**Medida do teste (de 28/12 a 08/01):** quantas responderam ao filtro, quantas seguiram até a prévia e quantas viraram conversa sobre valor, comparando com as conversas de 07 a 24/12 (sem filtro). O analista mostra na sexta.
 
 ## O que funcionou
 

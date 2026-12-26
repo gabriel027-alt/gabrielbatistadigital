@@ -112,7 +112,7 @@ ${rodada.retirados.length ? html`<details><summary>Fora da rotação (${rodada.r
 </form></section>
 
 <section class="cartao" id="agente" aria-labelledby="t-agente"><h2 id="t-agente">Agente que responde (API do WhatsApp)</h2>
-<p class="suave">Responde só depois que a pessoa responde à sua primeira mensagem, com as frases da sequência (elogio → Google → prévia), e te avisa no Telegram. Preço, interesse e tudo o que foge da sequência ficam com você. Tudo cifrado aqui (DPAPI), nunca no Git. Ligue com <code>npm.cmd run prospeccao:agente</code>.</p>
+<p class="suave">Responde só depois que a pessoa responde à sua primeira mensagem, com as frases da sequência (elogio → filtro: já tem site ou anúncio? → Google → prévia), e te avisa no Telegram. Preço, interesse e tudo o que foge da sequência ficam com você. Tudo cifrado aqui (DPAPI), nunca no Git. Ligue com <code>npm.cmd run prospeccao:agente</code>.</p>
 <p><strong>URL de callback:</strong> ${agenteEstado.url || 'ligue o agente para ver'}<br><strong>Token de verificação:</strong> ${privado.agenteVerifyToken || 'aparece quando o agente ligar'}</p>
 <form method="post" action="/configuracoes/agente">${campoCsrf(ctx.sessao)}
   <div class="campo"><label for="ag-token">Token de acesso da Meta (permanente, do usuário do sistema)</label><input id="ag-token" name="agenteToken" type="password" autocomplete="off" placeholder="${privado.agenteToken ? 'guardado (vazio mantém)' : 'EAA…'}"><p class="ajuda">Cole direto aqui, nunca no chat nem em print. Vazio mantém o guardado.</p></div>
