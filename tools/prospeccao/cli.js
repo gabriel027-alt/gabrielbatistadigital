@@ -51,15 +51,15 @@ const comandos = {
     const quantos = num('--registrar', 0);
     if (!quantos) return;
     let feitos = 0;
-    for (const c of lista.filter((x) => x.aprovado && x.email)) {
+    for (const c of lista.filter((x) => x.aprovado)) {
       if (feitos >= quantos) break;
-      if (acharExistente(w, { dominio: c.url.replace(/^https:\/\/www\./, '') }) || w.leads.todos().some((l) => l.emails?.includes(c.email))) continue;
+      if (acharExistente(w, { dominio: c.url.replace(/^https:\/\/www\./, '') }) || (c.email && w.leads.todos().some((l) => l.emails?.includes(c.email)))) continue;
       const lead = w.leads.inserir({
         empresa: c.nome, empresaFonte: 'youtube', empresaConfianca: 'alta', empresaConferida: false,
         site: c.url, dominio: c.url.replace(/^https:\/\/www\./, ''), cidade: null, regiao: null, cidadeConferida: false,
-        pais: 'BR', idioma: 'pt-BR', nicho: `criador: ${tema}`, fonte: 'youtube', emails: [c.email], canal: 'email', estado: 'conferir',
+        pais: 'BR', idioma: 'pt-BR', nicho: `criador: ${tema}`, fonte: 'youtube', emails: c.email ? [c.email] : [], canal: 'email', estado: 'conferir',
         youtube: { id: c.id, usuario: c.usuario, inscritos: c.inscritos, videos: c.videos },
-        notas: `Teste dos criadores (28/12). ${c.inscritos} inscritos. Dor: ${c.dor}. Links: ${c.destinos.map((d) => `${d.tipo}${d.plataforma ? ` (${d.plataforma})` : ''}: ${d.final}`).join(' · ')}. Conferir: o produto, a página de vendas e se o canal é ativo.`,
+        notas: `Teste dos criadores (28/12). ${c.inscritos} inscritos. Dor: ${c.dor}. Links: ${c.destinos.map((d) => `${d.tipo}${d.plataforma ? ` (${d.plataforma})` : ''}: ${d.final}`).join(' · ')}. Conferir: o produto, a página de vendas e se o canal é ativo.${c.email ? '' : ' Sem e-mail na descrição: pegar o e-mail comercial no Sobre do canal (botão Ver endereço de e-mail).'}${c.video ? ` Vídeo que achou: ${c.video.titulo}.` : ''}`,
       });
       w.registro.anotar({ acao: 'lead-criado', ator: 'claude-code', alvo: lead.id, detalhe: { origem: 'youtube', tema } });
       feitos += 1;
