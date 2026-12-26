@@ -1,3 +1,40 @@
+## De 23 a 26/12/2026: Bioativa, cérebro, cadência de retorno e fontes novas (Claude)
+
+Tudo na `revisao-site`, sem deploy; 327 testes (`npm.cmd run prospeccao:test`). Nomes e números de leads só na ferramenta.
+
+- **Lead quente (Bioativa, academia feminina):** a equipe respondeu ao aviso de site quebrado. Foram enviados a prévia, um áudio com R$ 1.497 e sinal de R$ 748,50, e um vídeo narrado de 2min50 (24/12, ao dono e à esposa). Retorno marcado para 29/12: "Pix ou cartão?".
+- **Posicionamento (decisão do Gabriel, 24/12):** nunca "trabalho com páginas"; usar "desenho páginas de conversão sob medida", com o resultado em uma frase. Nenhum projeto novo ganha botão de ligar ou pausar animações.
+- **Cérebro (`tools/prospeccao/cerebro/`, `.claude/agents/`, tela `/cerebro`, 24/12):**
+  - memória (cliente ideal, mensagens, oferta, padrão de entrega) e 7 agentes: caçador, qualificador, redator, produtor, revisor, analista, radar;
+  - os agentes registram as etapas com `cli cerebro`, e a tela mostra quem está trabalhando.
+  - Tarefa agendada do app Claude **"cerebro-caca-diaria"** (dias úteis, 7h09, autorizada pelo Gabriel): retornos do dia, caça no Maps, qualificação, mensagens prontas nas notas e resumo no Telegram (`cli telegram`). Nada é enviado a leads.
+- **Marca na ferramenta (`4a5d3f6`):** barra escura com a marca e o ponto vermelho, sem "gb".
+- **Fontes novas (26/12):**
+  - **Criadores do YouTube** (`busca/criadores.js`, `cli criadores`, chave em Configurações): canais que vendem curso pela descrição dos vídeos e têm página fraca. Teste de 28/12 a 08/01, 1 por dia útil, por e-mail. Concursos rendeu mais; inglês, nada.
+  - **CNPJs novos** (`busca/cnpj-novos.js`, `cli cnpjs`): base aberta da Receita, lida em fluxo uma vez por mês (autorizado). Fica com as matrizes ativas de MG abertas nos últimos 90 dias, nos nichos ativos: 3.019 negócios, 2.667 com celular. A lista fica no workspace, nunca no Git. Teste: 2 por dia útil. Nunca citar o CNPJ nem a Receita na mensagem.
+- **Cadência de retorno (`nucleo/retorno.js`, `9549a11`, prioridade 1 da revisão da operação):**
+  - **Sem resposta:** prova do Google no dia útil 2, áudio no 5, encerramento no 9. Quem passou de 10 dias úteis sem nada ganha uma retomada só.
+  - **Conversa parada:** depende da etapa (ia repassar, Google, prévia ou valor).
+  - **Datas:** nada em 24/12, 25/12, 31/12 e 01/01. No recesso (26/12 a 03/01) só vai conversa quente; os frios voltam em 04/01, no máximo 10 por dia.
+  - Aparece na Fila do dia ("Primeiro: retornos de hoje"), num alerta do Pulso e em `cli retornos`.
+  - **Pendência do Gabriel:** dizer a etapa de 11 conversas paradas.
+- **Revisão da operação (26/12):** 643 leads no Brasil, cerca de 40 enviados, 15 responderam, nenhuma venda. Prioridades: 1 cadência de retorno (feita), 2 fechar no mesmo dia, 3 meta diária de envio, 4 medir por fonte e cortar em 08/01, 5 agente que responde.
+- **Dicas do Oliveira (agência evopixel, 24/12), em `cerebro/memoria/oferta.md` como ideias a testar:**
+  - o dono quer faturar, não comprar site;
+  - anúncio de produto faz o lead comparar preço;
+  - foco no empresário;
+  - mensalidade só de site não compensa; de resultado, sim.
+- **Filtro do Oliveira na primeira conversa (`5891784`, decisão do Gabriel):** a sequência passa a ser elogio → "vocês já têm site ou já fizeram anúncio alguma vez?" → pergunta do Google → prévia.
+  - Quem já tem estrutura com resultado perde prioridade.
+  - Quem teve e não deu certo é a dor mais forte.
+  - "Já temos site" é resposta, não recusa.
+  - Está no agente que responde e na memória do redator. Medida de 28/12 a 08/01.
+- **Agenda:**
+  - 28/12, às 9h: envios aos locais, aos criadores e aos negócios novos;
+  - 29/12: recarregar o chip de prospecção (vence em 01/01) e conferir o chip novo (aquecendo até 29–30/12, depois o agente que responde);
+  - 05/01: mensagem única à Fernanda;
+  - 07/01: Nathália.
+
 ## Sequência nova e agente de respostas — 22/12/2026 (Claude)
 
 - **Sequência (aprovada pelo Gabriel):** elogio → pergunta sobre o Google → prévia. Depois que a pessoa responde ao elogio, vem uma pergunta que a faz ver a dor sozinha ("Você já pesquisou 'harmonização em <cidade>' no Google pra ver quem aparece?"). A prévia entra como resposta a isso, nunca como "serviço a mais".
