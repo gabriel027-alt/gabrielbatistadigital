@@ -34,6 +34,38 @@ const comandos = {
     registrarExecucao(await ws(), { agente, estado, tarefa, nota, ok: estado !== 'falhou' });
     console.log(`${agente}: ${estado}`);
   },
+  /**
+   * Criadores de conteúdo com produto, pela API do YouTube (teste de 28/12):
+   * criadores "<tema>" [--max 25] [--registrar N]
+   * Sem --registrar só mostra; com --registrar N, os N melhores aprovados com e-mail entram em "conferir".
+   */
+  async criadores() {
+    const tema = args.find((a) => !a.startsWith('--') && !/^\d+$/.test(a));
+    if (!tema) throw new Error('uso: criadores "<tema>" [--max 25] [--registrar N]');
+    const num = (flag, padrao) => { const i = args.indexOf(flag); return i >= 0 ? Number(args[i + 1]) || padrao : null; };
+    const w = await ws();
+    const { cacarCriadores } = await import('./busca/criadores.js');
+    const { acharExistente } = await import('./busca/buscar.js');
+    const lista = await cacarCriadores(tema, { chave: w.privado().youtubeChave, max: num('--max', 25) || 25 });
+    for (const c of lista) console.log(`${c.aprovado ? 'APROVADO' : 'fora    '} | ${c.nome} | ${Number.isFinite(c.inscritos) ? c.inscritos : '?'} inscritos | ${c.email ? 'com e-mail' : 'sem e-mail'} | ${c.aprovado ? c.dor : c.motivos.join('; ')}`);
+    const quantos = num('--registrar', 0);
+    if (!quantos) return;
+    let feitos = 0;
+    for (const c of lista.filter((x) => x.aprovado && x.email)) {
+      if (feitos >= quantos) break;
+      if (acharExistente(w, { dominio: c.url.replace(/^https:\/\/www\./, '') }) || w.leads.todos().some((l) => l.emails?.includes(c.email))) continue;
+      const lead = w.leads.inserir({
+        empresa: c.nome, empresaFonte: 'youtube', empresaConfianca: 'alta', empresaConferida: false,
+        site: c.url, dominio: c.url.replace(/^https:\/\/www\./, ''), cidade: null, regiao: null, cidadeConferida: false,
+        pais: 'BR', idioma: 'pt-BR', nicho: `criador: ${tema}`, fonte: 'youtube', emails: [c.email], canal: 'email', estado: 'conferir',
+        youtube: { id: c.id, usuario: c.usuario, inscritos: c.inscritos, videos: c.videos },
+        notas: `Teste dos criadores (28/12). ${c.inscritos} inscritos. Dor: ${c.dor}. Links: ${c.destinos.map((d) => `${d.tipo}${d.plataforma ? ` (${d.plataforma})` : ''}: ${d.final}`).join(' · ')}. Conferir: o produto, a página de vendas e se o canal é ativo.`,
+      });
+      w.registro.anotar({ acao: 'lead-criado', ator: 'claude-code', alvo: lead.id, detalhe: { origem: 'youtube', tema } });
+      feitos += 1;
+      console.log(`registrado: ${c.nome} (${lead.id})`);
+    }
+  },
   /** Gera a prévia da página de um ou mais leads: previa <leadId> [<leadId>...] */
   async previa() {
     if (!args.length) throw new Error('uso: previa <leadId> [<leadId>...]');

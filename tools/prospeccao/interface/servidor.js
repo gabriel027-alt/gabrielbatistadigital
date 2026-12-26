@@ -278,7 +278,9 @@ export function criarServidor({ ws, porta = 4317, buscaFn = executarBusca, sessa
       }
       const tavilyChave = (corpo.get('tavilyChave') || '').trim();
       if (tavilyChave && !/^tvly-[\w-]{10,}$/.test(tavilyChave)) return enviar(res, 400, String(paginaConfiguracoes(ctx, { erro: 'Chave da Tavily: começa com "tvly-" (copie inteira do painel da Tavily).' })));
-      ws.salvarPrivado({ emailRemetente: (corpo.get('emailRemetente') || '').trim(), enderecoPostal: (corpo.get('enderecoPostal') || '').replace(/\s*\n\s*/g, ', ').trim(), ...(numeroProspeccao ? { numeroProspeccao } : {}), ...(tavilyChave ? { tavilyChave } : {}) });
+      const youtubeChave = (corpo.get('youtubeChave') || '').trim();
+      if (youtubeChave && !/^AIza[\w-]{30,}$/.test(youtubeChave)) return enviar(res, 400, String(paginaConfiguracoes(ctx, { erro: 'Chave do YouTube: começa com "AIza" (copie inteira do Google Cloud).' })));
+      ws.salvarPrivado({ emailRemetente: (corpo.get('emailRemetente') || '').trim(), enderecoPostal: (corpo.get('enderecoPostal') || '').replace(/\s*\n\s*/g, ', ').trim(), ...(numeroProspeccao ? { numeroProspeccao } : {}), ...(tavilyChave ? { tavilyChave } : {}), ...(youtubeChave ? { youtubeChave } : {}) });
       ws.registro.anotar({ acao: 'assinatura-alterada', regra: 'configuracoes', ator: 'usuario' });
       return voltar('/configuracoes#assinatura');
     }

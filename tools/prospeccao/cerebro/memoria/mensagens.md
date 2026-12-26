@@ -33,6 +33,23 @@ Atualizado em 24/12/2026. Voz do Gabriel: curta, humana, de WhatsApp, sem cara d
 - Pergunta que dá trabalho responder ("Instagram ou indicação?" ficou no lido).
 - Duas perguntas no fim da mesma mensagem.
 
+## Criadores de conteúdo (e-mail, teste de 28/12)
+
+Uma pergunta só, sem preço, sem "trabalho com páginas". O elogio cita um vídeo real que o Gabriel viu.
+
+> **Assunto:** Uma ideia sobre o <produto>
+>
+> Oi, <nome>! Aqui é o Gabriel. Vi o seu vídeo "<título>" e <elogio específico de uma frase>.
+>
+> Uma coisa me chamou atenção: quem clica no link da descrição para conhecer o <produto> cai direto no checkout da <plataforma>, sem uma página que explique o que a pessoa vai aprender e por que vale. Muita gente desiste ali.
+>
+> Você já mediu quantos clicam e quantos compram?
+>
+> Gabriel Batista
+> Se não fizer sentido, é só responder "não" que eu não escrevo mais.
+
+- **Se responder:** a prévia da página de vendas, feita com o produto, as fotos e as cores dele.
+- **Proposta:** a página de vendas sob medida. O preço continua sendo decisão do Gabriel: não citar valor sem ele.
 ## Regras
 
 - Preço só com quem decide. Sem preço antes da dor.
