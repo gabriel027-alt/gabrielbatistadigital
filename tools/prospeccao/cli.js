@@ -132,6 +132,32 @@ const comandos = {
       console.log(`registrado: ${lead.empresa} (${lead.id})`);
     }
   },
+  /**
+   * Cadência de retorno (26/12): retornos            → os de hoje, os sem etapa e os próximos
+   *                              retornos <leadId> aguardando <repassar|google|previa|preco> [--desde AAAA-MM-DD]
+   *                              retornos <leadId> feito | pular | encerrar
+   */
+  async retornos() {
+    const w = await ws();
+    const r = await import('./nucleo/retorno.js');
+    const [id, op, etapa] = args.filter((a) => !a.startsWith('--'));
+    if (id) {
+      const desdeI = args.indexOf('--desde');
+      if (op === 'aguardando') r.marcarAguardando(w, id, etapa, { ator: 'claude-code', desde: desdeI >= 0 ? new Date(`${args[desdeI + 1]}T12:00:00-03:00`).toISOString() : null });
+      else if (op === 'feito' || op === 'pular') r.marcarRetorno(w, id, { pulado: op === 'pular', ator: 'claude-code' });
+      else if (op === 'encerrar') r.encerrarRetorno(w, id, { ator: 'claude-code' });
+      else throw new Error('uso: retornos <leadId> aguardando <etapa> | feito | pular | encerrar');
+      console.log(`${w.leads.obter(id).empresa}: ${op}${etapa ? ` (${etapa})` : ''}`);
+      return;
+    }
+    const p = r.painelRetornos(w);
+    console.log(`Hoje (${r.diaDe(w.relogio())}): ${p.hoje.length} retorno(s)`);
+    for (const { lead, r: x } of p.hoje) console.log(`- ${lead.empresa} | ${x.trilha} · ${x.titulo}\n  ${x.texto}`);
+    if (p.semEtapa.length) console.log(`Sem etapa (${p.semEtapa.length}): ${p.semEtapa.map((l) => `${l.empresa} [${l.id}]`).join(' · ')}`);
+    const porDia = {};
+    for (const { lead, r: x } of p.proximos) (porDia[x.quando] ||= []).push(lead.empresa);
+    for (const [dia, nomes] of Object.entries(porDia).slice(0, 8)) console.log(`${dia}: ${nomes.length} — ${nomes.slice(0, 5).join(', ')}${nomes.length > 5 ? '…' : ''}`);
+  },
   /** Gera a prévia da página de um ou mais leads: previa <leadId> [<leadId>...] */
   async previa() {
     if (!args.length) throw new Error('uso: previa <leadId> [<leadId>...]');

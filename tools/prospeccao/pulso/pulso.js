@@ -4,6 +4,7 @@ import { dataLocal, partesLocais } from '../regras/agenda.js';
 import { limiteEfetivo } from '../regras/limite.js';
 import { etapaDe, DIA } from '../funil/funil.js';
 import { toqueDevido, conversaPendente } from '../nucleo/sequencia.js';
+import { painelRetornos, trilhaDe, diaDe } from '../nucleo/retorno.js';
 import { calcularMetricas } from '../metricas/metricas.js';
 import { configRodada, situacaoRotacao } from '../rodada/rodada.js';
 
@@ -84,16 +85,22 @@ export function montarPulso(ws, agora = ws.relogio()) {
   const alertas = [];
   const add = (prioridade, chave, titulo, detalhe, link = '/') => alertas.push({ prioridade, chave, titulo, detalhe, link });
 
+  // Cadência de retorno (26/12): um alerta só com todos os de hoje, para não encher o Telegram.
+  const ret = painelRetornos(ws, agora);
+  if (ret.hoje.length) add(1, `retornos:${diaDe(agora)}`, `Retornos de hoje: ${ret.hoje.length}`, `Quem já recebeu mensagem e espera o próximo passo: ${ret.hoje.slice(0, 4).map((x) => x.lead.empresa).join(', ')}${ret.hoje.length > 4 ? '…' : ''}. Os textos estão prontos na Fila do dia.`, '/fila-do-dia#t-fd-ret');
+  if (ret.semEtapa.length) add(2, `sem-etapa:${diaDe(agora)}`, `${ret.semEtapa.length} conversa${ret.semEtapa.length > 1 ? 's' : ''} parada${ret.semEtapa.length > 1 ? 's' : ''} sem etapa`, 'Responderam e pararam. Diga na Fila do dia qual foi a sua última mensagem, que a ferramenta marca o retorno.', '/fila-do-dia#t-fd-etapa');
+  const hojeDia = diaDe(agora);
   for (const l of leads) {
     const etapa = etapaDe(l, agora);
+    const naCadencia = Boolean(trilhaDe(l, hojeDia));
     if (etapa === 'respondeu' && l.resultado?.data) {
       const h = horas(agora - Date.parse(l.resultado.data));
       add(1, `resposta:${l.id}:${l.resultado.data}`, `${l.empresa} respondeu${l.resultado.tipo === 'yes' ? ' que quer' : ''}`, `Registrado há ${h ? `${h}h` : 'menos de 1h'}. ${l.resultado.tipo === 'yes' ? 'Prepare o plano por escrito.' : 'Responda a pergunta.'}`, `/lead/${l.id}`);
     }
-    const toque = toqueDevido(l, agora);
+    const toque = naCadencia ? null : toqueDevido(l, agora);
     if (toque) add(1, `toque:${l.id}:${toque.tipo}`, `Hoje: ${toque.titulo.toLowerCase()} · ${l.empresa}`, toque.recepcao ? 'A recepção disse que ia repassar e a doutora não voltou. O roteiro está pronto no lead.' : `Dia ${toque.dias} sem resposta. O texto está pronto no lead.`, `/lead/${l.id}#toque`);
     if (conversaPendente(l)) add(1, `conversa:${l.id}`, `Conversa marcada: ${l.empresa}`, `Combinado: ${l.conversaMarcada.quando}. Abra o Diagnóstico antes de ligar.`, `/lead/${l.id}`);
-    if (etapa === 'lembrete') add(1, `lembrete:${l.id}`, `Lembrete vencido: ${l.empresa}`, `Enviado há ${diasDe(agora - Date.parse(l.enviadoEm))} dias, sem resposta. Um lembrete curto (no máximo um).`, `/lead/${l.id}`);
+    if (etapa === 'lembrete' && !naCadencia) add(1, `lembrete:${l.id}`, `Lembrete vencido: ${l.empresa}`, `Enviado há ${diasDe(agora - Date.parse(l.enviadoEm))} dias, sem resposta. Um lembrete curto (no máximo um).`, `/lead/${l.id}`);
   }
   for (const f of fila.filter((x) => x.estado === 'agendado' && Date.parse(x.agendadoPara) <= agora)) {
     const l = leads.find((x) => x.id === f.leadId);

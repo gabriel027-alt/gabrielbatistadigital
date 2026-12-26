@@ -99,18 +99,13 @@ test('ligação: ninguém atendeu conta tentativa; marcou guarda a conversa; sem
   assert.equal(toqueDevido(ws.leads.obter(c.id), agora + 2 * DIA), null, 'duas tentativas encerram a ligação');
 });
 
-test('sequência: marcar o toque grava e o Pulso avisa só o que está devido', () => {
-  let agora = T0 + 2 * DIA;
+test('sequência: marcar o toque grava; no Pulso, quem está na cadência de retorno (26/12) não tem alerta de toque', () => {
+  const agora = T0 + 2 * DIA;
   const ws = criarWsTeste({ relogio: () => agora });
   const l = ws.leads.inserir(leadEnviado());
-  assert.ok(montarPulso(ws, agora).alertas.some((a) => a.chave === `toque:${l.id}:previa`));
+  // Desde 26/12 o WhatsApp sem resposta segue a cadência de retorno (nucleo/retorno.js): um alerta só, "Retornos de hoje".
+  assert.ok(!montarPulso(ws, agora).alertas.some((a) => a.chave.startsWith(`toque:${l.id}`)));
   marcarToque(ws, l.id, 'previa');
   assert.equal(ws.leads.obter(l.id).toques[0].tipo, 'previa');
-  assert.ok(!montarPulso(ws, agora).alertas.some((a) => a.chave.startsWith(`toque:${l.id}`)));
-  agora = T0 + 3 * DIA;
-  assert.ok(montarPulso(ws, agora).alertas.some((a) => a.chave === `toque:${l.id}:audio`));
-  marcarToque(ws, l.id, 'audio');
-  agora = T0 + 4 * DIA;
-  assert.ok(montarPulso(ws, agora).alertas.some((a) => a.chave === `toque:${l.id}:ligacao`));
   assert.throws(() => marcarToque(ws, l.id, 'spam'), /desconhecido/);
 });

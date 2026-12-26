@@ -11,6 +11,7 @@ import { formDescartar } from './form-descartar.js';
 import { porPrioridade } from '../nucleo/prioridade.js';
 import { toqueDevido, conversaPendente } from '../nucleo/sequencia.js';
 import { cartaoToque, cartaoConversa } from './cartao-roteiro.js';
+import { painelRetornos, trilhaDe, diaDe, ETAPAS } from '../nucleo/retorno.js';
 
 /**
  * Fila do dia: tudo o que a rodada deixou pronto, numa tela só, na ordem do que rende mais.
@@ -48,6 +49,26 @@ function cartaoEnviar(ws, ctx, f, agora) {
   </article>`;
 }
 
+const TRILHA = { 'sem-resposta': 'Sem resposta', retomada: 'Sem resposta desde dezembro', repassar: 'Ia repassar', google: 'Perguntei do Google', previa: 'Mandei a prévia', preco: 'Mandei o valor' };
+const dataCurta = (dia) => `${dia.slice(8, 10)}/${dia.slice(5, 7)}`;
+
+/** Um retorno devido hoje: o texto pronto, o link do WhatsApp e os botões. */
+function cartaoRetorno({ lead, r }, ctx) {
+  const id = `ret-${lead.id}`;
+  const fala = /^\((Áudio|Ligação)/.test(r.texto);
+  const form = (op, rotulo, classe = 'botao', extra = '') => html`<form method="post" action="/lead/${lead.id}/retorno" class="inline"${extra ? ` data-confirmar="${extra}"` : ''}>${campoCsrf(ctx.sessao)}${campoVoltar}<input type="hidden" name="op" value="${op}"><button class="${classe}" type="submit">${rotulo}</button></form>`;
+  return html`<article class="cartao" id="${id}"><h3><a href="/lead/${lead.id}">${lead.empresa}</a> <span class="suave">${TRILHA[r.trilha]} · ${r.titulo.toLowerCase()}${r.ultimo ? ' · último retorno' : ''}</span></h3>
+    ${copiavel(`${id}-t`, fala ? 'Roteiro' : 'Mensagem', r.texto, 3)}
+    <p>${!fala && lead.whatsapp?.numero ? html`<a class="botao primario" href="${linkWaMe(lead.whatsapp.numero, r.texto)}" target="_blank" rel="noopener noreferrer">Abrir no WhatsApp com o texto</a> ` : ''}${form('feito', fala ? 'Feito' : 'Já mandei', fala ? 'botao primario' : 'botao')} ${form('pular', 'Pular este passo', 'botao pequeno')} ${form('encerrar', 'Encerrar a cadência', 'botao pequeno', 'Encerrar a cadência deste lead? Ele não volta mais na Fila.')}</p>
+  </article>`;
+}
+
+/** Respondeu e a conversa parou, mas a ferramenta não sabe em que pé: um clique diz. */
+function linhaSemEtapa(lead, ctx) {
+  return html`<li><div><a href="/lead/${lead.id}"><strong>${lead.empresa}</strong></a> <span class="suave">${lead.cidade || ''}</span></div>
+    <div>${Object.entries(ETAPAS).map(([etapa, rotulo]) => html`<form method="post" action="/lead/${lead.id}/retorno" class="inline">${campoCsrf(ctx.sessao)}${campoVoltar}<input type="hidden" name="op" value="aguardando"><input type="hidden" name="etapa" value="${etapa}"><button class="botao pequeno" type="submit" title="${rotulo}">${{ repassar: 'Ia repassar', google: 'Perguntei do Google', previa: 'Mandei a prévia', preco: 'Mandei o valor' }[etapa]}</button></form>`)} <form method="post" action="/lead/${lead.id}/retorno" class="inline">${campoCsrf(ctx.sessao)}${campoVoltar}<input type="hidden" name="op" value="encerrar"><button class="botao pequeno" type="submit">Não vale retomar</button></form></div></li>`;
+}
+
 function cartaoAprovar(ws, ctx, r, agora) {
   const lead = ws.leads.obter(r.leadId);
   if (!lead) return '';
@@ -83,13 +104,23 @@ export function paginaFilaDia(ctx) {
   // Conversas marcadas, ligações, áudios e projetos de exemplo devidos hoje, cada um com o texto do lead.
   const conversas = ws.leads.filtrar((l) => conversaPendente(l));
   const ordemToque = { ligacao: 0, audio: 1, previa: 2 };
-  const toques = ws.leads.filtrar((l) => toqueDevido(l, agora)).sort((a, b) => ordemToque[toqueDevido(a, agora).tipo] - ordemToque[toqueDevido(b, agora).tipo] || porPrioridade(a, b));
-  const passos = conversas.length + toques.length + fila.length + prontos.length + semRascunho.length + conferir.length;
+  const ret = painelRetornos(ws, agora);
+  // A sequência antiga (projeto, áudio, ligação) só vale para quem ainda não está na cadência de retorno.
+  const toques = ws.leads.filtrar((l) => !trilhaDe(l, diaDe(agora)) && toqueDevido(l, agora)).sort((a, b) => ordemToque[toqueDevido(a, agora).tipo] - ordemToque[toqueDevido(b, agora).tipo] || porPrioridade(a, b));
+  const passos = ret.hoje.length + ret.semEtapa.length + conversas.length + toques.length + fila.length + prontos.length + semRascunho.length + conferir.length;
 
   const corpo = html`
 <div class="cabeca"><div><h1>Fila do dia</h1><p class="suave">A rodada busca, analisa e escreve sozinha. Aqui ficam só os passos que precisam de você, em ordem: enviar, aprovar, escrever, conferir. Nada sai sozinho.</p></div></div>
 <p class="suave">Hoje: WhatsApp ${limWhats.usados}/${limWhats.limite} · e-mail ${limEmail.usados}/${limEmail.limite} · ${aguardando.length} aguardando resposta (<a href="/funil">Funil</a>)${config.regras.pausado ? ' · ferramenta pausada' : ''}</p>
 ${passos ? '' : html`<p class="vazio">Nada para você agora. A próxima rodada traz mais.</p>`}
+
+${ret.hoje.length ? html`<section class="secao" aria-labelledby="t-fd-ret"><h2 id="t-fd-ret">Primeiro: retornos de hoje (${ret.hoje.length})</h2>
+  <p class="suave">Quem já recebeu mensagem e está esperando o próximo passo. Um retorno por pessoa por dia, contado em dias úteis; nada em feriado, e quem nunca respondeu só volta depois do recesso. Confira o texto, mande e marque.</p>
+  <div class="lista-leads">${ret.hoje.map((x) => cartaoRetorno(x, ctx))}</div></section>` : ''}
+
+${ret.semEtapa.length ? html`<section class="secao" aria-labelledby="t-fd-etapa"><h2 id="t-fd-etapa">Responderam e pararam: em que pé está? (${ret.semEtapa.length})</h2>
+  <p class="suave">Diga qual foi a sua última mensagem para cada um; a ferramenta marca o retorno certo e escreve o texto.</p>
+  <ul class="fila">${ret.semEtapa.map((l) => linhaSemEtapa(l, ctx))}</ul></section>` : ''}
 
 ${conversas.length + toques.length ? html`<section class="secao" aria-labelledby="t-fd-toq"><h2 id="t-fd-toq">Primeiro: conversas, ligações e áudios (${conversas.length + toques.length})</h2>
   <p class="suave">Quem já recebeu a mensagem e não respondeu. Cada texto está ajustado ao lead (quem atende e a dor); para mudar, abra o lead em "Áudio e ligação".</p>
@@ -113,6 +144,7 @@ ${conferir.length ? html`<section class="secao" aria-labelledby="t-fd-conf"><h2 
   <ul class="fila">${conferir.slice(0, 15).map((l) => html`<li><div><strong>@${l.instagram?.usuario}</strong> <span class="suave">${l.instagram?.seguidores != null ? `${l.instagram.seguidores} seguidores · ` : ''}${l.cidade || 'cidade a conferir'}</span></div>
     <div><a class="botao pequeno" href="https://www.instagram.com/${l.instagram?.usuario}/" target="_blank" rel="noopener noreferrer">Abrir perfil</a> <a class="botao pequeno" href="/lead/${l.id}#instagram">Anotar</a> ${formDescartar(l, ctx, { voltar: VOLTAR, compacto: true })}</div></li>`)}</ul>
   ${conferir.length > 15 ? html`<p class="suave">E mais ${conferir.length - 15} no <a href="/funil">Funil</a>.</p>` : ''}</section>` : ''}
+${ret.proximos.length ? html`<p class="suave">Próximos retornos: ${ret.proximos.slice(0, 6).map((x) => `${x.lead.empresa} (${dataCurta(x.r.quando)})`).join(' · ')}${ret.proximos.length > 6 ? ` e mais ${ret.proximos.length - 6}` : ''}.</p>` : ''}
 <p class="suave">Atualizado em ${dataHora(new Date(agora).toISOString(), config.fuso)}.</p>
 `;
   return pagina({ ...ctx, titulo: 'Fila do dia', atual: 'fila-dia', corpo });

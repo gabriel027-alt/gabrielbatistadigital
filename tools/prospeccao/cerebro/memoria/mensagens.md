@@ -59,6 +59,14 @@ Vêm da base aberta da Receita: abertos há menos de 90 dias, sem avaliações a
 - **Depois da resposta:** "Uma curiosidade: você já pesquisou '<nicho> no <bairro> de <cidade>' no Google pra ver se aparece?" Depois o print da busca e a prévia.
 - **Nunca** citar o CNPJ nem a Receita. Se perguntarem como chegou: "vi vocês no Instagram". Se o número veio só do cadastro e perguntarem: a verdade ("estava no cadastro público da empresa"). Na primeira recusa, para.
 - **Dor certa:** "quem procura no Google ainda não acha vocês, e os primeiros meses são os que mais contam". Nunca "seu site é ruim".
+## Cadência de retorno (26/12)
+
+Ninguém que recebeu mensagem fica esquecido. Está em `nucleo/retorno.js`, na Fila do dia ("Primeiro: retornos de hoje") e em `cli retornos`.
+
+- **Sem resposta:** dia útil 2, a prova do Google; dia 5, áudio de 30 s na voz do Gabriel; dia 9, encerramento com a porta aberta. Quem já passou de 10 dias úteis sem nada ganha uma retomada só ("te escrevi em dezembro…").
+- **Conversa parada:** a etapa decide. Ia repassar → "conseguiu mostrar?", ligação, fim. Prévia → "o que achou?", "sigo ou ajusto?", fim. Valor → "Pix ou cartão?", "o que está pesando?", fim lembrando que a condição vale até 31/01 (prazo real, nunca "acaba hoje").
+- **Datas:** contado em dias úteis; nada em 24/12, 25/12, 31/12 e 01/01. No recesso (26/12 a 03/01) só vai conversa quente; frios e recepção de clínica voltam no primeiro dia útil, com "feliz ano novo". No máximo 10 retornos frios por dia.
+- Um retorno por pessoa por dia. Respondeu, fechou ou recusou: a cadência daquele lead acaba.
 ## Regras
 
 - Preço só com quem decide. Sem preço antes da dor.
