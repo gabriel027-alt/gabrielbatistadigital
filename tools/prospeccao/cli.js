@@ -81,6 +81,49 @@ const comandos = {
       console.log(`registrado: ${c.nome} (${lead.id})`);
     }
   },
+  /**
+   * CNPJs novos pela base aberta da Receita (teste de 28/12):
+   * cnpjs --varrer [--dias 90] [--mes AAAA-MM]   → lê o mês inteiro em fluxo (~5 GB, uns 20–40 min) e guarda os achados de MG
+   * cnpjs --cidades "Montes Claros,Divinópolis" [--max 3] [--registrar N]   → escolhe da última varredura
+   * A lista fica só no workspace (cnpj-novos-<mês>.json), nunca no Git.
+   */
+  async cnpjs() {
+    const valor = (flag) => { const i = args.indexOf(flag); return i >= 0 ? args[i + 1] : null; };
+    const w = await ws();
+    const mod = await import('./busca/cnpj-novos.js');
+    if (args.includes('--varrer')) {
+      const inicio = Date.now();
+      const r = await mod.varrerMes({ mes: valor('--mes') || undefined, dias: Number(valor('--dias')) || 90, aoProgresso: (n, lidas, achados) => console.log(`${n}: ${lidas} linhas lidas, ${achados} achados até agora (${Math.round((Date.now() - inicio) / 60000)} min)`) });
+      fs.writeFileSync(path.join(w.pasta, `cnpj-novos-${r.mes}.json`), JSON.stringify({ mes: r.mes, desde: r.desde, varridoEm: new Date().toISOString(), achados: r.achados }));
+      w.registro.anotar({ acao: 'cnpjs-varridos', ator: 'claude-code', alvo: 'receita', detalhe: { mes: r.mes, desde: r.desde, achados: r.achados.length } });
+      const porCidade = {};
+      for (const e of r.achados) porCidade[e.cidade] = (porCidade[e.cidade] || 0) + 1;
+      console.log(`Base ${r.mes}: ${r.achados.length} negócios novos em MG desde ${r.desde}. Com celular: ${r.achados.filter((e) => e.celular).length}.`);
+      console.log(Object.entries(porCidade).sort((a, b) => b[1] - a[1]).slice(0, 15).map(([c, n]) => `${c} ${n}`).join(' · '));
+      return;
+    }
+    const arquivos = fs.readdirSync(w.pasta).filter((f) => /^cnpj-novos-\d{4}-\d{2}\.json$/.test(f)).sort();
+    if (!arquivos.length) throw new Error('nenhuma varredura ainda: rode "cnpjs --varrer" primeiro');
+    const base = JSON.parse(fs.readFileSync(path.join(w.pasta, arquivos.at(-1)), 'utf8'));
+    const ja = new Set(w.leads.todos().map((l) => l.cnpj).filter(Boolean));
+    const cidades = (valor('--cidades') || '').split(',').map((c) => c.trim()).filter(Boolean);
+    const escolhidos = mod.escolherDoDia(base.achados, { cidades, ja, max: Number(valor('--max')) || 3 });
+    for (const e of escolhidos) console.log(`${e.nome || '(sem nome fantasia)'} | ${e.cidade} | ${e.atividade} | aberto em ${e.abertura} | ${e.celular ? 'com celular' : e.temFixo ? 'só fixo' : 'sem telefone'} | ${e.email ? 'com e-mail' : 'sem e-mail'}`);
+    const quantos = Number(valor('--registrar')) || 0;
+    const cidadeBonita = (c) => c.toLowerCase().replace(/(^|\s)(\p{L})/gu, (m, a, b) => a + b.toUpperCase()).replace(/\s(De|Da|Do|Dos|Das)\s/g, (m) => m.toLowerCase());
+    for (const e of escolhidos.slice(0, quantos)) {
+      const lead = w.leads.inserir({
+        empresa: e.nome ? cidadeBonita(e.nome) : `Negócio novo (${e.atividade})`, empresaFonte: 'receita', empresaConfianca: e.nome ? 'media' : 'baixa', empresaConferida: false,
+        site: null, dominio: null, cidade: cidadeBonita(e.cidade), regiao: 'MG', cidadeConferida: true,
+        pais: 'BR', idioma: 'pt-BR', nicho: e.atividade, fonte: 'receita', cnpj: e.cnpj,
+        emails: e.email ? [e.email] : [], canal: 'whatsapp', estado: 'conferir',
+        ...(e.celular ? { whatsapp: { numero: `55${e.celular}`, tipoNumero: 'celular', onde: 'cadastro', origem: 'cadastro', href: `https://wa.me/55${e.celular}`, pagina: null, ondeTexto: 'cadastro do CNPJ na Receita', fonteNumero: 'cadastro do CNPJ (conferir se é WhatsApp)' } } : {}),
+        notas: `CNPJ novo (teste de 28/12, base da Receita ${base.mes}). Aberto em ${e.abertura}: ${e.atividade}. Endereço: ${e.endereco}${e.bairro ? `, ${e.bairro}` : ''}. ${e.celular ? '' : e.temFixo ? 'Só telefone fixo no cadastro: achar o WhatsApp no Instagram ou no Maps. ' : 'Sem telefone no cadastro: achar no Instagram ou no Maps. '}Conferir: Instagram e Google pelo nome e bairro; se ainda não tem site nem ficha no Maps, a dor é "acabou de abrir e ninguém acha no Google". Nunca citar o CNPJ na mensagem.`,
+      });
+      w.registro.anotar({ acao: 'lead-criado', ator: 'claude-code', alvo: lead.id, detalhe: { origem: 'receita', mes: base.mes } });
+      console.log(`registrado: ${lead.empresa} (${lead.id})`);
+    }
+  },
   /** Gera a prévia da página de um ou mais leads: previa <leadId> [<leadId>...] */
   async previa() {
     if (!args.length) throw new Error('uso: previa <leadId> [<leadId>...]');
