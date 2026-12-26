@@ -36,6 +36,12 @@ Pedido do Gabriel em 26/12: testar, em paralelo e sem trocar o foco local, criad
 - **Contato:** o e-mail comercial da descrição do canal, enviado à mão pelo Gmail comercial. Nunca DM automática.
 - **Meta do teste:** 10 criadores em 2 semanas, cerca de 1 por dia útil. Comparar a taxa de resposta e de conversa com o dono contra clínicas e academias.
 
+## Teste dos negócios recém-abertos (de 28/12/2026)
+
+- Fonte: base aberta de CNPJ da Receita (mensal). `cli cnpjs --varrer` lê o mês uma vez; `cli cnpjs --cidades "<A>,<B>" --registrar N` põe os do dia em conferir.
+- Filtro: ativo, matriz, MG, aberto há até 90 dias, atividade principal academia/pilates, estética, odontologia, biomedicina/harmonização ou práticas integrativas.
+- Meta do teste: 2 por dia útil, comparar resposta com os outros leads até 08/01.
+
 ## Onde achar
 
 - **Google Maps aberto à mão** (melhor fonte em 23/12): fichas com avaliações e sem "Site" já trazem a dor e o telefone. 2 boas em 14 fichas, contra 3 em 27 pela Tavily.

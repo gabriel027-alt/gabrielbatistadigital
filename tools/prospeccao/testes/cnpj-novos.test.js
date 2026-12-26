@@ -42,6 +42,8 @@ test('filtra: ativo, matriz, MG, CNAE do nicho, aberto há pouco; celular só se
   assert.equal(filtrarEstabelecimento(campos(linha({ 19: 'SP' })), { desde: '20261001' }), null);
   assert.equal(filtrarEstabelecimento(campos(linha({ 11: '4711302' })), { desde: '20261001' }), null);
   assert.equal(filtrarEstabelecimento(campos(linha({ 10: '20200101' })), { desde: '20261001' }), null, 'antiga');
+  const oito = filtrarEstabelecimento(campos(linha({ 22: '8' + '7'.repeat(7) })), { desde: '20261001' });
+  assert.equal(oito.celular, '38' + '98' + '7'.repeat(7), 'celular gravado com 8 dígitos ganha o 9');
   const fixo = filtrarEstabelecimento(campos(linha({ 22: '32211234' })), { desde: '20261001' });
   assert.equal(fixo.celular, null);
   assert.equal(fixo.temFixo, true);
@@ -67,4 +69,22 @@ test('varre o mês: municípios + 10 arquivos, conta os achados', async () => {
   assert.equal(r.achados.length, 1);
   assert.equal(r.achados[0].cidade, 'MONTES CLAROS');
   assert.equal(progresso.length, 10);
+});
+
+test('arquivo que cai tenta de novo; retomada pula os arquivos já lidos', async () => {
+  const arquivos = { '2026-12/Municipios.zip': zip('m.csv', '"4865";"MONTES CLAROS"\n') };
+  for (let i = 0; i < 10; i += 1) arquivos[`2026-12/Estabelecimentos${i}.zip`] = zip('e.csv', `${linha({ 0: String(10000000 + i) })}\n`);
+  let quedas = 0;
+  const abrir = (n) => {
+    if (n.endsWith('Estabelecimentos6.zip') && quedas === 0) { quedas += 1; return Readable.from((async function* () { yield arquivos[n].subarray(0, 40); throw new Error('Premature close'); })()); }
+    return fluxo(arquivos[n], 4096);
+  };
+  const salvos = [];
+  const r = await varrerMes({ mes: '2026-12', abrir, esperaMs: 1, aoTerminarArquivo: (p) => salvos.push(p.feitos.length) });
+  assert.equal(r.achados.length, 10, 'sem duplicar o arquivo que caiu');
+  assert.equal(salvos.at(-1), 10);
+  const abertos = [];
+  const r2 = await varrerMes({ mes: '2026-12', abrir: (n) => { abertos.push(n); return fluxo(arquivos[n], 4096); }, parcial: { mes: '2026-12', desde: '20260902', feitos: [0, 1, 2, 3, 4, 5], achados: r.achados.slice(0, 6) } });
+  assert.equal(r2.achados.length, 10);
+  assert.equal(abertos.filter((n) => n.includes('Estabelecimentos')).length, 4);
 });

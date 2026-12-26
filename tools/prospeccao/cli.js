@@ -93,8 +93,16 @@ const comandos = {
     const mod = await import('./busca/cnpj-novos.js');
     if (args.includes('--varrer')) {
       const inicio = Date.now();
-      const r = await mod.varrerMes({ mes: valor('--mes') || undefined, dias: Number(valor('--dias')) || 90, aoProgresso: (n, lidas, achados) => console.log(`${n}: ${lidas} linhas lidas, ${achados} achados até agora (${Math.round((Date.now() - inicio) / 60000)} min)`) });
+      const arqParcial = path.join(w.pasta, 'cnpj-novos-parcial.json');
+      const parcial = fs.existsSync(arqParcial) ? JSON.parse(fs.readFileSync(arqParcial, 'utf8')) : null;
+      if (parcial) console.log(`Retomando: ${parcial.feitos.length} de 10 arquivos já lidos (${parcial.mes}).`);
+      const r = await mod.varrerMes({
+        mes: valor('--mes') || undefined, dias: Number(valor('--dias')) || 90, parcial,
+        aoTerminarArquivo: (p) => fs.writeFileSync(arqParcial, JSON.stringify(p)),
+        aoProgresso: (n, lidas, achados) => console.log(`${n}: ${typeof lidas === 'number' ? `${lidas} linhas lidas` : lidas}, ${achados} achados até agora (${Math.round((Date.now() - inicio) / 60000)} min)`),
+      });
       fs.writeFileSync(path.join(w.pasta, `cnpj-novos-${r.mes}.json`), JSON.stringify({ mes: r.mes, desde: r.desde, varridoEm: new Date().toISOString(), achados: r.achados }));
+      fs.rmSync(arqParcial, { force: true });
       w.registro.anotar({ acao: 'cnpjs-varridos', ator: 'claude-code', alvo: 'receita', detalhe: { mes: r.mes, desde: r.desde, achados: r.achados.length } });
       const porCidade = {};
       for (const e of r.achados) porCidade[e.cidade] = (porCidade[e.cidade] || 0) + 1;

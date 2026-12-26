@@ -67,6 +67,8 @@ export async function lerZipEmFluxo(fonte, aoLer) {
     inflar.on('error', (e) => (fim ? ok(linhas) : falha(e)));
     entrada.on('error', (e) => (fim ? null : falha(e)));
   });
+  terminou.catch(() => {}); // a falha chega pelo laço abaixo; evita rejeição sem tratamento
+  try {
   for await (const pedaco of entrada) {
     if (fim) break;
     if (!pronto) {
@@ -83,6 +85,11 @@ export async function lerZipEmFluxo(fonte, aoLer) {
     }
     if (!inflar.write(pedaco)) await new Promise((r) => inflar.once('drain', r));
   }
+  } catch (erro) {
+    inflar.destroy();
+    entrada.destroy?.();
+    throw erro;
+  }
   if (!fim) inflar.end();
   return terminou;
 }
@@ -98,7 +105,9 @@ export async function lerMunicipios(fonte = null, mes) {
 }
 
 const sem = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().trim();
-const celular = (ddd, tel) => /^9\d{8}$/.test(tel || '') && /^\d{2}$/.test(ddd || '');
+// A base grava os telefones com 8 dígitos, sem o 9 da frente (conferido em 26/12): celular é o que começa com 6–9.
+const celular = (ddd, tel) => /^\d{2}$/.test(ddd || '') && (/^9\d{8}$/.test(tel || '') || /^[6-9]\d{7}$/.test(tel || ''));
+const comNove = (tel) => (tel.length === 8 ? '9' + tel : tel);
 
 /**
  * Decide se um estabelecimento entra. Regras (do que os descartes ensinaram):
@@ -111,7 +120,7 @@ export function filtrarEstabelecimento(f, { ufs = ['MG'], cnaes = Object.keys(CN
   if (!ufs.includes(uf) || !cnaes.includes(cnae)) return null;
   if (desde && !(inicio >= desde)) return null;
   const cidade = municipios?.get(municipio) || municipio;
-  const fone = celular(ddd1, tel1) ? ddd1 + tel1 : celular(ddd2, tel2) ? ddd2 + tel2 : null;
+  const fone = celular(ddd1, tel1) ? ddd1 + comNove(tel1) : celular(ddd2, tel2) ? ddd2 + comNove(tel2) : null;
   return {
     cnpj: basico + ordem + dv,
     nome: fantasia?.trim() || null,
@@ -130,20 +139,37 @@ export function filtrarEstabelecimento(f, { ufs = ['MG'], cnaes = Object.keys(CN
  * Varre o mês inteiro (10 arquivos) e devolve os estabelecimentos que passam.
  * `dias`: quantos dias antes da data da base contam como "novo". aoProgresso(arquivo, lidas, achados).
  */
-export async function varrerMes({ mes, dias = 90, ufs = ['MG'], cnaes = Object.keys(CNAES), aoProgresso = () => {}, abrir = (n) => n } = {}) {
+export async function varrerMes({ mes, dias = 90, ufs = ['MG'], cnaes = Object.keys(CNAES), aoProgresso = () => {}, abrir = (n) => n, parcial = null, aoTerminarArquivo = () => {}, tentativas = 3, esperaMs = 15000 } = {}) {
   const alvo = mes || (await mesMaisRecente());
   const municipios = await lerMunicipios(abrir(`${alvo}/Municipios.zip`), alvo);
   const base = new Date(`${alvo}-01T00:00:00Z`);
   base.setUTCDate(base.getUTCDate() - dias);
   const desde = base.toISOString().slice(0, 10).replace(/-/g, '');
-  const achados = [];
+  // Retomada: arquivos já lidos numa tentativa anterior do mesmo mês e janela não são lidos de novo.
+  const pronto = parcial?.mes === alvo && parcial?.desde === desde ? parcial : { mes: alvo, desde, feitos: [], achados: [] };
+  const achados = [...pronto.achados];
+  const feitos = new Set(pronto.feitos);
   for (let i = 0; i < 10; i += 1) {
+    if (feitos.has(i)) continue;
     const nome = `${alvo}/Estabelecimentos${i}.zip`;
-    const lidas = await lerZipEmFluxo(abrir(nome), (l) => {
-      const e = filtrarEstabelecimento(campos(l), { ufs, cnaes, desde, municipios });
-      if (e) achados.push(e);
-    });
-    aoProgresso(nome, lidas, achados.length);
+    for (let t = 1; ; t += 1) {
+      const doArquivo = [];
+      try {
+        const lidas = await lerZipEmFluxo(abrir(nome), (l) => {
+          const e = filtrarEstabelecimento(campos(l), { ufs, cnaes, desde, municipios });
+          if (e) doArquivo.push(e);
+        });
+        achados.push(...doArquivo);
+        feitos.add(i);
+        aoTerminarArquivo({ mes: alvo, desde, feitos: [...feitos], achados });
+        aoProgresso(nome, lidas, achados.length);
+        break;
+      } catch (erro) {
+        if (t >= tentativas) throw new Error(`${nome}: ${erro.message} (depois de ${t} tentativas; rode de novo para retomar)`);
+        aoProgresso(nome, `falhou (${erro.message}), tentativa ${t + 1} de ${tentativas}`, achados.length);
+        await new Promise((r) => setTimeout(r, esperaMs));
+      }
+    }
   }
   return { mes: alvo, desde, achados };
 }
