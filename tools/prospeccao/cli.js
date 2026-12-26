@@ -35,6 +35,21 @@ const comandos = {
     console.log(`${agente}: ${estado}`);
   },
   /**
+   * Manda um texto ao Telegram do Gabriel (o resumo da caça diária): telegram "<texto>" ou telegram --arquivo <caminho>
+   * Usa o bot e a conversa já guardados no cofre (Pulso → Como avisar). Nunca imprime o token.
+   */
+  async telegram() {
+    const iArq = args.indexOf('--arquivo');
+    const texto = iArq >= 0 ? fs.readFileSync(args[iArq + 1], 'utf8') : args.join(' ');
+    if (!texto.trim()) throw new Error('uso: telegram "<texto>" ou telegram --arquivo <caminho>');
+    const w = await ws();
+    const p = w.privado();
+    const { enviarTelegram } = await import('./pulso/canais.js');
+    await enviarTelegram({ token: p.telegramToken, chatId: p.telegramChatId, texto: texto.trim() });
+    w.registro.anotar({ acao: 'telegram-enviado', ator: 'claude-code', alvo: 'gabriel', detalhe: { caracteres: texto.trim().length } });
+    console.log('Telegram: enviado');
+  },
+  /**
    * Criadores de conteúdo com produto, pela API do YouTube (teste de 28/12):
    * criadores "<tema>" [--max 25] [--registrar N]
    * Sem --registrar só mostra; com --registrar N, os N melhores aprovados com e-mail entram em "conferir".
