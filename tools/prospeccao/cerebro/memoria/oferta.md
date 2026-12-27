@@ -96,3 +96,5 @@ Conselho de quem roda uma agência, em áudios encaminhados pelo Gabriel. Nada a
 3. Resumo do combinado por escrito no WhatsApp (escopo, prazo, valor, ajustes, hospedagem).
 4. Recibo como pessoa física em dezembro de 2026; ME no Simples a partir de janeiro (conferir com contador).
 5. Hospedagem de cliente: Cloudflare Pages ou plano pago (o grátis da Vercel não é comercial).
+6. **Tudo no nome do cliente** (decisão do Gabriel, 27/12): domínio, hospedagem, chip, conta do WhatsApp Business, Gerenciador de Negócios da Meta, perfil do Google, conta de anúncio. O Gabriel entra só como administrador ou parceiro. É o que garante a saída sem deixar ninguém na mão (`docs/comercial/PLANO-DE-ENCERRAMENTO.md`).
+7. Contrato: `docs/comercial/CONTRATO-PAGINA-CLINICA.md` (página) ou `CONTRATO-ATENDENTE-WHATSAPP.md` (atendente), com aviso de 30 dias e entrega dos acessos na saída. A cada cliente novo, atualizar a versão preenchida do plano de encerramento (fora do Git).

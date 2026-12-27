@@ -23,7 +23,9 @@ Modelo simples, de uma página. Preencha os campos entre colchetes, mande em PDF
 
 **8. Cancelamento.** Se o contratante desistir antes da entrega, o sinal fica com o contratado pelo trabalho já feito. Se o contratado não entregar no prazo, devolve o sinal integralmente.
 
-**9. Dados pessoais.** Os dados do contratante são usados só para este serviço, conforme a LGPD.
+**9. Dados pessoais.** Os dados do contratante são usados só para este serviço, conforme a LGPD, e apagados em até 30 dias depois do fim do contrato, salvo o que a lei obrigar a guardar.
+
+**10. Acessos e continuidade.** A hospedagem fica numa conta em nome do contratante, e o contratado entra como administrador. Na entrega, o contratante recebe os acessos e uma cópia dos arquivos da página. Se o contratado encerrar a atividade, por qualquer motivo, avisa com 30 dias de antecedência, transfere o que ainda estiver com ele sem custo e retira o próprio acesso; a página continua no ar em nome do contratante. Se o contratado não puder avisar, a pessoa indicada por ele faz o aviso e a transferência.
 
 [Cidade], [data].
 
