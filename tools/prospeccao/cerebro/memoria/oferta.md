@@ -35,7 +35,7 @@ Nasce do agente que já roda no chip novo. Entra quando a dor dita é atendiment
 **Formato do preço (os valores são do Gabriel):** implantação única + mensalidade. A mensalidade é o motivo da oferta: é recorrente e conta para a regra de saída. Preço de oferta termina em 7 ou 99. Pode entrar junto com o acompanhamento mensal de R$ 397 ou no lugar dele.
 
 **Custos e limites a dizer com honestidade:**
-- responder a quem escreveu é grátis na Meta; mensagem que o negócio inicia (lembrete, promoção) é paga por mensagem e precisa de modelo aprovado. Conferir a tabela oficial da Meta antes de orçar;
+- desde 01/10/2026 a Meta cobra também as respostas (mensagens de serviço): 1.000 grátis por mês por número, depois por mensagem, no mesmo valor da utilidade (cerca de R$ 0,035 no Brasil, conferir a tabela oficial). Sem forma de pagamento cadastrada na conta, a Meta pode parar de entregar. Mensagem que o negócio inicia (lembrete, promoção) é paga e precisa de modelo aprovado. Para um negócio local, o custo da Meta fica perto de zero; repassar se passar disso;
 - o número sai do WhatsApp do celular (sem coexistência por enquanto). O dono passa a responder pelo aviso;
 - desde 15/01/2026 a Meta proíbe na API os assistentes de IA genéricos. O nosso é atendente do próprio negócio (permitido): não conversa sobre qualquer assunto nem se apresenta como IA para tudo;
 - sem promessa de número de vendas. A promessa é responder na hora e não perder quem escreve.
