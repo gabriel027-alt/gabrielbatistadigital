@@ -79,6 +79,7 @@ test('sondagem: o dono diz a dor, o agente espelha, aprofunda e passa a proposta
   assert.deepEqual(lerDores('aluno novo tá fraco esse fim de ano'), ['clientes']);
   assert.deepEqual(lerDores('a cobrança das mensalidades e a planilha'), ['cobranca', 'organizacao']);
   assert.deepEqual(lerDores('Foi sim rsrs'), []);
+  assert.deepEqual(lerDores('o custo, tudo caro, aluguel subiu'), ['custos']);
   const loja = { id: 'l', cidade: 'Montes Claros - MG', nicho: 'academia' };
   let d = decidir({ conversa: { etapa: 'elogio-enviado' }, lead: loja, texto: 'Ah, responder o pessoal no WhatsApp, chega mensagem o dia todo', temPrevia: false });
   assert.equal(d.etapa, 'dor-aprofundada');

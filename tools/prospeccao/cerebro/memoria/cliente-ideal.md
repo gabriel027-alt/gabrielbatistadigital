@@ -9,6 +9,42 @@ Atualizado em 24/12/2026, a partir das prospecções de 07 a 23/12.
 - **Perfil caprichado, mas pequeno:** de 1.000 a uns 9.000 seguidores no Instagram, com publicações recentes (até 6 meses).
 - **Ticket que paga a página:** procedimento ou plano com valor alto o bastante para que poucas vendas paguem R$ 1.497.
 
+## As dores dos empresários para 2027: pequenos, médios e grandes (pesquisa de 27/12/2026)
+
+### Pequenos negócios
+
+Pesquisa feita na web, em levantamentos de 2026, para a sondagem. São recortes regionais ou setoriais, não um número nacional único. Usar para saber o que perguntar e escutar, nunca para citar número ao cliente sem a fonte na mão.
+
+| Dor | O que as pesquisas mostram | O que fazemos com ela |
+|---|---|---|
+| **Vender mais, falta de cliente** | É a dor mais citada. Sebrae/RS: aumentar as vendas é a necessidade nº 1. Sebrae/SC, 2º tri: 31,2% citam falta de clientes, e 45,9% tiveram queda de faturamento. Sebrae/PB: 29,5% | Google/Maps, página de conversão, anúncio com destino certo. É a nossa dor principal |
+| **Custos em alta** | Sebrae/PB: 33,9% (a maior dificuldade lá); Sebrae/SC: 29,6%; insumos foram o fator mais citado em 2025 (42%) | Não vendemos redução de custo. Ligar a dor ao faturamento: "dá pra crescer o movimento com a mesma estrutura?" |
+| **Juros e dívidas** | Pulso Sebrae/IBGE: 3 em cada 10 pequenos negócios têm dívida em atraso; crédito livre a cerca de 25% ao ano (maio de 2026) | Cuidado com o preço: sinal pequeno e restante na entrega já ajuda. Nunca empurrar parcelamento caro |
+| **Divulgação** | Sebrae/RS: 41% | Anúncio com página de destino e medição |
+| **Controle financeiro e organização** | Sebrae/RS: 37% | Painel ou CRM simples (começando; o Gabriel confirma se pega) |
+| **Mão de obra** | 24% citaram a falta de mão de obra qualificada (Sebrae, 2025) | Automação tira tarefa repetida das mãos da equipe (responder, lembrar, cobrar) |
+| **Reforma tributária** | A CBS começa a valer em 2027; o Simples continua; muda nota fiscal, sistema e preço | Não é serviço nosso e não damos conselho de imposto: "isso é com o contador". Serve para mostrar que a gente entende o ano dele |
+| **WhatsApp e IA** | WhatsApp é o canal principal de vendas de cerca de 82% dos pequenos negócios; uns 50% já usaram IA, e a automação do atendimento no WhatsApp está entre os usos mais comuns | Automação do WhatsApp é dor real e conhecida: o dono já ouviu falar e quer, mas não sabe montar |
+
+**Como usar na sondagem:** a pergunta continua aberta ("o que mais te toma tempo?"). Se ele travar, oferecer exemplos tirados daqui, sem lista longa: "Tem dono me falando de responder WhatsApp o dia todo, outros de aluno novo que não vem…".
+
+**Fontes:** DataSebrae, Pesquisa Pulso 2026 (datasebrae.com.br/pesquisaspulso); Sebrae/SC, Panorama Setorial do 2º tri de 2026 (NSC Total); Sebrae/PB, Pulso de julho de 2026; Sebrae/RS, Monitoramento, 49ª edição (expansao.co); Sebrae, Avaliação 2025 e Expectativas 2026; Serasa Experian e Forbes (crédito, agosto de 2026); Agência Sebrae (WhatsApp nas vendas on-line e Transformação Digital, 2026); Sebrae, FAQ da Reforma Tributária (2026).
+### Médios e grandes
+
+Hoje não é o nosso alvo (prospecção pelo WhatsApp, decisão do dono, ticket de R$ 1.497), mas as dores ajudam a conversar com quem está crescendo e a pensar a oferta de 2027.
+
+| Dor | O que as pesquisas mostram | O que fazemos com ela |
+|---|---|---|
+| **Juros, crédito e dívida** | Amcham e Humanizadas (Panorama 2027, 662 líderes): 70% veem juros, inflação e crédito restrito entre os maiores riscos. IBGC (203 conselheiros): a dívida é a maior preocupação, e 46,3% preveem um 2027 desfavorável. Selic em 15% | Proposta que se paga no faturamento, não no corte; prazo e entrega claros |
+| **Crescer a receita** | Gartner: 62% dos executivos têm o crescimento de receita entre as prioridades; IBGC: 51,7% vão buscar mercados novos | Página e anúncio por mercado ou unidade nova; medição por canal |
+| **Reforma tributária** | 38% dos executivos citam como o maior desafio externo dos próximos 3 anos (Desafios e Tendências na América Latina 2026) | Não damos conselho de imposto; só mostrar que entendemos o ano |
+| **Produtividade, custo e margem** | 35% priorizam melhoria operacional, produtividade e custo; indústria com a pior satisfação com a margem de lucro desde a pandemia (CNI, 3º tri de 2026); carga tributária (33,3%) e matéria-prima (31,2%) no topo (CNI, 2º tri) | Automação de atendimento e processos que liberam a equipe; painéis |
+| **Mão de obra qualificada** | Construção: 28,5% (CNI); está entre os 3 maiores problemas da pequena indústria | Automação das tarefas repetidas |
+| **IA** | 61% estão no começo ou testando IA (Amcham) | Chance de serviço: automação com IA no atendimento, com quem decide de verdade |
+
+**Para nós:** o médio negócio local (rede pequena, 2 ou 3 unidades, clínica com equipe) é o próximo degrau natural, mas a decisão é de sócio ou gestor, o ciclo é mais longo e quase sempre pede ligação e proposta escrita. Se entrar, é depois de a venda para o pequeno estar rodando. Decisão do Gabriel.
+
+**Fontes (médios e grandes):** Amcham Brasil e Humanizadas, Panorama 2027 (Diário do Comércio); IBGC, 4ª edição (Terra, Corporis Brasil); Desafios e Tendências das Empresas na América Latina 2026 (BRA 1); Gartner, agenda dos CEOs; Fundação Dom Cabral (médias empresas); CNI, Sondagem Industrial do 2º e do 3º tri de 2026, Sondagem da Construção, Sondagem Especial de crédito (out. 2026), Panorama da Pequena Indústria.
 ## Nichos
 
 - **Ativos:** harmonização facial, estética avançada, odontologia (clareamento, facetas, HOF), biomedicina estética.

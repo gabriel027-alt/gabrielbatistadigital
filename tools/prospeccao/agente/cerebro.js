@@ -65,6 +65,7 @@ export const DORES = [
   { chave: 'google', nome: 'ser encontrado no Google', re: /google|maps|ser encontrad|me achar|nos achar|aparecer/, pergunta: (busca) => `Você já pesquisou "${busca}" no Google pra ver quem aparece?` },
   { chave: 'divulgacao', nome: 'divulgação e Instagram', re: /instagram|insta\b|postar|post|conteudo|divulga|anuncio|trafego|marketing|redes sociais/, pergunta: () => 'E isso hoje traz cliente de verdade ou mais curtida?' },
   { chave: 'organizacao', nome: 'organização e controle', re: /planilha|organiza|controle|financeiro|estoque|gestao|papelada|caderno|sistema/, pergunta: () => 'E hoje isso fica em planilha, caderno ou algum sistema?' },
+  { chave: 'custos', nome: 'custo alto', re: /custo|caro|aluguel|fornecedor|imposto|juros|divida|conta(s)? (alta|pesad)/, pergunta: () => 'E hoje dá pra crescer o movimento com a mesma estrutura, ou já tá no limite?' },
   { chave: 'equipe', nome: 'equipe', re: /funcionari|equipe|colaborador|contratar|treinar|sozinh/, pergunta: () => 'E o que você mais gostaria de tirar das suas mãos primeiro?' },
 ];
 
