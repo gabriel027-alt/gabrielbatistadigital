@@ -20,6 +20,7 @@ export const ORDEM_AGENTES = [
   { id: 'revisor', rotulo: 'Revisor', papel: 'nota antes de qualquer "pronto"' },
   { id: 'analista', rotulo: 'Analista', papel: 'números de sexta e regras novas' },
   { id: 'radar', rotulo: 'Radar', papel: 'novidades de IA para o negócio' },
+  { id: 'juridico', rotulo: 'Jurídico', papel: 'contratos e riscos pela lei brasileira' },
 ];
 
 const lerTexto = (f) => (fs.existsSync(f) ? fs.readFileSync(f, 'utf8').replace(/^﻿/, '') : '');

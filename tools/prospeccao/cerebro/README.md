@@ -22,6 +22,7 @@ O cérebro é o que a ferramenta sabe e como ela decide. Ele tem três partes:
 | Revisor | `revisor.md` | opus | antes de qualquer entrega ser chamada de pronta |
 | Analista | `analista.md` | sonnet | sexta-feira, ou quando o Gabriel pede os números |
 | Radar | `radar.md` | sonnet | segunda e quinta, novidades de IA para o negócio |
+| Jurídico | `juridico.md` | opus | antes de mandar contrato ou proposta, oferta nova, dúvida de LGPD, consumidor, Meta, CFM/CFO (não substitui advogado) |
 
 O agente que responde no WhatsApp (`tools/prospeccao/agente/`) é outro tipo: um programa de regras fixas, sem IA. Não faz parte desta lista.
 
@@ -32,6 +33,7 @@ O agente que responde no WhatsApp (`tools/prospeccao/agente/`) é outro tipo: um
 - **"Responder isto"** (print de conversa): só o redator.
 - **Sexta**: só o analista.
 - **Segunda e quinta**: só o radar.
+- **"Cliente vai fechar" / contrato novo / oferta nova**: jurídico, antes de mandar o contrato.
 
 Chamar só o necessário: cada agente gasta cota da assinatura. Modelo leve para tarefa simples; Opus só para o que exige qualidade visual ou de julgamento.
 
