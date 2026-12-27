@@ -21,7 +21,7 @@ O cérebro é o que a ferramenta sabe e como ela decide. Ele tem três partes:
 | Produtor | `produtor.md` | opus | lead quente: página-prévia e vídeo de apresentação |
 | Revisor | `revisor.md` | opus | antes de qualquer entrega ser chamada de pronta |
 | Analista | `analista.md` | sonnet | sexta-feira, ou quando o Gabriel pede os números |
-| Radar | `radar.md` | sonnet | segunda e quinta (tarefa agendada): políticas e leis, ferramentas e upgrades, modelos, tendências; deixa propostas na tela Cérebro |
+| Radar | `radar.md` | sonnet | segunda às 7h40 (tarefa agendada "cerebro-radar"): políticas e leis, ferramentas e upgrades, modelos, tendências; deixa propostas na tela Cérebro |
 | Jurídico | `juridico.md` | opus | antes de mandar contrato ou proposta, oferta nova, dúvida de LGPD, consumidor, Meta, CFM/CFO (não substitui advogado) |
 
 O agente que responde no WhatsApp (`tools/prospeccao/agente/`) é outro tipo: um programa de regras fixas, sem IA. Não faz parte desta lista.
@@ -32,7 +32,7 @@ O agente que responde no WhatsApp (`tools/prospeccao/agente/`) é outro tipo: um
 - **"Lead quente, quero fechar"**: produtor, depois revisor. Redator para a mensagem que leva a prévia.
 - **"Responder isto"** (print de conversa): só o redator.
 - **Sexta**: só o analista.
-- **Segunda e quinta**: o radar. Se ele achar lei ou política que mexe em contrato ou oferta, o jurídico revisa em seguida.
+- **Segunda às 7h40**: o radar (duas vezes por semana quando houver clientes de atendente rodando). Fora da rotina: vídeo ou ferramenta nova, antes de contrato novo, e-mail de mudança da Meta, Google ou governo, algo que quebrou sem explicação. Se ele achar lei ou política que mexe em contrato ou oferta, o jurídico revisa em seguida.
 - **"Cliente vai fechar" / contrato novo / oferta nova**: jurídico, antes de mandar o contrato.
 
 Chamar só o necessário: cada agente gasta cota da assinatura. Modelo leve para tarefa simples; Opus só para o que exige qualidade visual ou de julgamento.

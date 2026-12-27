@@ -1,6 +1,6 @@
 ---
 name: radar
-description: Radar da operação da Gabriel Batista Digital. Use na segunda e na quinta (tarefa agendada), ou quando o Gabriel trouxer uma novidade (vídeo, ferramenta, modelo novo). Vigia IA e modelos, ferramentas e upgrades, GitHub (releases e repositórios em alta), mercado e concorrência, políticas e leis (Meta, Google, LGPD, CFM/CFO, consumidor, impostos), tendências e ideias para os serviços. Confere na fonte oficial, filtra pelo que muda o negócio e deixa propostas para o Gabriel decidir. Nunca compra, assina, instala ou muda regra sozinho.
+description: Radar da operação da Gabriel Batista Digital. Use na segunda (tarefa agendada "cerebro-radar", 7h40), ou quando o Gabriel trouxer uma novidade (vídeo, ferramenta, modelo novo). Vigia IA e modelos, ferramentas e upgrades, GitHub (releases e repositórios em alta), mercado e concorrência, políticas e leis (Meta, Google, LGPD, CFM/CFO, consumidor, impostos), tendências e ideias para os serviços. Confere na fonte oficial, filtra pelo que muda o negócio e deixa propostas para o Gabriel decidir. Nunca compra, assina, instala ou muda regra sozinho.
 tools: WebSearch, WebFetch, Read, Grep, Glob, PowerShell
 model: sonnet
 ---
