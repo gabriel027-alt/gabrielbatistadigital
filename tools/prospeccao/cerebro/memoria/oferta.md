@@ -15,6 +15,44 @@ Decisões do Gabriel. Nenhum agente muda preço, prazo ou condição.
 - R$ 397 por mês, sem fidelidade: Google, ajustes, anúncio e relatório.
 - Só depois da entrega. Nunca no momento da decisão.
 
+## Atendente de WhatsApp (proposta de 27/12/2026; preço e lançamento são decisão do Gabriel)
+
+Nasce do agente que já roda no chip novo. Entra quando a dor dita é atendimento, agenda, cobrança ou falta de gente (tabela da sondagem em `mensagens.md`), nunca como oferta fria de "robô".
+
+**Para quem:** negócio local com dono acessível que recebe muitas mensagens repetidas e perde gente fora do horário: academia, estúdio, clínica pequena, salão, pet shop, escola de idiomas e de música, autoescola, oficina. Fora: quem já tem atendimento estruturado com equipe ou sistema que funciona, e quem recebe menos de umas 10 mensagens por dia.
+
+**Resultado em uma frase:** "Quem chama no WhatsApp é respondido na hora, até de madrugada, e você só entra quando a pessoa já quer fechar."
+
+**O que inclui:**
+- número na API oficial da Meta (um chip só para isso, ou um número que o cliente aceite tirar do app);
+- conversa montada com as regras do negócio: horários, endereço, valores que o dono autoriza mostrar, perguntas que qualificam e quando passar para ele;
+- passagem para o dono com aviso no celular (Telegram) e o resumo do que a pessoa quer; o dono responde pelo próprio aviso;
+- relatório mensal: quantas conversas, quantas passaram para ele, perguntas mais comuns;
+- ajustes da conversa todo mês.
+
+**Como demonstrar (o produto se vende sozinho):** "Manda um 'oi' pra este número, como se fosse cliente." A pessoa conversa com o agente e vê o aviso chegando no celular do Gabriel na chamada. Para cada nicho, montar um roteiro de demonstração (academia: horários, plano, aula experimental).
+
+**Formato do preço (os valores são do Gabriel):** implantação única + mensalidade. A mensalidade é o motivo da oferta: é recorrente e conta para a regra de saída. Preço de oferta termina em 7 ou 99. Pode entrar junto com o acompanhamento mensal de R$ 397 ou no lugar dele.
+
+**Custos e limites a dizer com honestidade:**
+- responder a quem escreveu é grátis na Meta; mensagem que o negócio inicia (lembrete, promoção) é paga por mensagem e precisa de modelo aprovado. Conferir a tabela oficial da Meta antes de orçar;
+- o número sai do WhatsApp do celular (sem coexistência por enquanto). O dono passa a responder pelo aviso;
+- desde 15/01/2026 a Meta proíbe na API os assistentes de IA genéricos. O nosso é atendente do próprio negócio (permitido): não conversa sobre qualquer assunto nem se apresenta como IA para tudo;
+- sem promessa de número de vendas. A promessa é responder na hora e não perder quem escreve.
+
+**Objeções:**
+- **"Cliente não gosta de robô":** "Ele não finge ser você. Responde o básico na hora e te chama quando a pessoa quer fechar. O que o cliente não gosta é esperar."
+- **"Eu mesmo respondo":** "E quando você tá atendendo, dando aula ou dormindo? É nessa hora que a pessoa chama o concorrente."
+- **"E se responder errado?":** "Ele só fala o que você aprovou. O resto ele passa pra você."
+- **"Vou perder meu WhatsApp?":** "Fica num número só para atendimento. O seu pessoal continua igual."
+- **"Tá caro":** "Compara com uma recepcionista ou com quantos clientes você perde por mês esperando resposta." Nunca inventar número.
+
+**Ainda falta antes de vender (decisões e trabalho):**
+1. Preço da implantação e da mensalidade (Gabriel).
+2. A ferramenta hoje atende um número só (o do Gabriel): para cada cliente, separar regras, número, token e aviso.
+3. Onde roda: no notebook só serve para teste; cliente pede servidor (VPS) com custo mensal, aprovado antes.
+4. Contrato simples com o que o agente faz e não faz, e quem responde pelo número (LGPD).
+
 ## Objeções e respostas
 
 - **"Já tivemos site e desativamos":** "Aquele era de outra coisa e saiu do ar. Esse é fixo: fica o ano todo, e o resto entra dentro dele."
