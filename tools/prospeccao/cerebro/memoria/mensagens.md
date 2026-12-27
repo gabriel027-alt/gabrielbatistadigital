@@ -37,6 +37,28 @@ Antes de qualquer oferta, entender o que a empresa está enfrentando. Quem diz a
 
 **Medida (de 28/12 a 08/01):** de quem recebeu a abertura com sondagem, quantos responderam, quantos disseram uma dor e qual dor apareceu mais. Se uma dor dominar (por exemplo, atendimento no WhatsApp), ela vira a oferta principal de janeiro.
 
+## Quando entra cada mídia (27/12)
+
+A primeira mensagem é sempre texto. Cada mídia entra para mostrar a dor que a pessoa já disse, nunca antes dela.
+
+- **Imagem:**
+  - **Print da busca no Google dela** (só diretórios ou concorrentes aparecem): quando a dor for cliente novo ou Google. É a prova que ela confere sozinha.
+  - **Prévia da página:** depois disso, como resposta à dor. Com intermediário, a prévia vai sempre junto com o resumo, nunca só texto.
+- **Exemplo de automação** (print ou gravação de tela de 20 a 30 s com um negócio fictício respondendo sozinho no WhatsApp, lembrando horário ou cobrando): quando a dor for atendimento, agenda ou cobrança. Mostra o que muda sem prometer número. Ainda não existe: fazer um por tipo de dor quando a primeira dor dessas aparecer.
+- **Áudio de 30 a 45 s, na voz real do Gabriel:**
+  - quando a pessoa respondeu e a conversa travou;
+  - quando a intermediária está engajada e precisa repassar;
+  - no dia 5 da cadência sem resposta.
+  
+  Nunca na primeira mensagem nem com voz clonada. Ritmo de 140 a 165 palavras por minuto, com uma pausa depois da dor e outra depois do valor.
+- **Vídeo narrado com a página do próprio negócio:** só para lead quente, que já viu o valor e precisa mostrar a um sócio ou à esposa (como a Bioativa, em 24/12). Dá trabalho: no máximo um por lead quente.
+- **Ligação:**
+  - quando o dono disse uma dor e respondeu duas vezes: pedir 10 minutos com dia e hora;
+  - quando a recepção disse "vou repassar" duas vezes: ligar para pedir o nome de quem decide e um horário;
+  - para destravar valor ("o que está pesando?").
+  
+  Ligação fria, não: em 16/12 parou toda na recepção. No recesso (até 03/01), só com quem já está conversando.
+
 ## Sequência (aprovada em 22/12; filtro do Oliveira desde 26/12, decisão do Gabriel)
 
 Vale para clínicas e para quem recebeu a abertura com elogio e pergunta fácil. Para donos, a sondagem acima vem primeiro.
