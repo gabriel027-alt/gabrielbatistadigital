@@ -51,7 +51,7 @@ Tudo na `revisao-site`, sem deploy; 327 testes (`npm.cmd run prospeccao:test`). 
 - **Agente jurídico (27/12, pedido do Gabriel):** é o 8º agente do cérebro, em `.claude/agents/juridico.md` (modelo opus).
   - **Foco:** lei brasileira (CDC, Código Civil, LGPD, CFM/CFO, termos da Meta). Revisa com semáforo de risco, cita a fonte oficial e propõe o texto pronto para colar. Não substitui advogado.
   - **Primeira revisão:** `docs/comercial/REVISAO-JURIDICA-CONTRATOS-2026-12-27.md`. Achou dois vermelhos: o sinal retido sem a desistência de 7 dias do CDC (art. 49) e o limite de responsabilidade, que tende a ser nulo com cliente consumidor (art. 51, I).
-  - **Pendência do Gabriel:** decidir se aplica os textos sugeridos nos contratos. Os textos ainda não foram aplicados.
+  - **Textos aplicados nos dois contratos** com o ok do Gabriel: desistência de 7 dias, foro do cliente, atraso, reajuste, pausa por falta de pagamento, aviso de privacidade e direitos das fotos. O limite de responsabilidade saiu. Falta a validação do advogado.
 - **Remote Control** ligado nas sessões de conversa. Para valer em toda sessão nova, o Gabriel ativa em Configurações → Code. Não funciona com o notebook desligado.
 - **Botão da /propostas/como-funciona:** continua no número comercial de hoje (decisão do Gabriel). O chip novo fica para entradas frias, como o anúncio quando a campanha voltar.
 - **Agenda:**

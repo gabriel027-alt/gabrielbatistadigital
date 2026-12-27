@@ -13,9 +13,9 @@ Modelo simples. Preencha os campos entre colchetes, mande em PDF e peça o "de a
 
 **3. Titularidade do número e das contas.** O número de telefone, o chip, a conta do WhatsApp Business e o Gerenciador de Negócios da Meta ficam em nome do contratante. O contratado acessa como parceiro ou usuário do sistema, só para operar o atendente. O roteiro, os textos e as informações do negócio pertencem ao contratante. O programa que faz o atendente funcionar pertence ao contratado.
 
-**4. Implantação.** R$ [1.997,00] (ou R$ [1.497,00] na condição de primeiros clientes), em duas parcelas pelo Pix: 50% para começar e 50% quando o atendente começar a responder. Prazo: até [10] dias corridos depois do sinal e do acesso às contas. O prazo para quando o contratado depender de uma resposta, de um acesso ou de uma aprovação da Meta.
+**4. Implantação.** R$ [1.997,00] (ou R$ [1.497,00] na condição de primeiros clientes), em duas parcelas pelo Pix: 50% para começar e 50% quando o atendente começar a responder. Prazo: até [10] dias corridos depois do sinal e do acesso às contas. O prazo para quando o contratado depender de uma resposta, de um acesso ou de uma aprovação da Meta. O contratante pode desistir da implantação em até 7 (sete) dias depois de fechar o contrato, com devolução integral do que pagou.
 
-**5. Mensalidade.** R$ [497,00] por mês, pelo Pix, até o dia [10], a partir do mês seguinte ao início. Sem fidelidade.
+**5. Mensalidade.** R$ [497,00] por mês, pelo Pix, até o dia [10], a partir do mês seguinte ao início. Sem fidelidade. A mensalidade é reajustada uma vez por ano, no aniversário do contrato, pelo IPCA. Em atraso, incide multa de 2% e juros de 1% ao mês. Com mais de 15 dias de atraso, o contratado pode pausar o atendente, avisando antes por escrito; o número continua do contratante.
 
 **6. Custos da Meta e do chip.** A Meta cobra por mensagem acima da cota grátis mensal e pelas mensagens iniciadas pelo negócio, conforme a tabela dela. Esses custos são cobrados direto do contratante, na forma de pagamento cadastrada na conta dele, assim como a recarga do chip. O contratado avisa antes se o volume indicar cobrança.
 
@@ -28,11 +28,13 @@ A mensalidade do mês do aviso é devida; não há multa.
 
 **8. Continuidade.** Se o contratado não puder continuar por motivo de saúde ou de força maior, a pessoa indicada por ele avisa o contratante, desliga o atendente e devolve os acessos. O atendente desligado não apaga o número nem as conversas, que ficam com o contratante.
 
-**9. Responsabilidade.** O contratado responde pelo funcionamento do atendente conforme o roteiro aprovado. Não responde por falhas da Meta, da operadora do chip ou da internet, nem por informação errada fornecida pelo contratante. Em caso de falha do atendente, o contratado corrige o roteiro sem custo. A responsabilidade do contratado fica limitada ao valor de [3] mensalidades.
+**9. Responsabilidade.** O contratado responde pelo funcionamento do atendente conforme o roteiro aprovado e corrige sem custo qualquer falha dele. Não responde por falhas da Meta, da operadora do chip, da internet ou por informação errada fornecida pelo contratante. O atendente não substitui o contratante nas decisões, preços ou promessas feitas aos clientes dele.
 
-**10. Dados pessoais (LGPD).** O contratante é o controlador dos dados das pessoas que escrevem para o número; o contratado é o operador. Os dados são usados só para o atendimento, guardados com segurança e apagados ou devolvidos em até 30 dias depois do fim do contrato, salvo o que a lei obrigar a guardar.
+**10. Dados pessoais (LGPD).** O contratante é o controlador dos dados das pessoas que escrevem para o número; o contratado é o operador. Os dados são usados só para o atendimento, guardados com segurança e apagados ou devolvidos em até 30 dias depois do fim do contrato, salvo o que a lei obrigar a guardar. O contratante informa às pessoas que escrevem para o número que o primeiro atendimento é automático e como os dados são usados, com um aviso de privacidade que o contratado ajuda a redigir.
 
 **11. Portfólio.** O contratado pode citar o contratante como cliente e mostrar o atendente sem dados de clientes dele, salvo pedido contrário por escrito.
+
+**12. Foro.** Fica eleito o foro da comarca do domicílio do contratante para resolver qualquer questão deste contrato.
 
 [Cidade], [data].
 

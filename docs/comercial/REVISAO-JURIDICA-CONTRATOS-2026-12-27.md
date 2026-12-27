@@ -4,6 +4,8 @@ Feita pelo agente jurídico do cérebro (`.claude/agents/juridico.md`). **Não �
 
 Documentos: `CONTRATO-PAGINA-CLINICA.md` e `CONTRATO-ATENDENTE-WHATSAPP.md`.
 
+**Aplicado em 27/12, com o ok do Gabriel:** todos os textos sugeridos abaixo já estão nos dois contratos. Falta só a validação do advogado (perguntas no fim).
+
 ## Resumo
 
 - **Página:** 6 verdes, 3 amarelos, 1 vermelho.
