@@ -10,6 +10,16 @@ import { Workspace } from '../nucleo/workspace.js';
 import { criarAgente, garantirVerifyToken, PORTA_AGENTE } from './agente.js';
 
 const ws = Workspace.garantir(process.env.PROSPECCAO_WORKSPACE || 'gabriel');
+
+// `--log`: rodando pela tarefa do Windows (sem janela), grava tudo em agente.log no workspace.
+if (process.argv.includes('--log')) {
+  const arquivo = path.join(ws.pasta, 'agente.log');
+  const gravar = (...a) => { try { fs.appendFileSync(arquivo, `${new Date().toISOString()} ${a.join(' ')}\n`); } catch { /* sem disco: segue */ } };
+  const [log, erro] = [console.log, console.error];
+  console.log = (...a) => { gravar(...a); log(...a); };
+  console.error = (...a) => { gravar(...a); erro(...a); };
+  process.on('uncaughtException', (e) => { gravar('[agente] erro fatal:', e.stack || e.message); process.exit(1); });
+}
 const p = ws.privado();
 const faltam = [['agenteToken', 'token da Meta'], ['agenteAppSecret', 'chave secreta do app'], ['agenteNumeroId', 'ID do número'], ['telegramToken', 'Telegram (Pulso)']].filter(([k]) => !p[k]).map(([, n]) => n);
 const verify = garantirVerifyToken(ws);
