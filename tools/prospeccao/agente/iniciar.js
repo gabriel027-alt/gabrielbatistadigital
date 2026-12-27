@@ -20,6 +20,9 @@ agente.servidor().listen(PORTA_AGENTE, '127.0.0.1', () => {
   console.log(`[agente] ouvindo em http://127.0.0.1:${PORTA_AGENTE}/webhook`);
   if (faltam.length) console.log(`[agente] falta em Configurações → Agente: ${faltam.join(', ')}`);
 });
+// Respostas do Gabriel: ele responde aos avisos no Telegram e o agente manda pelo número da Meta.
+agente.ouvirTelegram();
+console.log('[agente] escutando as suas respostas no Telegram');
 
 /** O endereço do túnel muda a cada vez: avisa a Meta sozinho (precisa do ID do app e da chave secreta). */
 async function atualizarCallback(url) {

@@ -33,9 +33,25 @@ export function criarAgente({ ws, buscar = fetch, esperar = (ms) => new Promise(
   };
   const opcoes = { buscar };
 
-  const avisar = async (texto) => {
+  // O número da Meta não fica no app do celular: o Gabriel responde pelo Telegram, tocando em "Responder" no aviso.
+  const arqTelegram = path.join(ws.pasta, 'agente-telegram.json');
+  const lerTg = () => { try { return JSON.parse(fs.readFileSync(arqTelegram, 'utf8')); } catch { return { offset: 0, avisos: {} }; } };
+  const salvarTg = (s) => fs.writeFileSync(arqTelegram, JSON.stringify(s, null, 2));
+
+  /** Manda o aviso; com `alvo` ({numero, teste}), guarda a quem ele se refere para a resposta do Gabriel. */
+  const avisar = async (texto, alvo = null, responderA = null) => {
     const p = pv();
-    try { await enviarTelegram({ token: p.telegramToken, chatId: p.telegramChatId, texto }, { buscar }); } catch (e) { console.error(`[agente] Telegram: ${e.message}`); }
+    try {
+      const id = await enviarTelegram({ token: p.telegramToken, chatId: p.telegramChatId, texto: alvo ? `${texto}\n\n↩️ Para responder, deslize esta mensagem para a esquerda (ou toque nela → Responder) e escreva.` : texto, responderA }, { buscar });
+      if (alvo && id) {
+        const s = lerTg();
+        s.avisos[id] = { numero: digitos(alvo.numero), teste: Boolean(alvo.teste) };
+        const ids = Object.keys(s.avisos).map(Number).sort((a, b) => a - b);
+        for (const velho of ids.slice(0, Math.max(0, ids.length - 300))) delete s.avisos[velho];
+        salvarTg(s);
+      }
+      return id;
+    } catch (e) { console.error(`[agente] Telegram: ${e.message}`); return null; }
   };
 
   /** O lead dono do número; no modo de teste, o número do Gabriel vira uma doutora de mentira. */
@@ -62,11 +78,11 @@ export function criarAgente({ ws, buscar = fetch, esperar = (ms) => new Promise(
   async function tratarRecebida(m) {
     const achado = acharLead(m.de);
     if (!achado) {
-      await avisar(`📩 Número fora da prospecção escreveu (${m.nome || 'sem nome'}):\n"${m.texto || `(${m.tipo})`}"\n\nO agente não responde quem não é lead. Abra o WhatsApp.`);
+      await avisar(`📩 Número fora da prospecção escreveu (${m.nome || 'sem nome'}):\n"${m.texto || `(${m.tipo})`}"\n\nO agente não responde quem não é lead.`, { numero: m.de });
       return { acao: 'desconhecido' };
     }
     if (!achado.teste && ['recusou', 'descartado', 'suprimido'].includes(achado.lead.estado)) {
-      await avisar(`📩 ${nomeDe(achado, m.nome)} escreveu, mas está como "${achado.lead.estado}":\n"${m.texto || `(${m.tipo})`}"\n\nO agente não responde. Veja você.`);
+      await avisar(`📩 ${nomeDe(achado, m.nome)} escreveu, mas está como "${achado.lead.estado}":\n"${m.texto || `(${m.tipo})`}"\n\nO agente não responde. Veja você.`, { numero: m.de });
       return { acao: 'fora-da-sequencia' };
     }
     let conversa = conversaDe(m.de, achado);
@@ -90,7 +106,7 @@ export function criarAgente({ ws, buscar = fetch, esperar = (ms) => new Promise(
           enviados.push(e.imagem ? `[prévia] ${e.texto}` : e.texto);
         } catch (erro) {
           console.error(`[agente] envio falhou: ${erro.message}`);
-          await avisar(`⚠️ O agente não conseguiu responder ${nomeDe(achado, m.nome)}: ${erro.message}\nEla escreveu: "${m.texto}"\nResponda você pelo WhatsApp.`);
+          await avisar(`⚠️ O agente não conseguiu responder ${nomeDe(achado, m.nome)}: ${erro.message}\nEla escreveu: "${m.texto}"\nA conversa agora é sua.`, { numero: m.de, teste: achado.teste });
           conversas.atualizar(conversa.id, { etapa: 'com-gabriel' });
           return { acao: 'erro', erro: erro.message };
         }
@@ -120,9 +136,9 @@ export function criarAgente({ ws, buscar = fetch, esperar = (ms) => new Promise(
         `"${m.texto || `(${m.tipo})`}"`,
         enviados.length ? `\nO agente respondeu:\n${enviados.map((t) => `"${t}"`).join('\n')}` : '\nO agente não respondeu.',
         `\n${d.motivo}.`,
-        d.etapa === 'com-gabriel' ? 'A conversa agora é sua: responda pelo WhatsApp.' : `Etapa: ${ETAPAS[d.etapa]}.`,
+        d.etapa === 'com-gabriel' ? 'A conversa agora é sua.' : `Etapa: ${ETAPAS[d.etapa]}. Se responder você, o agente para nesta conversa.`,
       ];
-      await avisar(linhas.join('\n'));
+      await avisar(linhas.join('\n'), { numero: m.de, teste: achado.teste });
     }
     return { acao: 'tratada', decisao: d, enviados };
   }
@@ -131,6 +147,60 @@ export function criarAgente({ ws, buscar = fetch, esperar = (ms) => new Promise(
   async function tratarDoGabriel(m) {
     const c = conversas.todos().find((x) => mesmoNumero(x.numero, m.para));
     if (c && c.etapa !== 'com-gabriel' && c.etapa !== 'encerrada') conversas.atualizar(c.id, { etapa: 'com-gabriel' });
+  }
+
+  /** Uma mensagem do Gabriel ao bot: se for resposta a um aviso, vai para a pessoa pelo número da Meta. */
+  async function tratarTelegram(u) {
+    const p = pv();
+    const msg = u.message;
+    if (!msg || String(msg.chat?.id) !== String(p.telegramChatId)) return { acao: 'ignorada' };
+    const texto = String(msg.text || '').trim();
+    if (!texto || texto.startsWith('/')) {
+      if (!texto) await avisar('Por aqui só vai texto. Foto, áudio ou vídeo: mande você pelo WhatsApp de outro número ou me peça no Claude.', null, msg.message_id);
+      return { acao: 'sem-texto' };
+    }
+    const alvo = msg.reply_to_message ? lerTg().avisos[msg.reply_to_message.message_id] : null;
+    if (!alvo) {
+      await avisar('Não sei para quem é. Deslize para a esquerda o aviso da pessoa (ou toque nele → Responder) e escreva de novo.', null, msg.message_id);
+      return { acao: 'sem-alvo' };
+    }
+    const c = conversas.todos().find((x) => mesmoNumero(x.numero, alvo.numero));
+    const ultimaDela = [...(c?.historico || [])].reverse().find((h) => h.de === 'ela');
+    if (ultimaDela && ws.relogio() - Date.parse(ultimaDela.em) > 24 * 3600_000) {
+      await avisar('⏳ Já passaram 24 horas da última mensagem dela: a Meta só deixa responder dentro desse prazo (fora dele, só com modelo aprovado e pago). Não enviei.', null, msg.message_id);
+      return { acao: 'fora-da-janela' };
+    }
+    const para = alvo.teste ? p.agenteTesteNumero : alvo.numero;
+    try {
+      await wa.enviarTexto({ token: p.agenteToken, numeroId: p.agenteNumeroId, para, texto }, opcoes);
+    } catch (erro) {
+      await avisar(`⚠️ Não foi: ${erro.message}`, null, msg.message_id);
+      return { acao: 'erro', erro: erro.message };
+    }
+    if (c) {
+      conversas.atualizar(c.id, (x) => ({ ...x, etapa: x.etapa === 'encerrada' ? 'encerrada' : 'com-gabriel', historico: [...(x.historico || []), { de: 'gabriel', texto, em: new Date(ws.relogio()).toISOString() }] }));
+    }
+    ws.registro.anotar({ acao: 'gabriel-respondeu-pelo-telegram', regra: 'nada-sai-sem-o-gabriel', ator: 'gabriel', alvo: c?.leadId || 'sem-lead', detalhe: { caracteres: texto.length } });
+    await avisar('✅ Enviado.', null, msg.message_id);
+    return { acao: 'enviada', para };
+  }
+
+  /** Escuta o bot (long polling). Guarda o ponto de leitura para não reenviar nada depois de reiniciar. */
+  async function ouvirTelegram({ parar = () => false } = {}) {
+    while (!parar()) {
+      const p = pv();
+      if (!p.telegramToken || !p.telegramChatId) { await esperar(30_000); continue; }
+      try {
+        const s = lerTg();
+        const r = await buscar(`https://api.telegram.org/bot${p.telegramToken}/getUpdates?timeout=50&offset=${s.offset || 0}&allowed_updates=${encodeURIComponent('["message"]')}`);
+        const j = await r.json().catch(() => ({}));
+        if (!j.ok) throw new Error(j.description || `HTTP ${r.status}`);
+        for (const u of j.result || []) {
+          const atual = lerTg(); atual.offset = u.update_id + 1; salvarTg(atual);
+          await enfileirar(() => tratarTelegram(u));
+        }
+      } catch (e) { console.error(`[agente] Telegram (escuta): ${e.message}`); await esperar(15_000); }
+    }
   }
 
   let fila = Promise.resolve();
@@ -172,7 +242,7 @@ export function criarAgente({ ws, buscar = fetch, esperar = (ms) => new Promise(
     });
   }
 
-  return { processar, servidor, conversas, tratarRecebida };
+  return { processar, servidor, conversas, tratarRecebida, tratarTelegram, ouvirTelegram };
 }
 
 /** Gera o token de verificação do webhook na primeira vez (não é segredo forte, mas fica no cofre). */

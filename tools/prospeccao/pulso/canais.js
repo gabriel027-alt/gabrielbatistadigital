@@ -100,14 +100,16 @@ export function enviarEmail({ usuario, senha, para, titulo, corpo }, { host = 's
 }
 
 // ---------- Telegram ----------
-export async function enviarTelegram({ token, chatId, texto }, { buscar = fetch } = {}) {
+/** Envia e devolve o id da mensagem no Telegram (o agente usa para saber a quem o Gabriel responde). */
+export async function enviarTelegram({ token, chatId, texto, responderA }, { buscar = fetch } = {}) {
   if (!token || !chatId) throw new Error('Telegram: falta o token do bot ou a conversa (Pulso → Como avisar)');
   const r = await buscar(`https://api.telegram.org/bot${token}/sendMessage`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ chat_id: chatId, text: texto.slice(0, 4000), disable_web_page_preview: true }),
+    body: JSON.stringify({ chat_id: chatId, text: texto.slice(0, 4000), disable_web_page_preview: true, ...(responderA ? { reply_to_message_id: responderA } : {}) }),
   });
   const j = await r.json().catch(() => ({}));
   if (!j.ok) throw new Error(`Telegram: ${j.description || `HTTP ${r.status}`}`);
+  return j.result?.message_id ?? null;
 }
 
 /** Acha a conversa: o Gabriel manda qualquer mensagem ao bot e a ferramenta lê quem mandou. */

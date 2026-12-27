@@ -135,3 +135,38 @@ test('agente de ponta a ponta no modo teste, sem rede', async () => {
   await agente.processar(msg('c', 'nunca'));
   assert.equal(agente.conversas.todos()[0].etapa, 'com-gabriel', 'sem prévia montada, passa para o Gabriel');
 });
+
+test('o Gabriel responde pelo Telegram: a resposta ao aviso vai para a pessoa pelo número da Meta (27/12)', async () => {
+  const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'agente-tg-'));
+  let agora = Date.parse('2026-12-28T10:00:00-03:00');
+  const ws = new Workspace('t', { pasta, relogio: () => agora, cofre: { proteger: (s) => s, desproteger: (s) => s } });
+  ws.salvarPrivado({ agenteToken: 'EAAx', agenteNumeroId: '123', agenteTesteNumero: '5538988887777', telegramToken: 't', telegramChatId: '1' }); // segredos:permitir (número de mentira)
+  const chamadas = []; let idTg = 100;
+  const buscar = async (url, op) => {
+    const corpo = op?.body && typeof op.body === 'string' ? JSON.parse(op.body) : null;
+    chamadas.push({ url, corpo });
+    const json = url.includes('api.telegram.org') ? { ok: true, result: { message_id: ++idTg } } : { ok: true, id: 'x' };
+    return { ok: true, status: 200, json: async () => json };
+  };
+  const agente = criarAgente({ ws, buscar, esperar: async () => {} });
+  await agente.processar({ entry: [{ changes: [{ value: { messages: [{ from: '553888887777', id: 'a', timestamp: '1', type: 'text', text: { body: 'quanto custa?' } }] } }] }] }); // segredos:permitir (número de mentira)
+  const aviso = chamadas.filter((c) => c.url.includes('sendMessage')).at(-1);
+  assert.match(aviso.corpo.text, /deslize esta mensagem/);
+  const idAviso = idTg;
+  const tg = (texto, extra = {}) => ({ update_id: 1, message: { chat: { id: 1 }, message_id: 900, text: texto, ...extra } });
+
+  assert.equal((await agente.tratarTelegram(tg('oi', { chat: { id: 999 } }))).acao, 'ignorada', 'outra conversa do Telegram não manda nada');
+  assert.equal((await agente.tratarTelegram(tg('Oi!'))).acao, 'sem-alvo', 'sem responder a um aviso, não adivinha a pessoa');
+  const r = await agente.tratarTelegram(tg('Oi, Dra.! Aqui é o Gabriel mesmo.', { reply_to_message: { message_id: idAviso } }));
+  assert.equal(r.acao, 'enviada');
+  const wa = chamadas.filter((c) => c.corpo?.type === 'text').at(-1);
+  assert.equal(wa.corpo.text.body, 'Oi, Dra.! Aqui é o Gabriel mesmo.');
+  assert.equal(wa.corpo.to, '5538988887777'); // segredos:permitir (número de mentira)
+  const conv = agente.conversas.todos()[0];
+  assert.equal(conv.etapa, 'com-gabriel');
+  assert.equal(conv.historico.at(-1).de, 'gabriel');
+  assert.match(chamadas.filter((c) => c.url.includes('sendMessage')).at(-1).corpo.text, /Enviado/);
+
+  agora += 25 * 3600_000;
+  assert.equal((await agente.tratarTelegram(tg('E aí?', { reply_to_message: { message_id: idAviso } }))).acao, 'fora-da-janela', 'depois de 24 horas a Meta não deixa: avisa sem tentar');
+});
