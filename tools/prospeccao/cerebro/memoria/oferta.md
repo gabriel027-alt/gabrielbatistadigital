@@ -15,7 +15,7 @@ Decisões do Gabriel. Nenhum agente muda preço, prazo ou condição.
 - R$ 397 por mês, sem fidelidade: Google, ajustes, anúncio e relatório.
 - Só depois da entrega. Nunca no momento da decisão.
 
-## Atendente de WhatsApp (proposta de 27/12/2026; preço e lançamento são decisão do Gabriel)
+## Atendente de WhatsApp (oferta e preço aprovados pelo Gabriel em 27/12/2026)
 
 Nasce do agente que já roda no chip novo. Entra quando a dor dita é atendimento, agenda, cobrança ou falta de gente (tabela da sondagem em `mensagens.md`), nunca como oferta fria de "robô".
 
@@ -32,7 +32,18 @@ Nasce do agente que já roda no chip novo. Entra quando a dor dita é atendiment
 
 **Como demonstrar (o produto se vende sozinho):** "Manda um 'oi' pra este número, como se fosse cliente." A pessoa conversa com o agente e vê o aviso chegando no celular do Gabriel na chamada. Para cada nicho, montar um roteiro de demonstração (academia: horários, plano, aula experimental).
 
-**Formato do preço (os valores são do Gabriel):** implantação única + mensalidade. A mensalidade é o motivo da oferta: é recorrente e conta para a regra de saída. Preço de oferta termina em 7 ou 99. Pode entrar junto com o acompanhamento mensal de R$ 397 ou no lugar dele.
+**Preço (decisão do Gabriel, 27/12/2026):**
+- Implantação: **R$ 1.997**. Os 3 primeiros clientes pagam **R$ 1.497**, em troca de depoimento e de poder mostrar o caso.
+- Mensalidade: **R$ 497**, sem fidelidade, aviso de 30 dias para cancelar.
+- Pacote atendente + acompanhamento (Google, ajustes, relatório): **R$ 797** por mês, no lugar do acompanhamento de R$ 397.
+- Desconto só na implantação, nunca na mensalidade: a mensalidade é o que paga a regra de saída.
+- Nada de mês grátis nem piloto de graça.
+- Motivo: o Gabriel trabalha sozinho, com impostos, ferramentas e outros projetos; o limite é o tempo dele (implantação de 8 a 12 horas, manutenção de 2 a 3 horas por mês). Teto de uns 10 a 12 clientes de atendente. Se ninguém fechar até 31/01/2027, rever o preço.
+
+**Como entrar:**
+1. Primeiro, para quem fechou a página: depois da entrega (nunca junto com a oferta da página), o atendente entra como passo seguinte, no lugar do acompanhamento: "a página traz o contato, o atendente responde na hora para ninguém esfriar".
+2. Depois, para quem disse na sondagem que a dor é atendimento, agenda ou falta de gente.
+3. Só vender depois que a ferramenta atender mais de um cliente e o servidor estiver aprovado (previsão: meados de janeiro).
 
 **Custos e limites a dizer com honestidade:**
 - desde 01/10/2026 a Meta cobra também as respostas (mensagens de serviço): 1.000 grátis por mês por número, depois por mensagem, no mesmo valor da utilidade (cerca de R$ 0,035 no Brasil, conferir a tabela oficial). Sem forma de pagamento cadastrada na conta, a Meta pode parar de entregar. Mensagem que o negócio inicia (lembrete, promoção) é paga e precisa de modelo aprovado. Para um negócio local, o custo da Meta fica perto de zero; repassar se passar disso;
@@ -48,7 +59,7 @@ Nasce do agente que já roda no chip novo. Entra quando a dor dita é atendiment
 - **"Tá caro":** "Compara com uma recepcionista ou com quantos clientes você perde por mês esperando resposta." Nunca inventar número.
 
 **Ainda falta antes de vender (decisões e trabalho):**
-1. Preço da implantação e da mensalidade (Gabriel).
+1. ~~Preço~~: decidido em 27/12 (acima).
 2. A ferramenta hoje atende um número só (o do Gabriel): para cada cliente, separar regras, número, token e aviso.
 3. Onde roda: no notebook só serve para teste; cliente pede servidor (VPS) com custo mensal, aprovado antes.
 4. Contrato simples com o que o agente faz e não faz, e quem responde pelo número (LGPD).
