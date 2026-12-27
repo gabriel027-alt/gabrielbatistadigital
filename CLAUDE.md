@@ -31,6 +31,19 @@ Tudo na `revisao-site`, sem deploy; 327 testes (`npm.cmd run prospeccao:test`). 
   - Está no agente que responde e na memória do redator. Medida de 28/12 a 08/01.
 - **Sondagem antes da oferta (decisão do Gabriel, 27/12):** com o dono, a abertura se posiciona de forma ampla ("cuido da parte digital de empresas da região: atendimento no WhatsApp, Google, automação") e pergunta "o que mais te toma tempo no dia a dia?". O dono diz a dor; o agente espelha e aprofunda com uma pergunta e passa a proposta para o Gabriel com a dor anotada. A solução segue a dor (automação, Google, página, anúncio), não é sempre site. Tabela dor → pergunta → solução em `cerebro/memoria/mensagens.md`.
 - **Agente que responde no ar (27/12, à noite):** o chip novo saiu do app e entrou na API oficial (conta "Gabriel Batista Digital" no BM 01, sem coexistência, que pede Embedded Signup). Token permanente de usuário do sistema "agente" e chave secreta nova (a antiga apareceu em print e foi redefinida), tudo em Configurações → Agente. Como o número não está mais no celular, o Gabriel responde pelo Telegram: desliza o aviso, escreve, e o agente manda pelo número da Meta (`41a2a56`; só dentro de 24 horas da última mensagem da pessoa, só texto). Teste real feito: filtro, preço passado ao Gabriel e resposta pelo Telegram entregue. Tarefa do Windows **"GB Prospeccao - Agente que responde"** (autorizada pelo Gabriel em 27/12): liga o agente ao entrar no Windows e a cada 15 minutos religa se tiver caído, sem janela, com registro em `agente.log` no workspace (`--log`). Precisa do notebook ligado e com internet. À mão: `npm.cmd run prospeccao:agente` (nunca junto com a tarefa). No preço, o agente segura sem nova pergunta e sem "página" (`d41a451`). A primeira mensagem continua manual; para o agente atender, o lead precisa escrever para o chip novo.
+- **Atendente de WhatsApp, nova oferta (27/12, à noite, decisão do Gabriel):** nasce do agente que responde. Está em `cerebro/memoria/oferta.md`.
+  - **Preço:** implantação de R$ 1.997 (R$ 1.497 para os 3 primeiros, em troca de depoimento) e R$ 497 por mês, sem fidelidade, com aviso de 30 dias. Pacote com o acompanhamento: R$ 797.
+  - **Regras:** desconto só na implantação, nunca na mensalidade; nada de mês grátis; teto de 10 a 12 clientes. Se ninguém fechar até 31/01, rever o preço.
+  - **Como entra:** primeiro para quem fechou a página, depois da entrega; depois para quem diz na sondagem que a dor é atendimento.
+  - **Antes de vender:** a ferramenta precisa atender mais de um cliente e precisa de um servidor com custo aprovado.
+  - **Meta:** desde 01/10/2026 ela cobra também as respostas, com 1.000 grátis por mês por número. Sem forma de pagamento, pode parar de entregar. **Pendência do Gabriel:** cadastrar um cartão no WhatsApp Manager do chip novo.
+- **Rotas de saída (27/12):** tudo do cliente fica no nome dele (domínio, hospedagem, chip, conta da Meta, Google), e o Gabriel entra só como administrador. Está em `docs/comercial/`:
+  - `CONTRATO-ATENDENTE-WHATSAPP.md`, novo;
+  - cláusula de continuidade em `CONTRATO-PAGINA-CLINICA.md`;
+  - `PLANO-DE-ENCERRAMENTO.md`, só o modelo. A versão preenchida fica fora do Git, em `GB-Digital\encerramento`.
+  - **Pendências do Gabriel:** escolher a pessoa de confiança, ligar o acesso de emergência às senhas e o gerenciador de contas inativas do Google, combinar um parceiro e pedir a um advogado ou contador que leia os contratos.
+- **Remote Control** ligado nas sessões de conversa. Para valer em toda sessão nova, o Gabriel ativa em Configurações → Code. Não funciona com o notebook desligado.
+- **Botão da /propostas/como-funciona:** continua no número comercial de hoje (decisão do Gabriel). O chip novo fica para entradas frias, como o anúncio quando a campanha voltar.
 - **Agenda:**
   - 28/12, às 9h: envios aos locais, aos criadores e aos negócios novos;
   - 29/12: recarregar o chip de prospecção (vence em 01/01);
