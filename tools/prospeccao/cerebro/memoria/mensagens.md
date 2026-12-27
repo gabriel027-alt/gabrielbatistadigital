@@ -8,7 +8,38 @@ Atualizado em 24/12/2026. Voz do Gabriel: curta, humana, de WhatsApp, sem cara d
 - Usar: **"desenho páginas de conversão sob medida"**, **"projeto desenhado só pra vocês"**, com o resultado em uma frase: "quem chega pelo Google ou pelo Instagram já cai no WhatsApp de vocês dizendo o que quer".
 - Nomes próprios das técnicas (usados no vídeo de 23/12): Entrada em 3 segundos, Prova de cara, O espelho, Voz das alunas, Qualificador em 3 toques, Mensagem pronta, Casa da corrida (evento), Rota até a porta (mapa 3D).
 
+## Sondagem antes da oferta (decisão do Gabriel, 27/12): o dono diz a dor
+
+Antes de qualquer oferta, entender o que a empresa está enfrentando. Quem diz a dor é o próprio dono; a gente só pergunta e escuta. A solução vem depois e é a que resolve o que ele disse: pode ser página, automação do WhatsApp, Google/Maps, anúncio ou acompanhamento. Não é sempre site.
+
+**Abertura com o dono** (academia de bairro, estúdio com a dona à frente, negócio novo, celular do próprio dono):
+> "Oi, <nome>, tudo bem? Aqui é o Gabriel, daqui de <cidade>. Vi a <empresa> no Google, <N> avaliações e nota <x>, moral demais! 👏 Eu cuido da parte digital de empresas da região: atendimento no WhatsApp, Google, automação. Tô conversando com alguns donos pra entender como estão se organizando pra 2027: hoje, o que mais te toma tempo no dia a dia da <empresa>?"
+
+- Uma pergunta só, sobre ele, aberta mas concreta ("o que mais te toma tempo"), nunca "como está a sua gestão?", que dá trabalho responder.
+- O posicionamento é amplo e vem como contexto, não como oferta. Nunca "trabalho com páginas" nem "faço sites".
+- **Com recepção ou intermediário:** primeiro "Falo com o dono / a dona?" e um motivo curto ("é sobre a organização do atendimento de vocês, coisa de 5 minutos"); a sondagem é com quem decide.
+
+**Ele respondeu: espelhar e aprofundar, uma pergunta.** Repetir a dor nas palavras dele e perguntar o que ela custa no dia a dia:
+
+| Ele disse | Aprofundar com | O que pode resolver (o Gabriel propõe) |
+|---|---|---|
+| Responder cliente, WhatsApp, atendimento | "E quando chega mensagem no meio do atendimento ou fora do horário, alguém responde na hora ou fica pra depois?" | Automação do WhatsApp (respostas, triagem, agenda) e página que já manda a pessoa com a mensagem pronta |
+| Cliente novo, movimento fraco, vendas | "E hoje cliente novo chega mais por indicação ou alguém acha vocês pelo Google?" | Google/Maps, página de conversão, anúncio com destino certo |
+| Agenda, faltas, desmarcação | "E falta ou desmarcação em cima da hora acontece muito aí?" | Lembrete automático no WhatsApp, agendamento online |
+| Cobrança, inadimplência, pagamento | "E hoje a cobrança é feita na mão, uma por uma?" | Cobrança automática (lembrete e link de pagamento) |
+| Organização, planilha, controle, financeiro | "E hoje isso fica em planilha, caderno ou algum sistema?" | Painel ou CRM simples (começando; o Gabriel confirma se pega) |
+| Instagram, postar, divulgação, anúncio | "E isso hoje traz cliente de verdade ou mais curtida?" | Anúncio com página de destino e medição |
+| Google, ser encontrado | "Você já pesquisou '<nicho> em <cidade>' no Google pra ver quem aparece?" | Google/Maps e página de conversão |
+| Equipe, funcionário | "E o que você mais gostaria de tirar das suas mãos primeiro?" | Depende da resposta: segue a linha acima que ela apontar |
+| "Tá tudo tranquilo" | "Que bom! E cliente novo, tá chegando no ritmo que você quer pra 2027?" | Se sim e tem estrutura: perde prioridade |
+
+**Depois:** o filtro do Oliveira entra aqui, se ainda não apareceu ("e já tentou resolver isso com algum sistema, site ou anúncio?"). Aí a proposta do que resolve a dor dita, com a prévia ou uma demonstração, e o pedido de 10 minutos de ligação. Preço só da página (R$ 1.497 até 31/01) e do acompanhamento (R$ 397); automação, CRM e anúncio não têm preço definido: o Gabriel passa.
+
+**Medida (de 28/12 a 08/01):** de quem recebeu a abertura com sondagem, quantos responderam, quantos disseram uma dor e qual dor apareceu mais. Se uma dor dominar (por exemplo, atendimento no WhatsApp), ela vira a oferta principal de janeiro.
+
 ## Sequência (aprovada em 22/12; filtro do Oliveira desde 26/12, decisão do Gabriel)
+
+Vale para clínicas e para quem recebeu a abertura com elogio e pergunta fácil. Para donos, a sondagem acima vem primeiro.
 
 1. **Primeira mensagem:** nome confirmado, origem do número e elogio específico, com uma pergunta fácil.
    - Saúde: "Oi, Dra. X, tudo bem? Aqui é o Gabriel. Vi seu WhatsApp no link da bio do Instagram. Gostei muito de <post real>. <pergunta fácil>?"
@@ -63,7 +94,7 @@ Vêm da base aberta da Receita: abertos há menos de 90 dias, sem avaliações a
 
 - **Antes:** achar o Instagram e o Google pelo nome e bairro. Sem Instagram e sem nada no Google: descarta (sem elogio real vira spam). Preferir o número do Instagram ou do Maps; o do cadastro costuma ser o celular pessoal do dono.
 - **Mensagem 1:** "Oi, tudo bem? Aqui é o Gabriel, sou daqui de <cidade>. Vi que vocês abriram o <nome> no <bairro> há pouco tempo, parabéns! 👏 <elogio real do Instagram>. Falo com o dono / a dona?"
-- **Depois da resposta:** "Uma curiosidade: você já pesquisou '<nicho> no <bairro> de <cidade>' no Google pra ver se aparece?" Depois o print da busca e a prévia.
+- **Depois da resposta (o dono):** a sondagem ("começando agora, o que mais tá te tomando tempo: atender, conseguir cliente ou organizar?"), espelhar e aprofundar como na tabela da sondagem. Se a dor for cliente novo ou Google: "Uma curiosidade: você já pesquisou '<nicho> no <bairro> de <cidade>' no Google pra ver se aparece?" Depois o print da busca e a prévia.
 - **Nunca** citar o CNPJ nem a Receita. Se perguntarem como chegou: "vi vocês no Instagram". Se o número veio só do cadastro e perguntarem: a verdade ("estava no cadastro público da empresa"). Na primeira recusa, para.
 - **Dor certa:** "quem procura no Google ainda não acha vocês, e os primeiros meses são os que mais contam". Nunca "seu site é ruim".
 ## Cadência de retorno (26/12)

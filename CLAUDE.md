@@ -29,6 +29,7 @@ Tudo na `revisao-site`, sem deploy; 327 testes (`npm.cmd run prospeccao:test`). 
   - Quem teve e não deu certo é a dor mais forte.
   - "Já temos site" é resposta, não recusa.
   - Está no agente que responde e na memória do redator. Medida de 28/12 a 08/01.
+- **Sondagem antes da oferta (decisão do Gabriel, 27/12):** com o dono, a abertura se posiciona de forma ampla ("cuido da parte digital de empresas da região: atendimento no WhatsApp, Google, automação") e pergunta "o que mais te toma tempo no dia a dia?". O dono diz a dor; o agente espelha e aprofunda com uma pergunta e passa a proposta para o Gabriel com a dor anotada. A solução segue a dor (automação, Google, página, anúncio), não é sempre site. Tabela dor → pergunta → solução em `cerebro/memoria/mensagens.md`.
 - **Agenda:**
   - 28/12, às 9h: envios aos locais, aos criadores e aos negócios novos;
   - 29/12: recarregar o chip de prospecção (vence em 01/01) e conferir o chip novo (aquecendo até 29–30/12, depois o agente que responde);

@@ -1,12 +1,13 @@
 // Cérebro do agente que responde (22/12/2026, decisão do Gabriel de 21/12).
 // A primeira mensagem é sempre dele, à mão. Depois que a pessoa responde, o agente segue a sequência
-// aprovada em 22/12, com o filtro do Oliveira desde 26/12: elogio → filtro (já tem site ou anúncio?) → pergunta sobre o Google → prévia. Sem IA: frases fixas na voz dele,
+// aprovada em 22/12, com o filtro do Oliveira desde 26/12: elogio → filtro (já tem site ou anúncio?) → pergunta sobre o Google → prévia. Desde 27/12, se a resposta já traz uma dor (sondagem), o agente espelha, aprofunda com uma pergunta e passa a proposta para o Gabriel. Sem IA: frases fixas na voz dele,
 // e tudo o que não se encaixa vai para o Gabriel pelo Telegram (nada de inventar resposta).
 // Nunca fala de preço, nunca promete resultado (CFM/CFO), nunca finge ser humano se perguntarem.
 
 export const ETAPAS = {
   'elogio-enviado': 'esperando a resposta ao elogio',
   'filtro-enviado': 'filtro enviado (já tem site ou anúncio?)',
+  'dor-aprofundada': 'disse a dor; o agente aprofundou',
   'google-enviado': 'pergunta do Google enviada',
   'previa-enviada': 'prévia enviada',
   'com-gabriel': 'com o Gabriel (o agente não responde)',
@@ -50,6 +51,27 @@ export function lerFiltro(texto) {
   if (FILTRO.bom.test(t) && (teve || /\b(sim|temos|tenho|fazemos|faco)\b/.test(t))) return 'estruturado';
   if (/^(nao|nunca|ainda nao|so (o |pelo )?(insta|instagram|whats|indicacao)|nenhum)/.test(t) || /\bnunca\b|so (o |pelo )?insta/.test(t)) return 'nunca';
   return 'neutro';
+}
+
+/**
+ * Sondagem (decisão do Gabriel, 27/12): o dono diz a dor; o agente espelha e aprofunda com uma pergunta,
+ * e a proposta fica com o Gabriel. A ordem importa: a primeira dor que aparece é a que se aprofunda.
+ */
+export const DORES = [
+  { chave: 'atendimento', nome: 'atendimento no WhatsApp', re: /whats|zap|responder|respondo|mensagem|mensagens|atendimento|atender|demora/, pergunta: () => 'E quando chega mensagem no meio do atendimento ou fora do horário, alguém responde na hora ou fica pra depois?' },
+  { chave: 'agenda', nome: 'agenda e faltas', re: /agenda|agendamento|horario|marcar|remarcar|desmarc|falta(m)? |faltas|furo/, pergunta: () => 'E falta ou desmarcação em cima da hora acontece muito aí?' },
+  { chave: 'cobranca', nome: 'cobrança', re: /cobranc|cobrar|inadimpl|pagamento|mensalidade atrasad|calote|fiado/, pergunta: () => 'E hoje a cobrança é feita na mão, uma por uma?' },
+  { chave: 'clientes', nome: 'cliente novo', re: /cliente(s)? nov|aluno(s)? nov|paciente(s)? nov|movimento|vendas|vender|faturamento|faturar|fraco|parado|captar|captacao|lotar/, pergunta: () => 'E hoje cliente novo chega mais por indicação ou alguém acha vocês pelo Google?' },
+  { chave: 'google', nome: 'ser encontrado no Google', re: /google|maps|ser encontrad|me achar|nos achar|aparecer/, pergunta: (busca) => `Você já pesquisou "${busca}" no Google pra ver quem aparece?` },
+  { chave: 'divulgacao', nome: 'divulgação e Instagram', re: /instagram|insta\b|postar|post|conteudo|divulga|anuncio|trafego|marketing|redes sociais/, pergunta: () => 'E isso hoje traz cliente de verdade ou mais curtida?' },
+  { chave: 'organizacao', nome: 'organização e controle', re: /planilha|organiza|controle|financeiro|estoque|gestao|papelada|caderno|sistema/, pergunta: () => 'E hoje isso fica em planilha, caderno ou algum sistema?' },
+  { chave: 'equipe', nome: 'equipe', re: /funcionari|equipe|colaborador|contratar|treinar|sozinh/, pergunta: () => 'E o que você mais gostaria de tirar das suas mãos primeiro?' },
+];
+
+/** As dores que aparecem no texto, na ordem de DORES. */
+export function lerDores(texto) {
+  const t = sem(texto);
+  return DORES.filter((d) => d.re.test(t)).map((d) => d.chave);
 }
 
 /** O que a mensagem dela parece ser. A ordem importa: recusa e preço vencem elogio. */
@@ -113,11 +135,22 @@ export function decidir({ conversa, lead, texto, temPrevia }) {
   if ((conversa.respostasAgente || 0) >= LIMITE_RESPOSTAS) return passar('o agente já respondeu o bastante nesta conversa');
 
   if (tipo === 'quem') {
-    return { tipo, enviar: [{ texto: 'Sou o Gabriel, de Montes Claros. Crio páginas para profissionais de estética e saúde, e vi seu WhatsApp no link da bio do Instagram 🙂' }], etapa, avisar: 'normal', motivo: 'perguntou quem é: o agente se apresentou e manteve a etapa' };
+    return { tipo, enviar: [{ texto: 'Sou o Gabriel, de Montes Claros 🙂 Cuido da parte digital de empresas da região: atendimento no WhatsApp, Google, automação. Tô conversando com alguns donos pra entender o que mais pesa no dia a dia.' }], etapa, avisar: 'normal', motivo: 'perguntou quem é: o agente se apresentou e manteve a etapa' };
+  }
+
+  if (etapa === 'dor-aprofundada') {
+    const ditas = [...new Set([...(conversa.dores || []), ...lerDores(texto)])];
+    const nomes = ditas.map((k) => DORES.find((d) => d.chave === k)?.nome).filter(Boolean).join(', ');
+    return { ...passar(`aprofundou a dor (${nomes || 'ver a conversa'}): a proposta é sua`, [], 'urgente', 'yes'), dores: ditas };
   }
 
   if (etapa === 'elogio-enviado') {
     if (tipo === 'pergunta') return passar('respondeu ao elogio com uma pergunta: melhor o Gabriel', [], 'urgente', 'outra');
+    const dores = lerDores(texto);
+    if (dores.length) {
+      const dor = DORES.find((d) => d.chave === dores[0]);
+      return { tipo, enviar: [{ texto: `Entendi, ${dor.nome} pesa mesmo no dia a dia. ${dor.pergunta(busca)}` }], etapa: 'dor-aprofundada', avisar: 'normal', motivo: `disse a dor (${dores.map((k) => DORES.find((d) => d.chave === k).nome).join(', ')}): o agente aprofundou`, resultado: 'outra', dores };
+    }
     const abre = tipo === 'interesse' ? 'Que bom! 😄' : 'Entendi! 😄';
     return { tipo, enviar: [{ texto: `${abre} ${PERGUNTA_FILTRO}` }], etapa: 'filtro-enviado', avisar: 'normal', motivo: 'respondeu ao elogio: o agente fez o filtro (site ou anúncio?)', resultado: 'outra' };
   }

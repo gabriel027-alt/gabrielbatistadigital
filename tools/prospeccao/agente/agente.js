@@ -100,6 +100,7 @@ export function criarAgente({ ws, buscar = fetch, esperar = (ms) => new Promise(
     conversas.atualizar(conversa.id, (c) => ({
       ...c,
       etapa: d.etapa,
+      ...(d.dores ? { dores: d.dores } : {}),
       respostasAgente: (c.respostasAgente || 0) + enviados.length,
       historico: [...c.historico, ...enviados.map((t) => ({ de: 'agente', texto: t, em: new Date(ws.relogio()).toISOString() }))],
     }));

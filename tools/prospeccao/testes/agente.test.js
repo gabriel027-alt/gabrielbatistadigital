@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { classificar, decidir, buscaDoNicho, lerFiltro } from '../agente/cerebro.js';
+import { classificar, decidir, buscaDoNicho, lerFiltro, lerDores } from '../agente/cerebro.js';
 import { assinaturaValida, lerWebhook } from '../agente/whatsapp.js';
 import { criarAgente, mesmoNumero } from '../agente/agente.js';
 import { Workspace } from '../nucleo/workspace.js';
@@ -72,6 +72,26 @@ test('filtro do Oliveira: lê a resposta e decide sem confundir "já temos site"
   assert.equal(neutro.etapa, 'google-enviado', 'site sem dizer se funciona não é recusa');
   assert.equal(decidir({ conversa: { etapa: 'filtro-enviado', respostasAgente: 1 }, lead, texto: 'quanto custa?', temPrevia: true }).etapa, 'com-gabriel');
   assert.equal(decidir({ conversa: { etapa: 'filtro-enviado', respostasAgente: 1 }, lead, texto: 'Por quê?', temPrevia: true }).etapa, 'com-gabriel');
+});
+
+test('sondagem: o dono diz a dor, o agente espelha, aprofunda e passa a proposta para o Gabriel', () => {
+  assert.deepEqual(lerDores('Responder o WhatsApp, não dou conta'), ['atendimento']);
+  assert.deepEqual(lerDores('aluno novo tá fraco esse fim de ano'), ['clientes']);
+  assert.deepEqual(lerDores('a cobrança das mensalidades e a planilha'), ['cobranca', 'organizacao']);
+  assert.deepEqual(lerDores('Foi sim rsrs'), []);
+  const loja = { id: 'l', cidade: 'Montes Claros - MG', nicho: 'academia' };
+  let d = decidir({ conversa: { etapa: 'elogio-enviado' }, lead: loja, texto: 'Ah, responder o pessoal no WhatsApp, chega mensagem o dia todo', temPrevia: false });
+  assert.equal(d.etapa, 'dor-aprofundada');
+  assert.deepEqual(d.dores, ['atendimento']);
+  assert.match(d.enviar[0].texto, /^Entendi, atendimento no WhatsApp pesa mesmo/);
+  assert.match(d.enviar[0].texto, /fica pra depois\?$/);
+  d = decidir({ conversa: { etapa: 'dor-aprofundada', respostasAgente: 1, dores: ['atendimento'] }, lead: loja, texto: 'Fica pra depois, e às vezes perco aluno', temPrevia: false });
+  assert.equal(d.etapa, 'com-gabriel');
+  assert.equal(d.avisar, 'urgente');
+  assert.match(d.motivo, /atendimento no WhatsApp/);
+  const sem = decidir({ conversa: { etapa: 'elogio-enviado' }, lead: loja, texto: 'Obrigado!', temPrevia: false });
+  assert.equal(sem.etapa, 'filtro-enviado', 'sem dor dita, segue o filtro');
+  assert.equal(decidir({ conversa: { etapa: 'elogio-enviado' }, lead: loja, texto: 'Não tenho interesse', temPrevia: false }).etapa, 'encerrada');
 });
 
 test('nicho vira a busca do Google', () => {
