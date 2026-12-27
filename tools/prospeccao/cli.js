@@ -35,6 +35,16 @@ const comandos = {
     console.log(`${agente}: ${estado}`);
   },
   /**
+   * Deixa uma proposta na tela Cérebro para o Gabriel aprovar (radar, analista, jurídico):
+   * proposta --autor radar --arquivo "<afetado>" --mudanca "<o que mudar>" --prova "<fonte e o que diz>" [--risco "<se não mudar>"]
+   */
+  async proposta() {
+    const valor = (flag) => { const i = args.indexOf(flag); return i >= 0 ? args[i + 1] : undefined; };
+    const { adicionarProposta } = await import('./cerebro/leitor.js');
+    const p = adicionarProposta(ws(), { autor: valor('--autor') || 'analista', arquivo: valor('--arquivo'), mudanca: valor('--mudanca'), prova: valor('--prova'), risco: valor('--risco') });
+    console.log(p.repetida ? `Já existe uma proposta igual em aberto (${p.id}).` : `Proposta ${p.id} na tela Cérebro, esperando o Gabriel.`);
+  },
+  /**
    * Manda um texto ao Telegram do Gabriel (o resumo da caça diária): telegram "<texto>" ou telegram --arquivo <caminho>
    * Usa o bot e a conversa já guardados no cofre (Pulso → Como avisar). Nunca imprime o token.
    */

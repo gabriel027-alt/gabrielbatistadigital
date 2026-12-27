@@ -4,7 +4,9 @@ Feita pelo agente jurídico do cérebro (`.claude/agents/juridico.md`). **Não �
 
 Documentos: `CONTRATO-PAGINA-CLINICA.md` e `CONTRATO-ATENDENTE-WHATSAPP.md`.
 
-**Aplicado em 27/12, com o ok do Gabriel:** todos os textos sugeridos abaixo já estão nos dois contratos. Falta só a validação do advogado (perguntas no fim).
+**Aplicado em 27/12, com o ok do Gabriel:** todos os textos sugeridos abaixo já estão nos dois contratos.
+
+**Validação por advogado adiada (decisão do Gabriel, 27/12):** os contratos seguem com a revisão do agente jurídico, que revisa de novo sempre que o radar achar mudança de lei ou de política. As perguntas do fim ficam guardadas para quando houver o primeiro problema real, um cliente maior ou a abertura da ME.
 
 ## Resumo
 

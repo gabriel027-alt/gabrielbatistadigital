@@ -19,7 +19,7 @@ export const ORDEM_AGENTES = [
   { id: 'produtor', rotulo: 'Produtor', papel: 'página-prévia e vídeo do lead quente' },
   { id: 'revisor', rotulo: 'Revisor', papel: 'nota antes de qualquer "pronto"' },
   { id: 'analista', rotulo: 'Analista', papel: 'números de sexta e regras novas' },
-  { id: 'radar', rotulo: 'Radar', papel: 'novidades de IA para o negócio' },
+  { id: 'radar', rotulo: 'Radar', papel: 'políticas, leis, ferramentas e tendências' },
   { id: 'juridico', rotulo: 'Jurídico', papel: 'contratos e riscos pela lei brasileira' },
 ];
 
@@ -111,6 +111,19 @@ const arquivoPropostas = (ws) => path.join(ws.pasta, 'cerebro-propostas.json');
 /** Propostas do analista: [{id, arquivo, mudanca, prova, risco, criadaEm, decisao?, decididaEm?}]. */
 export function lerPropostas(ws) {
   try { return JSON.parse(lerTexto(arquivoPropostas(ws)) || '[]'); } catch { return []; }
+}
+
+/** Uma proposta nova do analista, do radar ou do jurídico, para o Gabriel aprovar na tela Cérebro. Repetida (mesma mudança no mesmo arquivo, ainda aberta) não entra de novo. */
+export function adicionarProposta(ws, { autor = 'analista', arquivo, mudanca, prova, risco = '' }) {
+  if (!String(arquivo || '').trim() || !String(mudanca || '').trim() || !String(prova || '').trim()) throw new Error('A proposta precisa de arquivo, mudança e prova.');
+  const lista = lerPropostas(ws);
+  const repetida = lista.find((p) => !p.decisao && p.arquivo === arquivo.trim() && p.mudanca === mudanca.trim());
+  if (repetida) return { ...repetida, repetida: true };
+  const p = { id: `prop_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, autor, arquivo: arquivo.trim(), mudanca: mudanca.trim(), prova: prova.trim(), risco: String(risco).trim(), criadaEm: new Date(ws.relogio()).toISOString() };
+  lista.push(p);
+  fs.writeFileSync(arquivoPropostas(ws), JSON.stringify(lista, null, 2));
+  ws.registro.anotar({ acao: 'cerebro-proposta-nova', ator: autor, alvo: p.id, detalhe: { arquivo: p.arquivo } });
+  return p;
 }
 
 export function decidirProposta(ws, id, decisao) {

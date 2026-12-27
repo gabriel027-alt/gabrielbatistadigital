@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { triarPlano, LIMITE_PLANO } from '../interface/pagina-cerebro.js';
-import { lerFrontmatter, lerAgentes, lerMemoria, lerIdeias, lerPropostas, decidirProposta, ORDEM_AGENTES, registrarExecucao, lerLinhaDoTempo } from '../cerebro/leitor.js';
+import { lerFrontmatter, lerAgentes, lerMemoria, lerIdeias, lerPropostas, decidirProposta, adicionarProposta, ORDEM_AGENTES, registrarExecucao, lerLinhaDoTempo } from '../cerebro/leitor.js';
 
 const alerta = (prioridade, chave, detalhe = '') => ({ prioridade, chave, titulo: chave, detalhe, link: '/' });
 
@@ -76,4 +76,15 @@ test('proposta: aprovar grava uma vez só', () => {
   assert.throws(() => decidirProposta(ws, 'p1', 'recusada'), /já foi decidida/);
   assert.throws(() => decidirProposta(ws, 'p2', 'aprovada'), /não encontrada/);
   assert.throws(() => decidirProposta(ws, 'p1', 'talvez'), /inválida/);
+});
+
+test('proposta nova do radar: entra uma vez, sem repetir a que está aberta', () => {
+  const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'cb-'));
+  const ws = { pasta, relogio: () => Date.parse('2026-12-28T10:00:00Z'), registro: { anotar: () => {} } };
+  const dados = { autor: 'radar', arquivo: 'docs/comercial/CONTRATO-ATENDENTE-WHATSAPP.md', mudanca: 'atualizar a cláusula 6 com a tabela nova da Meta', prova: 'documentação oficial da Meta' };
+  const p = adicionarProposta(ws, dados);
+  assert.equal(p.autor, 'radar');
+  assert.equal(adicionarProposta(ws, dados).repetida, true);
+  assert.equal(lerPropostas(ws).length, 1);
+  assert.throws(() => adicionarProposta(ws, { autor: 'radar', arquivo: 'x', mudanca: 'y' }), /prova/);
 });
