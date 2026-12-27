@@ -43,7 +43,9 @@ test('sequência: elogio → filtro → Google → prévia → Gabriel', () => {
 });
 
 test('preço, recusa e pergunta vão para o Gabriel sem inventar', () => {
-  assert.equal(decidir({ conversa: {}, lead, texto: 'quanto fica?', temPrevia: true }).etapa, 'com-gabriel');
+  const preco = decidir({ conversa: {}, lead, texto: 'quanto fica?', temPrevia: true });
+  assert.equal(preco.etapa, 'com-gabriel');
+  assert.doesNotMatch(preco.enviar[0].texto, /\?|página/, 'no preço, segura sem nova pergunta e sem "página" (27/12)');
   const r = decidir({ conversa: {}, lead, texto: 'não tenho interesse, obrigada', temPrevia: true });
   assert.equal(r.etapa, 'encerrada');
   assert.equal(r.resultado, 'no');

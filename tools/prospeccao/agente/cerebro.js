@@ -130,7 +130,7 @@ export function decidir({ conversa, lead, texto, temPrevia }) {
   }
 
   if (tipo === 'recusa') return { tipo, enviar: [{ texto: 'Imagina, obrigado pela atenção! Boa semana 🙂' }], etapa: 'encerrada', avisar: 'normal', motivo: 'recusou: o agente agradeceu e encerrou', resultado: 'no' };
-  if (tipo === 'preco') return passar('perguntou o preço: só o Gabriel fala de valor', [{ texto: 'Te passo certinho daqui a pouco 🙂 Você já tem alguma página ou seria a primeira?' }], 'urgente', 'yes');
+  if (tipo === 'preco') return passar('perguntou o preço: só o Gabriel fala de valor', [{ texto: 'Te passo certinho daqui a pouco 🙂 Depende do que faz mais sentido pra vocês, já te explico.' }], 'urgente', 'yes');
   if (tipo === 'robo') return passar('perguntou se é robô: o Gabriel assume', [{ texto: 'Aqui é o assistente do Gabriel no WhatsApp 🙂 Ele mesmo vai te responder em seguida.' }]);
 
   if ((conversa.respostasAgente || 0) >= LIMITE_RESPOSTAS) return passar('o agente já respondeu o bastante nesta conversa');
