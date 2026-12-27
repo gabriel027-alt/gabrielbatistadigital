@@ -9,6 +9,8 @@ import { registrarResultado } from '../regras/operacoes.js';
 import { enviarTelegram } from '../pulso/canais.js';
 import { decidir, ETAPAS } from './cerebro.js';
 import * as wa from './whatsapp.js';
+import * as cad from '../atendente/cadastro.js';
+import { criarAtendentes } from '../atendente/atendente.js';
 
 export const PORTA_AGENTE = 4320;
 const digitos = (s) => String(s || '').replace(/\D/g, '');
@@ -38,21 +40,33 @@ export function criarAgente({ ws, buscar = fetch, esperar = (ms) => new Promise(
   const lerTg = () => { try { return JSON.parse(fs.readFileSync(arqTelegram, 'utf8')); } catch { return { offset: 0, avisos: {} }; } };
   const salvarTg = (s) => fs.writeFileSync(arqTelegram, JSON.stringify(s, null, 2));
 
-  /** Manda o aviso; com `alvo` ({numero, teste}), guarda a quem ele se refere para a resposta do Gabriel. */
-  const avisar = async (texto, alvo = null, responderA = null) => {
+  /**
+   * Manda o aviso (por padrão ao Gabriel; `chatId` manda ao dono de um cliente). Com `alvo` ({numero, teste, cliente}),
+   * guarda a quem ele se refere para a resposta. O id da mensagem do Telegram só é único dentro da conversa: a chave é "chat:id".
+   */
+  const avisar = async (texto, alvo = null, responderA = null, chatId = null) => {
     const p = pv();
+    const chat = String(chatId || p.telegramChatId || '');
     try {
-      const id = await enviarTelegram({ token: p.telegramToken, chatId: p.telegramChatId, texto: alvo ? `${texto}\n\n↩️ Para responder, deslize esta mensagem para a esquerda (ou toque nela → Responder) e escreva.` : texto, responderA }, { buscar });
+      const id = await enviarTelegram({ token: p.telegramToken, chatId: chat, texto: alvo ? `${texto}\n\n↩️ Para responder, deslize esta mensagem para a esquerda (ou toque nela → Responder) e escreva.` : texto, responderA }, { buscar });
       if (alvo && id) {
         const s = lerTg();
-        s.avisos[id] = { numero: digitos(alvo.numero), teste: Boolean(alvo.teste) };
-        const ids = Object.keys(s.avisos).map(Number).sort((a, b) => a - b);
-        for (const velho of ids.slice(0, Math.max(0, ids.length - 300))) delete s.avisos[velho];
+        s.avisos[`${chat}:${id}`] = { numero: digitos(alvo.numero), teste: Boolean(alvo.teste), ...(alvo.cliente ? { cliente: alvo.cliente } : {}), em: ws.relogio() };
+        const chaves = Object.keys(s.avisos);
+        if (chaves.length > 300) for (const k of chaves.sort((a, b) => (s.avisos[a].em || 0) - (s.avisos[b].em || 0)).slice(0, chaves.length - 300)) delete s.avisos[k];
         salvarTg(s);
       }
       return id;
     } catch (e) { console.error(`[agente] Telegram: ${e.message}`); return null; }
   };
+  /** A quem se refere o aviso respondido (avisos antigos, de antes de 28/12, ficaram só com o id). */
+  const alvoDoAviso = (chatId, idAviso) => {
+    const s = lerTg();
+    return s.avisos[`${chatId}:${idAviso}`] || (String(chatId) === String(pv().telegramChatId) ? s.avisos[idAviso] : null) || null;
+  };
+
+  // Clientes do atendente: o mesmo servidor e o mesmo bot, separados pelo ID do número e pela conversa do dono.
+  const atendentes = criarAtendentes({ ws, buscar, esperar, avisar, chatGabriel: () => pv().telegramChatId });
 
   /** O lead dono do número; no modo de teste, o número do Gabriel vira uma doutora de mentira. */
   const acharLead = (numero) => {
@@ -76,6 +90,14 @@ export function criarAgente({ ws, buscar = fetch, esperar = (ms) => new Promise(
   const nomeDe = (achado, nome) => `${achado?.lead?.contatoNome || nome || 'Alguém'}${achado?.lead?.cidade ? ` (${String(achado.lead.cidade).split(/[-,/]/)[0].trim()})` : ''}${achado?.teste ? ' [TESTE]' : ''}`;
 
   async function tratarRecebida(m) {
+    // Mensagem num número de cliente: vai para o atendente dele. Sem ID (testes antigos) ou no número do Gabriel: prospecção.
+    const meu = String(pv().agenteNumeroId || '');
+    if (m.numeroId && m.numeroId !== meu) {
+      const cfg = cad.porNumeroId(ws, m.numeroId);
+      if (cfg) return atendentes.tratarRecebida(cfg, m);
+      await avisar(`📩 Chegou mensagem num número que não é o seu nem de um cliente cadastrado (ID ${m.numeroId}). Ninguém respondeu.`);
+      return { acao: 'numero-desconhecido' };
+    }
     const achado = acharLead(m.de);
     if (!achado) {
       await avisar(`📩 Número fora da prospecção escreveu (${m.nome || 'sem nome'}):\n"${m.texto || `(${m.tipo})`}"\n\nO agente não responde quem não é lead.`, { numero: m.de });
@@ -153,17 +175,29 @@ export function criarAgente({ ws, buscar = fetch, esperar = (ms) => new Promise(
   async function tratarTelegram(u) {
     const p = pv();
     const msg = u.message;
-    if (!msg || String(msg.chat?.id) !== String(p.telegramChatId)) return { acao: 'ignorada' };
+    if (!msg) return { acao: 'ignorada' };
+    const chatId = String(msg.chat?.id ?? '');
     const texto = String(msg.text || '').trim();
+    // O dono de um cliente liga os avisos mandando "/start <código>" ao bot.
+    const codigo = texto.match(/^\/start\s+(\S+)/)?.[1];
+    if (codigo) {
+      const cfg = await atendentes.vincular({ chatId, codigo, responderA: msg.message_id });
+      return cfg ? { acao: 'vinculado', cliente: cfg.id } : { acao: 'ignorada' };
+    }
+    const ehGabriel = chatId === String(p.telegramChatId);
+    if (!ehGabriel && !cad.porChat(ws, chatId).length) return { acao: 'ignorada' };
+    const responderAqui = (t) => avisar(t, null, msg.message_id, chatId);
     if (!texto || texto.startsWith('/')) {
-      if (!texto) await avisar('Por aqui só vai texto. Foto, áudio ou vídeo: mande você pelo WhatsApp de outro número ou me peça no Claude.', null, msg.message_id);
+      if (!texto) await responderAqui(ehGabriel ? 'Por aqui só vai texto. Foto, áudio ou vídeo: mande você pelo WhatsApp de outro número ou me peça no Claude.' : 'Por aqui só vai texto.');
       return { acao: 'sem-texto' };
     }
-    const alvo = msg.reply_to_message ? lerTg().avisos[msg.reply_to_message.message_id] : null;
+    const alvo = msg.reply_to_message ? alvoDoAviso(chatId, msg.reply_to_message.message_id) : null;
     if (!alvo) {
-      await avisar('Não sei para quem é. Deslize para a esquerda o aviso da pessoa (ou toque nele → Responder) e escreva de novo.', null, msg.message_id);
+      await responderAqui('Não sei para quem é. Deslize para a esquerda o aviso da pessoa (ou toque nele → Responder) e escreva de novo.');
       return { acao: 'sem-alvo' };
     }
+    if (alvo.cliente) return atendentes.tratarRespostaDono({ chatId, texto, alvo, responderA: msg.message_id });
+    if (!ehGabriel) return { acao: 'ignorada' };
     const c = conversas.todos().find((x) => mesmoNumero(x.numero, alvo.numero));
     const ultimaDela = [...(c?.historico || [])].reverse().find((h) => h.de === 'ela');
     if (ultimaDela && ws.relogio() - Date.parse(ultimaDela.em) > 24 * 3600_000) {
@@ -242,7 +276,7 @@ export function criarAgente({ ws, buscar = fetch, esperar = (ms) => new Promise(
     });
   }
 
-  return { processar, servidor, conversas, tratarRecebida, tratarTelegram, ouvirTelegram };
+  return { processar, servidor, conversas, atendentes, tratarRecebida, tratarTelegram, ouvirTelegram };
 }
 
 /** Gera o token de verificação do webhook na primeira vez (não é segredo forte, mas fica no cofre). */

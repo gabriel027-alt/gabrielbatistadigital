@@ -346,6 +346,128 @@ const comandos = {
     const t = textoManha(montarPulso(ws()));
     console.log(`${t.titulo}\n\n${t.corpo}`);
   },
+  /**
+   * Clientes do atendente de WhatsApp (dados no workspace, fora do Git):
+   * atendente lista · novo <id> "<Nome>" · numero <id> <numeroId> [wabaId] · token <id> (lê do stdin) · assinar <id>
+   * · conferir <id> · ligar <id> · pausar <id> · testar <id> "<msg>" ["<msg>"…] [--hora AAAA-MM-DDTHH:MM]
+   * · relatorio <id> [AAAA-MM] · encerrar <id> --confirmar
+   */
+  async atendente() {
+    const cad = await import('./atendente/cadastro.js');
+    const { responder, validarRoteiro } = await import('./atendente/roteiro.js');
+    const { relatorioDoMes } = await import('./atendente/atendente.js');
+    const { VERSAO_GRAPH } = await import('./agente/whatsapp.js');
+    const w = ws();
+    const [sub, id, ...resto] = args.filter((a, i) => !a.startsWith('--') && args[i - 1] !== '--hora');
+    const precisa = () => { const c = cad.obter(w, id); if (!c) throw new Error(`Não achei o cliente "${id || ''}". Veja: atendente lista`); return c; };
+    const linkBot = async (codigo) => {
+      try {
+        const r = await fetch(`https://api.telegram.org/bot${w.privado().telegramToken}/getMe`);
+        const j = await r.json();
+        if (j.ok) return `https://t.me/${j.result.username}?start=${codigo}`;
+      } catch { /* sem rede */ }
+      return `abra o bot do Telegram e mande: /start ${codigo}`;
+    };
+    const graph = async (caminho, token, metodo = 'GET') => {
+      const r = await fetch(`https://graph.facebook.com/${VERSAO_GRAPH}/${caminho}`, { method: metodo, headers: { Authorization: `Bearer ${token}` } });
+      return r.json().catch(() => ({}));
+    };
+    const pendencias = (c) => [
+      ...validarRoteiro(c.roteiro).map((e) => `roteiro: ${e}`),
+      ...(c.numeroId ? [] : ['ID do número (atendente numero)']),
+      ...(cad.tokenDe(w, c) ? [] : ['token (atendente token)']),
+      ...(c.telegramChatId ? [] : ['o dono ligar os avisos no Telegram']),
+    ];
+
+    if (!sub || sub === 'lista') {
+      const todos = cad.listar(w);
+      if (!todos.length) return console.log('Nenhum cliente do atendente ainda. Crie com: atendente novo <id> "<Nome do negócio>"');
+      for (const c of todos) console.log(`${c.id} · ${c.nome} · ${c.ativo ? 'LIGADO' : 'pausado'} · número ${c.numeroId || '—'} · avisos ${c.telegramChatId ? 'ok' : 'faltam'}${pendencias(c).length ? ` · falta: ${pendencias(c).join('; ')}` : ''}`);
+      return;
+    }
+    if (sub === 'novo') {
+      const c = cad.criar(w, { id, nome: resto.join(' ') });
+      console.log(`Cliente "${c.id}" criado (pausado). Roteiro para preencher com o dono: ${path.join(cad.pastaDoCliente(w, c.id), 'config.json')}`);
+      console.log(`Link para o dono ligar os avisos no Telegram: ${await linkBot(c.codigoTelegram)}`);
+      console.log('Depois: atendente numero <id> <numeroId> · token (se o cliente não compartilhou a conta com o seu usuário do sistema) · assinar · conferir · testar · ligar');
+      return;
+    }
+    if (sub === 'numero') {
+      precisa();
+      const [numeroId, wabaId = ''] = resto;
+      if (!/^\d{6,}$/.test(String(numeroId || ''))) throw new Error('uso: atendente numero <id> <numeroId> [wabaId] (o ID do número fica no WhatsApp Manager → Números de telefone)');
+      const dono = cad.listar(w).find((x) => x.numeroId === numeroId && x.id !== id);
+      if (dono || numeroId === String(w.privado().agenteNumeroId || '')) throw new Error('Esse ID de número já é seu ou de outro cliente.');
+      cad.atualizar(w, id, { numeroId, ...(wabaId ? { wabaId } : {}) });
+      return console.log(`Número salvo em "${id}".`);
+    }
+    if (sub === 'token') {
+      precisa();
+      if (process.stdin.isTTY) throw new Error('Mande o token pelo stdin, sem aparecer na tela. No PowerShell: Get-Clipboard | node tools/prospeccao/cli.js atendente token <id>');
+      let t = ''; for await (const parte of process.stdin) t += parte;
+      cad.salvarToken(w, id, t);
+      return console.log(`Token de "${id}" guardado no cofre.`);
+    }
+    if (sub === 'assinar') {
+      const c = precisa();
+      if (!c.wabaId) throw new Error('Falta o ID da conta do WhatsApp (WABA): atendente numero <id> <numeroId> <wabaId>');
+      const j = await graph(`${c.wabaId}/subscribed_apps`, cad.tokenDe(w, c), 'POST');
+      return console.log(j.success ? `A conta de "${id}" agora manda as mensagens para o agente.` : `Não deu: ${j.error?.message || JSON.stringify(j)}`);
+    }
+    if (sub === 'conferir') {
+      const c = precisa();
+      const token = cad.tokenDe(w, c);
+      if (c.numeroId && token) {
+        const n = await graph(`${c.numeroId}?fields=display_phone_number,verified_name,status,name_status,platform_type`, token);
+        console.log(n.error ? `Número: ${n.error.message}` : `Número: ${n.verified_name} · ${n.status} · ${n.platform_type} · nome ${n.name_status}`);
+      }
+      if (c.wabaId && token) {
+        const a = await graph(`${c.wabaId}/subscribed_apps`, token);
+        console.log(a.error ? `Assinatura: ${a.error.message}` : `Assinatura: ${(a.data || []).length ? 'o app recebe as mensagens' : 'falta (atendente assinar)'}`);
+      }
+      const p = pendencias(c);
+      return console.log(p.length ? `Falta: ${p.join('; ')}` : 'Tudo pronto para ligar (atendente ligar).');
+    }
+    if (sub === 'ligar') {
+      const c = precisa();
+      const p = pendencias(c);
+      if (p.length) throw new Error(`Ainda não dá para ligar. Falta: ${p.join('; ')}`);
+      cad.atualizar(w, id, { ativo: true });
+      return console.log(`Atendente de "${c.nome}" ligado. O servidor do agente (tarefa do Windows) já atende o número.`);
+    }
+    if (sub === 'pausar') {
+      precisa();
+      cad.atualizar(w, id, { ativo: false });
+      return console.log(`Atendente de "${id}" pausado: as mensagens só são repassadas ao dono.`);
+    }
+    if (sub === 'testar') {
+      const c = precisa();
+      const iHora = args.indexOf('--hora');
+      const agora = iHora >= 0 ? Date.parse(`${args[iHora + 1]}:00-03:00`) : Date.now();
+      if (!resto.length) throw new Error('uso: atendente testar <id> "<mensagem>" ["<mensagem>"…] [--hora 2026-12-28T23:00]');
+      let conversa = { etapa: 'atendendo' };
+      for (const texto of resto) {
+        const d = responder({ roteiro: c.roteiro, conversa, texto, agora });
+        console.log(`\n> ${texto}`);
+        for (const e of d.enviar) console.log(`  ${e}`);
+        console.log(`  [${d.intencao} · ${d.etapa}${d.avisar !== 'nada' ? ` · avisa o dono (${d.avisar}): ${d.motivo}` : ''}]`);
+        conversa = { ...conversa, ...d.estado, etapa: d.etapa, ultimaIntencao: d.intencao, ...(d.etapa === 'com-dono' && conversa.etapa !== 'com-dono' ? { passouEm: new Date(agora).toISOString() } : {}) };
+      }
+      return;
+    }
+    if (sub === 'relatorio') {
+      const c = precisa();
+      const mes = resto[0] || new Date().toISOString().slice(0, 7);
+      return console.log(relatorioDoMes(w, c, mes).texto);
+    }
+    if (sub === 'encerrar') {
+      precisa();
+      if (!args.includes('--confirmar')) throw new Error(`Isso apaga as conversas e o token de "${id}" (fim do contrato, LGPD). O número continua do cliente. Para confirmar: atendente encerrar ${id} --confirmar`);
+      cad.encerrar(w, id);
+      return console.log(`"${id}" encerrado: conversas e token apagados. Lembre de tirar o seu acesso da conta da Meta do cliente.`);
+    }
+    throw new Error('uso: atendente lista | novo | numero | token | assinar | conferir | ligar | pausar | testar | relatorio | encerrar');
+  },
   /** Gera agora a folha do dia para o celular (workspace e Drive). A rotina dos avisos já faz isso nos dias úteis. */
   async folha() {
     const { gravarFolha } = await import('./pulso/folha-do-dia.js');
@@ -356,7 +478,7 @@ const comandos = {
 };
 
 if (!comandos[comando]) {
-  console.log('Comandos: rodada [--maximo N] [--forcar] · backup [destino] · restaurar <arquivo> <pasta> · verificar-segredos [--preparados] · instalar-hook · resumo · pulso · avisos [--teste|--manha|--fim] · folha · pedir <leadId> · importar <leadId> · registro');
+  console.log('Comandos: rodada [--maximo N] [--forcar] · backup [destino] · restaurar <arquivo> <pasta> · verificar-segredos [--preparados] · instalar-hook · resumo · pulso · avisos [--teste|--manha|--fim] · folha · pedir <leadId> · importar <leadId> · registro · atendente <lista|novo|numero|token|assinar|conferir|ligar|pausar|testar|relatorio|encerrar>');
   process.exitCode = comando ? 1 : 0;
 } else {
   try {

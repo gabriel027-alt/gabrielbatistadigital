@@ -35,7 +35,13 @@ Tudo na `revisao-site`, sem deploy; 327 testes (`npm.cmd run prospeccao:test`). 
   - **Preço:** implantação de R$ 1.997 (R$ 1.497 para os 3 primeiros, em troca de depoimento) e R$ 497 por mês, sem fidelidade, com aviso de 30 dias. Pacote com o acompanhamento: R$ 797.
   - **Regras:** desconto só na implantação, nunca na mensalidade; nada de mês grátis; teto de 10 a 12 clientes. Se ninguém fechar até 31/01, rever o preço.
   - **Como entra:** primeiro para quem fechou a página, depois da entrega; depois para quem diz na sondagem que a dor é atendimento.
-  - **Antes de vender:** a ferramenta precisa atender mais de um cliente e precisa de um servidor com custo aprovado.
+  - **Antes de vender:** falta um servidor com custo aprovado e o contrato lido por advogado. A parte de vários clientes já está pronta (veja abaixo).
+  - **Vários clientes (27/12, à noite):** fica em `tools/prospeccao/atendente/` (`roteiro.js`, `cadastro.js`, `atendente.js`), com 337 testes.
+    - **Como roteia:** o mesmo servidor do agente separa as mensagens pelo ID do número, que a Meta manda em cada webhook. O número do Gabriel segue na prospecção; o número de um cliente vai para o roteiro dele.
+    - **Roteiro:** regras fixas, sem IA. Saudação, respostas por palavra, horário com funcionamento, valores só se o dono autorizar, convite e fechamento. Reclamação, pedido de pessoa, preço não autorizado, mídia e "não entendi" duas vezes passam ao dono. Com o dono, o atendente fica quieto e volta a atender depois de 12 horas sem resposta dele.
+    - **Avisos:** o dono liga os avisos com `/start <código>` no bot do Telegram e responde deslizando o aviso, dentro das 24 horas.
+    - **Dados:** ficam no workspace, em `atendentes/<id>/`, fora do Git. O token vai para o cofre; sem token próprio, usa o do usuário do sistema do Gabriel.
+    - **Comandos:** `node tools/prospeccao/cli.js atendente lista | novo | numero | token | assinar | conferir | ligar | pausar | testar | relatorio | encerrar`. `ligar` exige o roteiro preenchido, o número, o token e os avisos do dono. `encerrar --confirmar` apaga as conversas e o token (LGPD).
   - **Meta:** desde 01/10/2026 ela cobra também as respostas, com 1.000 grátis por mês por número. Sem forma de pagamento, pode parar de entregar. **Pendência do Gabriel:** cadastrar um cartão no WhatsApp Manager do chip novo.
 - **Rotas de saída (27/12):** tudo do cliente fica no nome dele (domínio, hospedagem, chip, conta da Meta, Google), e o Gabriel entra só como administrador. Está em `docs/comercial/`:
   - `CONTRATO-ATENDENTE-WHATSAPP.md`, novo;

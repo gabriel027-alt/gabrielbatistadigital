@@ -60,7 +60,7 @@ Nasce do agente que já roda no chip novo. Entra quando a dor dita é atendiment
 
 **Ainda falta antes de vender (decisões e trabalho):**
 1. ~~Preço~~: decidido em 27/12 (acima).
-2. A ferramenta hoje atende um número só (o do Gabriel): para cada cliente, separar regras, número, token e aviso.
+2. ~~Vários clientes~~: feito em 27/12 (`tools/prospeccao/atendente/`, comandos `cli atendente …`). Cada cliente tem roteiro, número, token e aviso do dono próprios.
 3. Onde roda: no notebook só serve para teste; cliente pede servidor (VPS) com custo mensal, aprovado antes.
 4. Contrato simples com o que o agente faz e não faz, e quem responde pelo número (LGPD).
 

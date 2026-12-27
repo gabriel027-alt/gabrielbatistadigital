@@ -61,12 +61,14 @@ export function lerWebhook(json) {
   for (const entrada of json?.entry || []) {
     for (const mudanca of entrada.changes || []) {
       const v = mudanca.value || {};
+      // O ID do número que recebeu: é por ele que o servidor sabe se é o número do Gabriel ou o de um cliente.
+      const numeroId = v.metadata?.phone_number_id ? String(v.metadata.phone_number_id) : '';
       const nomes = Object.fromEntries((v.contacts || []).map((c) => [c.wa_id, c.profile?.name || '']));
       for (const m of v.messages || []) {
         const texto = m.text?.body || m.button?.text || m.interactive?.button_reply?.title || m.interactive?.list_reply?.title || m.image?.caption || '';
-        recebidas.push({ de: m.from, id: m.id, texto, tipo: m.type, nome: nomes[m.from] || '', em: Number(m.timestamp || 0) * 1000 });
+        recebidas.push({ de: m.from, id: m.id, texto, tipo: m.type, nome: nomes[m.from] || '', em: Number(m.timestamp || 0) * 1000, numeroId });
       }
-      for (const m of v.message_echoes || []) doGabriel.push({ para: m.to, texto: m.text?.body || `(${m.type})` });
+      for (const m of v.message_echoes || []) doGabriel.push({ para: m.to, texto: m.text?.body || `(${m.type})`, numeroId });
       for (const s of v.statuses || []) if (s.status === 'failed') falhas.push(`${s.recipient_id}: ${s.errors?.[0]?.title || 'falhou'}`);
     }
   }
