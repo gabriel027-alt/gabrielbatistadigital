@@ -116,7 +116,10 @@ export function responder({ roteiro = {}, conversa = {}, texto = '', agora = Dat
   if (casadas.length) {
     const convite = !estado.convidou && r.convite ? r.convite : null;
     if (convite) { estado.convidou = true; estado.aguardandoConvite = true; }
-    return resultado(`resposta:${casadas[0].assunto}`, [saudacao, ...casadas.slice(0, 2).map((x) => x.texto), convite], 'atendendo', 'nada', `Respondeu: ${casadas.slice(0, 2).map((x) => x.assunto).join(', ')}`);
+    // "Quanto custa o botox?": o assunto casa, mas a pergunta é de valor; com valores autorizados, manda os dois.
+    const comPreco = PADROES.preco.test(t) && r.precos?.autorizado;
+    const textos = comPreco ? [casadas[0].texto, r.precos.texto] : casadas.slice(0, 2).map((x) => x.texto);
+    return resultado(`resposta:${casadas[0].assunto}`, [saudacao, ...textos, convite], 'atendendo', 'nada', `Respondeu: ${comPreco ? `${casadas[0].assunto} e valores` : casadas.slice(0, 2).map((x) => x.assunto).join(', ')}`);
   }
   if (PADROES.horario.test(t)) return resultado('horario', [saudacao, r.horario?.texto], 'atendendo', 'nada', 'Respondeu o horário');
   if (PADROES.robo.test(t)) return resultado('robo', [r.robo], 'atendendo', 'nada', 'Perguntou se é robô');

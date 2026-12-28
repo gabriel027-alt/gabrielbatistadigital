@@ -22,7 +22,7 @@ export function criarAtendentes({ ws, buscar = fetch, esperar = (ms) => new Prom
     const alvoCompleto = alvo ? { ...alvo, cliente: cfg.id } : null;
     if (cfg.telegramChatId) await avisar(texto, alvoCompleto, null, cfg.telegramChatId);
     if (cfg.copiaGabriel || !cfg.telegramChatId) {
-      const falta = cfg.telegramChatId ? '' : `\n\n(O dono ainda não ligou os avisos: ele abre o bot e manda /start ${cfg.codigoTelegram}.)`;
+      const falta = cfg.telegramChatId || cfg.demo ? '' : `\n\n(O dono ainda não ligou os avisos: ele abre o bot e manda /start ${cfg.codigoTelegram}.)`;
       await avisar(`[${cfg.nome}] ${texto}${falta}`, alvoCompleto, null, chatGabriel());
     }
   }
@@ -90,8 +90,8 @@ export function criarAtendentes({ ws, buscar = fetch, esperar = (ms) => new Prom
   }
 
   /** O dono (ou o Gabriel) respondeu a um aviso: vai para a pessoa pelo número do cliente, dentro das 24 horas. */
-  async function tratarRespostaDono({ chatId, texto, alvo, responderA }) {
-    const cfg = cad.obter(ws, alvo.cliente);
+  async function tratarRespostaDono({ chatId, texto, alvo, responderA, cfgExtra = null }) {
+    const cfg = cfgExtra || cad.obter(ws, alvo.cliente);
     const responderNoChat = (t) => avisar(t, null, responderA, chatId);
     if (!cfg) { await responderNoChat('Esse cliente não está mais cadastrado. Não enviei.'); return { acao: 'sem-cliente' }; }
     const autorizado = [cfg.telegramChatId, chatGabriel()].filter(Boolean).map(String).includes(String(chatId));

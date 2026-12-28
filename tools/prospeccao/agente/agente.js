@@ -11,6 +11,7 @@ import { decidir, ETAPAS } from './cerebro.js';
 import * as wa from './whatsapp.js';
 import * as cad from '../atendente/cadastro.js';
 import { criarAtendentes } from '../atendente/atendente.js';
+import * as demo from '../atendente/demo.js';
 
 export const PORTA_AGENTE = 4320;
 const digitos = (s) => String(s || '').replace(/\D/g, '');
@@ -89,6 +90,41 @@ export function criarAgente({ ws, buscar = fetch, esperar = (ms) => new Promise(
 
   const nomeDe = (achado, nome) => `${achado?.lead?.contatoNome || nome || 'Alguém'}${achado?.lead?.cidade ? ` (${String(achado.lead.cidade).split(/[-,/]/)[0].trim()})` : ''}${achado?.teste ? ' [TESTE]' : ''}`;
 
+  /**
+   * Demonstração ao vivo no número do Gabriel: "demonstração" abre, "SAIR" fecha, e até lá (ou por 24 horas)
+   * a pessoa conversa com o atendente da clínica de exemplo. Devolve null quando a mensagem não é da demonstração.
+   */
+  async function tratarDemo(m) {
+    const p = pv();
+    const cfg = demo.cfgDemo(p);
+    const col = atendentes.conversasDe(cfg);
+    const c = col.todos().find((x) => mesmoNumero(x.numero, m.de));
+    const ultima = c ? Date.parse([...(c.historico || [])].at(-1)?.em || 0) || 0 : 0;
+    const ativa = c && c.etapa !== 'encerrada' && ws.relogio() - ultima < demo.DURACAO_DEMO_MS;
+    const enviar = (texto) => wa.enviarTexto({ token: p.agenteToken, numeroId: p.agenteNumeroId, para: m.de, texto }, opcoes);
+    const agora = new Date(ws.relogio()).toISOString();
+
+    if (ativa && demo.ehSairDemo(m.texto)) {
+      try { await enviar(demo.SAIDA_DEMO); } catch (e) { console.error(`[agente] demonstração: ${e.message}`); }
+      col.atualizar(c.id, (x) => ({ ...x, etapa: 'encerrada', vistos: [...(x.vistos || []), m.id].slice(-50), historico: [...(x.historico || []), { de: 'cliente', texto: m.texto, em: agora }, { de: 'atendente', texto: demo.SAIDA_DEMO, em: agora }] }));
+      await avisar(`👋 [Demonstração] ${m.nome || 'Alguém'} saiu da demonstração. Ela fica com você: responda deslizando este aviso, se quiser.`, { numero: m.de, cliente: 'demo' });
+      return { acao: 'demo-saiu' };
+    }
+    if (ativa) return atendentes.tratarRecebida(cfg, m);
+    if (!demo.ehGatilhoDemo(m.texto)) return null;
+
+    try { await enviar(demo.ABERTURA_DEMO); } catch (e) {
+      await avisar(`⚠️ [Demonstração] ${m.nome || 'Alguém'} pediu a demonstração, mas o envio falhou: ${e.message}`, { numero: m.de });
+      return { acao: 'erro', erro: e.message };
+    }
+    const historico = [{ de: 'cliente', texto: m.texto, em: agora }, { de: 'atendente', texto: demo.ABERTURA_DEMO, em: agora }];
+    if (c) col.atualizar(c.id, (x) => ({ ...x, etapa: 'atendendo', saudou: true, convidou: false, semEntender: 0, ultimaIntencao: null, ultimaDoDono: null, vistos: [...(x.vistos || []), m.id].slice(-50), historico: [...(x.historico || []), ...historico] }));
+    else col.inserir({ numero: digitos(m.de), nome: m.nome || '', etapa: 'atendendo', saudou: true, historico, vistos: [m.id], passagens: [] });
+    ws.registro.anotar({ acao: 'demo-aberta', regra: 'atendente-so-fala-o-aprovado', ator: 'atendente', alvo: 'demo', detalhe: {} });
+    await avisar(`👀 [Demonstração] ${m.nome || 'Alguém'} abriu a demonstração do atendente:\n"${m.texto}"\n\nÉ sinal de interesse. Eu te aviso se pedir para fechar ou falar com você.`, { numero: m.de, cliente: 'demo' });
+    return { acao: 'demo-aberta' };
+  }
+
   async function tratarRecebida(m) {
     // Mensagem num número de cliente: vai para o atendente dele. Sem ID (testes antigos) ou no número do Gabriel: prospecção.
     const meu = String(pv().agenteNumeroId || '');
@@ -98,6 +134,8 @@ export function criarAgente({ ws, buscar = fetch, esperar = (ms) => new Promise(
       await avisar(`📩 Chegou mensagem num número que não é o seu nem de um cliente cadastrado (ID ${m.numeroId}). Ninguém respondeu.`);
       return { acao: 'numero-desconhecido' };
     }
+    const emDemo = await tratarDemo(m);
+    if (emDemo) return emDemo;
     const achado = acharLead(m.de);
     if (!achado) {
       await avisar(`📩 Número fora da prospecção escreveu (${m.nome || 'sem nome'}):\n"${m.texto || `(${m.tipo})`}"\n\nO agente não responde quem não é lead.`, { numero: m.de });
@@ -196,7 +234,7 @@ export function criarAgente({ ws, buscar = fetch, esperar = (ms) => new Promise(
       await responderAqui('Não sei para quem é. Deslize para a esquerda o aviso da pessoa (ou toque nele → Responder) e escreva de novo.');
       return { acao: 'sem-alvo' };
     }
-    if (alvo.cliente) return atendentes.tratarRespostaDono({ chatId, texto, alvo, responderA: msg.message_id });
+    if (alvo.cliente) return atendentes.tratarRespostaDono({ chatId, texto, alvo, responderA: msg.message_id, cfgExtra: alvo.cliente === 'demo' ? demo.cfgDemo(p) : null });
     if (!ehGabriel) return { acao: 'ignorada' };
     const c = conversas.todos().find((x) => mesmoNumero(x.numero, alvo.numero));
     const ultimaDela = [...(c?.historico || [])].reverse().find((h) => h.de === 'ela');
