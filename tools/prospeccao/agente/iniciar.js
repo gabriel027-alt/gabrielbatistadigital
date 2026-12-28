@@ -38,14 +38,20 @@ console.log('[agente] escutando as suas respostas no Telegram');
 async function atualizarCallback(url) {
   const q = ws.privado();
   if (!q.agenteAppId || !q.agenteAppSecret) return console.log('[agente] cole a URL acima na Meta (Webhook), porque falta o ID do app para atualizar sozinho.');
-  // Espera o túnel responder antes de pedir a verificação à Meta.
-  await new Promise((r) => setTimeout(r, 8000));
   const corpo = new URLSearchParams({ object: 'whatsapp_business_account', callback_url: url, verify_token: verify, fields: 'messages', access_token: `${q.agenteAppId}|${q.agenteAppSecret}` });
-  try {
-    const r = await fetch(`https://graph.facebook.com/v24.0/${q.agenteAppId}/subscriptions`, { method: 'POST', body: corpo });
-    const j = await r.json();
-    console.log(j.success ? '[agente] a Meta já está usando o endereço novo do túnel' : `[agente] não consegui atualizar a Meta: ${j.error?.message}`);
-  } catch (e) { console.log(`[agente] não consegui atualizar a Meta: ${e.message}`); }
+  // O endereço novo do túnel às vezes leva um minuto para existir na internet (a Meta responde "Failed to resolve host"):
+  // tenta de novo, com espera crescente, por uns 8 minutos. Sem isso, a Meta fica no endereço velho e nada chega.
+  const esperas = [8, 20, 30, 45, 60, 90, 120, 120];
+  for (let i = 0; i < esperas.length; i += 1) {
+    await new Promise((r) => setTimeout(r, esperas[i] * 1000));
+    try {
+      const r = await fetch(`https://graph.facebook.com/v24.0/${q.agenteAppId}/subscriptions`, { method: 'POST', body: corpo });
+      const j = await r.json();
+      if (j.success) return console.log('[agente] a Meta já está usando o endereço novo do túnel');
+      console.log(`[agente] não consegui atualizar a Meta (tentativa ${i + 1} de ${esperas.length}): ${j.error?.message}`);
+    } catch (e) { console.log(`[agente] não consegui atualizar a Meta (tentativa ${i + 1} de ${esperas.length}): ${e.message}`); }
+  }
+  console.log('[agente] desisti de atualizar a Meta: as mensagens não chegam até o agente reiniciar (a tarefa do Windows religa em até 15 minutos se ele cair; reinicie à mão se não).');
 }
 
 const cloudflared = [path.join(os.homedir(), 'GB-Digital', 'bin', 'cloudflared.exe')].find((c) => fs.existsSync(c));
