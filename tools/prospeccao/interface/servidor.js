@@ -21,6 +21,8 @@ import { PONTOS } from '../diagnostico/especialista.js';
 import { paginaDiagnostico } from './pagina-diagnostico.js';
 import { paginaPulso } from './pagina-pulso.js';
 import { paginaCerebro } from './pagina-cerebro.js';
+import { paginaConversas } from './pagina-conversas.js';
+import { responder as responderCaixa } from '../agente/caixa.js';
 import { decidirProposta } from '../cerebro/leitor.js';
 import { verificarAvisos } from '../pulso/avisos.js';
 import { descobrirConversaTelegram } from '../pulso/canais.js';
@@ -82,7 +84,7 @@ const CABECALHOS = {
  * Servidor local: escuta só em 127.0.0.1, exige PIN, confere Host/Origin e token CSRF em todo POST.
  * @param {{ws:any, porta?:number, buscaFn?:Function, sessaoHoras?:number}} opcoes
  */
-export function criarServidor({ ws, porta = 4317, buscaFn = executarBusca, sessaoHoras = 12, ocrFn = lerTextoDaImagem, avisosFn = verificarAvisos, telegramFn = descobrirConversaTelegram }) {
+export function criarServidor({ ws, porta = 4317, buscaFn = executarBusca, sessaoHoras = 12, ocrFn = lerTextoDaImagem, avisosFn = verificarAvisos, telegramFn = descobrirConversaTelegram, buscarWhatsapp = fetch }) {
   // Workspace antigo: limpeza residencial sai da rotação e a proposta nova fica aguardando aprovação.
   migrarRotacao(ws);
   const pin = new Pin(ws.pasta, ws.relogio);
@@ -195,7 +197,8 @@ export function criarServidor({ ws, porta = 4317, buscaFn = executarBusca, sessa
       }
       if (rota === '/registro') return enviar(res, 200, String(paginaRegistro(ctx)));
       if (rota === '/configuracoes') return enviar(res, 200, String(paginaConfiguracoes(ctx)));
-      if (rota === '/conversas' || rota === '/respostas') return enviar(res, 200, String(paginaFase2(ctx, rota.slice(1))));
+      if (rota === '/conversas') return enviar(res, 200, String(paginaConversas(ctx, { chave: url.searchParams.get('c') || '', aviso: url.searchParams.get('ok'), erro: url.searchParams.get('erro') })));
+      if (rota === '/respostas') return enviar(res, 200, String(paginaFase2(ctx, rota.slice(1))));
       if ((m = rota.match(/^\/lead\/([a-z0-9_]+)$/))) {
         const p = paginaLead(ctx, m[1], { editar: url.searchParams.get('editar') === '1', instrucao: url.searchParams.get('instrucao') === '1' ? sessao.ultimaInstrucao : null, erro: url.searchParams.get('erro') });
         return p ? enviar(res, 200, String(p)) : enviar(res, 404, 'Lead não encontrado', 'text/plain');
@@ -300,13 +303,20 @@ export function criarServidor({ ws, porta = 4317, buscaFn = executarBusca, sessa
       ws.registro.anotar({ acao: 'agente-configurado', regra: 'configuracoes', ator: 'usuario' });
       return voltar('/configuracoes#agente');
     }
+    if (rota === '/cerebro/proposta') {
+      try { const p = decidirProposta(ws, String(corpo.get('id') || ''), String(corpo.get('decisao') || '')); return redirecionar(res, '/cerebro?ok=' + encodeURIComponent(p.decisao === 'aprovada' ? 'Proposta aprovada. A memória muda na próxima sessão com o Claude.' : 'Proposta recusada.')); }
+      catch (e) { return redirecionar(res, '/cerebro?erro=' + encodeURIComponent(e.message)); }
+    }
+    if (rota === '/conversas/responder') {
+      // A resposta sai pelo número da Meta (o chip do agente), só texto e só dentro das 24 horas.
+      const chave = String(corpo.get('c') || '');
+      const ir = (k, t) => voltar(`/conversas?c=${encodeURIComponent(chave)}&${k}=${encodeURIComponent(t)}`);
+      try { await responderCaixa(ws, chave, String(corpo.get('texto') || ''), { buscar: buscarWhatsapp }); return ir('ok', 'Enviado pelo número do agente.'); }
+      catch (e) { return ir('erro', e.message); }
+    }
     if (rota.startsWith('/pulso/')) {
       const pulso = (chave, texto) => voltar(`/pulso?${chave}=${encodeURIComponent(texto)}#como-avisar`);
       try {
-        if (rota === '/cerebro/proposta') {
-          try { const p = decidirProposta(ws, String(corpo.get('id') || ''), String(corpo.get('decisao') || '')); return redirecionar(res, '/cerebro?ok=' + encodeURIComponent(p.decisao === 'aprovada' ? 'Proposta aprovada. A memória muda na próxima sessão com o Claude.' : 'Proposta recusada.')); }
-          catch (e) { return redirecionar(res, '/cerebro?erro=' + encodeURIComponent(e.message)); }
-        }
         if (rota === '/pulso/config') {
           const hora = (v, padrao) => (/^([01]\d|2[0-3]):[0-5]\d$/.test(v || '') ? v : padrao);
           const num = (v, max) => Math.max(0, Math.min(max, Math.floor(Number(v) || 0)));

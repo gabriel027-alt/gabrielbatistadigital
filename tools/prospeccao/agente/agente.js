@@ -12,6 +12,7 @@ import * as wa from './whatsapp.js';
 import * as cad from '../atendente/cadastro.js';
 import { criarAtendentes } from '../atendente/atendente.js';
 import * as demo from '../atendente/demo.js';
+import * as caixa from './caixa.js';
 
 export const PORTA_AGENTE = 4320;
 const digitos = (s) => String(s || '').replace(/\D/g, '');
@@ -138,10 +139,13 @@ export function criarAgente({ ws, buscar = fetch, esperar = (ms) => new Promise(
     if (emDemo) return emDemo;
     const achado = acharLead(m.de);
     if (!achado) {
+      // Fica na caixa de conversas da ferramenta, para o Gabriel responder pelo PC.
+      caixa.registrarOutro(ws, m, { motivo: 'fora-da-prospeccao' });
       await avisar(`📩 Número fora da prospecção escreveu (${m.nome || 'sem nome'}):\n"${m.texto || `(${m.tipo})`}"\n\nO agente não responde quem não é lead.`, { numero: m.de });
       return { acao: 'desconhecido' };
     }
     if (!achado.teste && ['recusou', 'descartado', 'suprimido'].includes(achado.lead.estado)) {
+      caixa.registrarOutro(ws, m, { motivo: 'fora-da-sequencia', leadId: achado.lead.id });
       await avisar(`📩 ${nomeDe(achado, m.nome)} escreveu, mas está como "${achado.lead.estado}":\n"${m.texto || `(${m.tipo})`}"\n\nO agente não responde. Veja você.`, { numero: m.de });
       return { acao: 'fora-da-sequencia' };
     }
@@ -236,12 +240,19 @@ export function criarAgente({ ws, buscar = fetch, esperar = (ms) => new Promise(
     }
     if (alvo.cliente) return atendentes.tratarRespostaDono({ chatId, texto, alvo, responderA: msg.message_id, cfgExtra: alvo.cliente === 'demo' ? demo.cfgDemo(p) : null });
     if (!ehGabriel) return { acao: 'ignorada' };
-    const c = conversas.todos().find((x) => mesmoNumero(x.numero, alvo.numero));
-    const ultimaDela = [...(c?.historico || [])].reverse().find((h) => h.de === 'ela');
-    if (ultimaDela && ws.relogio() - Date.parse(ultimaDela.em) > 24 * 3600_000) {
-      await avisar('⏳ Já passaram 24 horas da última mensagem dela: a Meta só deixa responder dentro desse prazo (fora dele, só com modelo aprovado e pago). Não enviei.', null, msg.message_id);
-      return { acao: 'fora-da-janela' };
+    // A mesma conversa da tela /conversas: a resposta fica gravada nos dois lugares e respeita as 24 horas.
+    const conv = caixa.acharPorNumero(ws, alvo.numero);
+    if (conv) {
+      try {
+        const r = await caixa.responder(ws, conv.chave, texto, { buscar, origem: 'telegram' });
+        await avisar('✅ Enviado.', null, msg.message_id);
+        return { acao: 'enviada', para: r.para };
+      } catch (erro) {
+        if (erro.codigo === 'fora-da-janela') { await avisar(`⏳ ${erro.message}`, null, msg.message_id); return { acao: 'fora-da-janela' }; }
+        if (erro.codigo !== 'sem-mensagem') { await avisar(`⚠️ Não foi: ${erro.message}`, null, msg.message_id); return { acao: 'erro', erro: erro.message }; }
+      }
     }
+    // Aviso antigo, sem conversa gravada: manda direto, como antes.
     const para = alvo.teste ? p.agenteTesteNumero : alvo.numero;
     try {
       await wa.enviarTexto({ token: p.agenteToken, numeroId: p.agenteNumeroId, para, texto }, opcoes);
@@ -249,10 +260,7 @@ export function criarAgente({ ws, buscar = fetch, esperar = (ms) => new Promise(
       await avisar(`⚠️ Não foi: ${erro.message}`, null, msg.message_id);
       return { acao: 'erro', erro: erro.message };
     }
-    if (c) {
-      conversas.atualizar(c.id, (x) => ({ ...x, etapa: x.etapa === 'encerrada' ? 'encerrada' : 'com-gabriel', historico: [...(x.historico || []), { de: 'gabriel', texto, em: new Date(ws.relogio()).toISOString() }] }));
-    }
-    ws.registro.anotar({ acao: 'gabriel-respondeu-pelo-telegram', regra: 'nada-sai-sem-o-gabriel', ator: 'gabriel', alvo: c?.leadId || 'sem-lead', detalhe: { caracteres: texto.length } });
+    ws.registro.anotar({ acao: 'gabriel-respondeu-pelo-telegram', regra: 'nada-sai-sem-o-gabriel', ator: 'gabriel', alvo: 'sem-lead', detalhe: { caracteres: texto.length } });
     await avisar('✅ Enviado.', null, msg.message_id);
     return { acao: 'enviada', para };
   }

@@ -291,3 +291,18 @@
     passo();
   }
 })();
+
+// Conversas: recarrega sozinha para mostrar mensagem nova, mas nunca enquanto você escreve.
+(() => {
+  const area = document.querySelector('[data-atualizar]');
+  if (!area) return;
+  const segundos = Math.max(10, Number(area.getAttribute('data-atualizar')) || 20);
+  const lista = document.querySelector('.cx-mensagens');
+  if (lista) lista.lastElementChild?.scrollIntoView({ block: 'nearest' });
+  setInterval(() => {
+    const t = document.querySelector('.cx-responder textarea');
+    if (t && (t.value.trim() || document.activeElement === t)) return;
+    if (document.hidden) return;
+    window.location.reload();
+  }, segundos * 1000);
+})();

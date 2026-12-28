@@ -16,7 +16,7 @@ export const NAV = [
   { href: '/fila-do-dia', rotulo: 'Fila do dia', id: 'fila-dia' },
   { href: '/funil', rotulo: 'Funil', id: 'funil' },
   { href: '/buscar', rotulo: 'Buscar', id: 'buscar' },
-  { href: '/conversas', rotulo: 'Conversas', id: 'conversas', fase: 'fase 2' },
+  { href: '/conversas', rotulo: 'Conversas', id: 'conversas' },
   { href: '/respostas', rotulo: 'Respostas', id: 'respostas', fase: 'fase 2' },
   { href: '/numeros', rotulo: 'Números', id: 'numeros' },
   { href: '/registro', rotulo: 'Registro', id: 'registro' },
