@@ -1,3 +1,27 @@
+## 28/12/2026: agente pelo celular, ME adiada e sete envios (Claude)
+
+- **Agente pelo aparelho conectado (decisão do Gabriel, 28/12):**
+  - O chip do agente sai da API da Meta e volta ao WhatsApp Business do celular. O agente entra como "aparelho conectado", pela biblioteca aberta Baileys (`agente/whatsapp-web.js`, dependências em `agente/web/`, fora do package.json do site).
+  - O Gabriel aceitou o risco de cliente não oficial **só nesse chip**. A regra "sem automação do WhatsApp Web" continua valendo para os outros números.
+  - Cuidados no código:
+    - só responde quem escreveu nos últimos 7 dias, nunca começa conversa;
+    - mostra "digitando…" antes de responder;
+    - no máximo 20 mensagens por hora;
+    - não responde mensagem que chegou com o agente desligado, só avisa;
+    - se o WhatsApp desconectar o aparelho, para e avisa no Telegram.
+  - O agente nunca faz follow-up sozinho.
+  - Escolha do canal: `node tools/prospeccao/cli.js agente-canal web|meta`. O QR code aparece na tela Conversas. A sessão fica em `agente-web-sessao/` no workspace, fora do Git.
+  - **Falta:**
+    1. rodar `agente-canal web` e reiniciar o agente;
+    2. o Gabriel registra o chip no WhatsApp Business do celular, o que tira o número da API;
+    3. o Gabriel lê o QR code;
+    4. teste real.
+  - Enquanto isso, a demonstração ao vivo pela API para.
+- **ME adiada (conselho do Oliveira, aceito pelo Gabriel):** abrir quando aparecer o primeiro cliente recorrente, um cliente que exija nota ou dois meses com faturamento acima de uns R$ 3 a 5 mil. A coexistência por parceiro pago (YCloud, 360dialog) ficou de lado.
+- **Envios de 28/12:** 7 primeiras mensagens (academias e pilates em MG), todas na ferramenta, e o retorno da Bioativa ("Pix ou cartão?").
+- **Regra nova do qualificador:** um site só vale como prova de dor quando está ligado ao lead pela ficha do Google, pela bio do Instagram ou por um guia com o nome dele. Nunca montar um domínio a partir do nome.
+- **Na mensagem,** nunca dizer "indo pro trabalho": revela que o Gabriel tem outro emprego.
+
 ## De 23 a 26/12/2026: Bioativa, cérebro, cadência de retorno e fontes novas (Claude)
 
 Tudo na `revisao-site`, sem deploy; 327 testes (`npm.cmd run prospeccao:test`). Nomes e números de leads só na ferramenta.

@@ -197,6 +197,10 @@ export function criarServidor({ ws, porta = 4317, buscaFn = executarBusca, sessa
       }
       if (rota === '/registro') return enviar(res, 200, String(paginaRegistro(ctx)));
       if (rota === '/configuracoes') return enviar(res, 200, String(paginaConfiguracoes(ctx)));
+      if (rota === '/conversas/qr.png') {
+        const qr = path.join(ws.pasta, 'agente-web-qr.png');
+        return fs.existsSync(qr) ? enviar(res, 200, fs.readFileSync(qr), 'image/png', { 'Cache-Control': 'no-store' }) : enviar(res, 404, '', 'text/plain');
+      }
       if (rota === '/conversas') return enviar(res, 200, String(paginaConversas(ctx, { chave: url.searchParams.get('c') || '', aviso: url.searchParams.get('ok'), erro: url.searchParams.get('erro') })));
       if (rota === '/respostas') return enviar(res, 200, String(paginaFase2(ctx, rota.slice(1))));
       if ((m = rota.match(/^\/lead\/([a-z0-9_]+)$/))) {

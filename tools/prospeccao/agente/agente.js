@@ -14,7 +14,7 @@ import { criarAtendentes } from '../atendente/atendente.js';
 import * as demo from '../atendente/demo.js';
 import * as caixa from './caixa.js';
 
-export const PORTA_AGENTE = 4320;
+export const PORTA_AGENTE = caixa.PORTA_AGENTE;
 const digitos = (s) => String(s || '').replace(/\D/g, '');
 
 /** Mesmo número com ou sem o 9 e o 55: compara DDD + últimos 8 dígitos. */
@@ -27,7 +27,10 @@ export function mesmoNumero(a, b) {
   return Boolean(digitos(a)) && chave(a) === chave(b);
 }
 
-export function criarAgente({ ws, buscar = fetch, esperar = (ms) => new Promise((r) => setTimeout(r, ms)), atrasoMs = [35_000, 80_000] }) {
+/**
+ * canalWeb: o canal do aparelho conectado (whatsapp-web.js). Sem ele, o agente responde pela API oficial da Meta.
+ */
+export function criarAgente({ ws, buscar = fetch, esperar = (ms) => new Promise((r) => setTimeout(r, ms)), atrasoMs = [35_000, 80_000], canalWeb = null }) {
   const conversas = new Colecao(ws.pasta, 'agente-conversas', 'conv', ws.relogio);
   // A tela de Configurações roda em outro processo: relê o cofre quando o arquivo muda.
   let mtime = 0;
@@ -36,6 +39,13 @@ export function criarAgente({ ws, buscar = fetch, esperar = (ms) => new Promise(
     return ws.privado();
   };
   const opcoes = { buscar };
+  // Por onde sai cada mensagem do número do Gabriel: o aparelho conectado (celular) ou a API da Meta.
+  const envio = {
+    texto: (para, texto) => (canalWeb ? canalWeb.enviarTexto({ para, texto }) : wa.enviarTexto({ token: pv().agenteToken, numeroId: pv().agenteNumeroId, para, texto }, opcoes)),
+    imagem: (para, arquivo, legenda) => (canalWeb ? canalWeb.enviarImagem({ para, arquivo, legenda }) : wa.enviarImagem({ token: pv().agenteToken, numeroId: pv().agenteNumeroId, para, arquivo, legenda }, opcoes)),
+    lida: (m) => (canalWeb ? canalWeb.marcarLida(m) : wa.marcarLidaDigitando({ token: pv().agenteToken, numeroId: pv().agenteNumeroId, mensagemId: m.id }, opcoes)),
+  };
+  const responderCaixa = (chave, texto, origem) => caixa.responder(ws, chave, texto, { buscar, origem, enviar: (para, t) => envio.texto(para, t) });
 
   // O número da Meta não fica no app do celular: o Gabriel responde pelo Telegram, tocando em "Responder" no aviso.
   const arqTelegram = path.join(ws.pasta, 'agente-telegram.json');
@@ -102,7 +112,7 @@ export function criarAgente({ ws, buscar = fetch, esperar = (ms) => new Promise(
     const c = col.todos().find((x) => mesmoNumero(x.numero, m.de));
     const ultima = c ? Date.parse([...(c.historico || [])].at(-1)?.em || 0) || 0 : 0;
     const ativa = c && c.etapa !== 'encerrada' && ws.relogio() - ultima < demo.DURACAO_DEMO_MS;
-    const enviar = (texto) => wa.enviarTexto({ token: p.agenteToken, numeroId: p.agenteNumeroId, para: m.de, texto }, opcoes);
+    const enviar = (texto) => envio.texto(m.de, texto);
     const agora = new Date(ws.relogio()).toISOString();
 
     if (ativa && demo.ehSairDemo(m.texto)) {
@@ -151,6 +161,12 @@ export function criarAgente({ ws, buscar = fetch, esperar = (ms) => new Promise(
     }
     let conversa = conversaDe(m.de, achado);
     if ((conversa.vistos || []).includes(m.id)) return { acao: 'repetida' };
+    if (m.atrasada) {
+      // Chegou enquanto o agente estava desligado: responder horas depois atropela o que o Gabriel já pode ter feito.
+      conversas.atualizar(conversa.id, (c) => ({ ...c, vistos: [...(c.vistos || []), m.id].slice(-50), historico: [...(c.historico || []), { de: 'ela', texto: m.texto || `(${m.tipo})`, em: new Date(m.em || ws.relogio()).toISOString() }] }));
+      await avisar(`⏰ ${nomeDe(achado, m.nome)} escreveu enquanto o agente estava desligado:\n"${m.texto || `(${m.tipo})`}"\n\nNão respondi, para não atropelar a conversa. Responda você (deslize este aviso, ou pelo celular).`, { numero: m.de, teste: achado.teste });
+      return { acao: 'atrasada' };
+    }
     const temPrevia = fs.existsSync(previaDe(achado.lead));
     const d = decidir({ conversa, lead: achado.lead, texto: m.texto, temPrevia });
     conversa = conversas.atualizar(conversa.id, (c) => ({ ...c, vistos: [...(c.vistos || []), m.id].slice(-50), historico: [...(c.historico || []), { de: 'ela', texto: m.texto || `(${m.tipo})`, em: new Date(ws.relogio()).toISOString() }] }));
@@ -160,13 +176,13 @@ export function criarAgente({ ws, buscar = fetch, esperar = (ms) => new Promise(
     // A Meta entrega o número brasileiro sem o 9; a lista de teste dela só aceita o número com o 9.
     const para = achado.teste ? p.agenteTesteNumero : m.de;
     if (d.enviar.length) {
-      await wa.marcarLidaDigitando({ token: p.agenteToken, numeroId: p.agenteNumeroId, mensagemId: m.id }, opcoes);
+      await envio.lida(m);
       const [min, max] = achado.teste ? [3_000, 6_000] : atrasoMs;
       await esperar(min + Math.random() * (max - min));
       for (const e of d.enviar) {
         try {
-          if (e.imagem) await wa.enviarImagem({ token: p.agenteToken, numeroId: p.agenteNumeroId, para, arquivo: previaDe(achado.lead), legenda: e.texto }, opcoes);
-          else await wa.enviarTexto({ token: p.agenteToken, numeroId: p.agenteNumeroId, para, texto: e.texto }, opcoes);
+          if (e.imagem) await envio.imagem(para, previaDe(achado.lead), e.texto);
+          else await envio.texto(para, e.texto);
           enviados.push(e.imagem ? `[prévia] ${e.texto}` : e.texto);
         } catch (erro) {
           console.error(`[agente] envio falhou: ${erro.message}`);
@@ -244,7 +260,7 @@ export function criarAgente({ ws, buscar = fetch, esperar = (ms) => new Promise(
     const conv = caixa.acharPorNumero(ws, alvo.numero);
     if (conv) {
       try {
-        const r = await caixa.responder(ws, conv.chave, texto, { buscar, origem: 'telegram' });
+        const r = await responderCaixa(conv.chave, texto, 'telegram');
         await avisar('✅ Enviado.', null, msg.message_id);
         return { acao: 'enviada', para: r.para };
       } catch (erro) {
@@ -255,7 +271,7 @@ export function criarAgente({ ws, buscar = fetch, esperar = (ms) => new Promise(
     // Aviso antigo, sem conversa gravada: manda direto, como antes.
     const para = alvo.teste ? p.agenteTesteNumero : alvo.numero;
     try {
-      await wa.enviarTexto({ token: p.agenteToken, numeroId: p.agenteNumeroId, para, texto }, opcoes);
+      await envio.texto(para, texto);
     } catch (erro) {
       await avisar(`⚠️ Não foi: ${erro.message}`, null, msg.message_id);
       return { acao: 'erro', erro: erro.message };
@@ -294,9 +310,29 @@ export function criarAgente({ ws, buscar = fetch, esperar = (ms) => new Promise(
     return fila;
   }
 
+  /**
+   * A tela Conversas roda em outro processo: no canal do aparelho conectado, ela pede ao agente para mandar.
+   * Só aceita pedido local com o token de verificação; o túnel do Cloudflare marca o que vem de fora (cf-connecting-ip).
+   */
+  function interno(req, res) {
+    const fora = req.headers['cf-connecting-ip'] || req.headers['x-forwarded-for'];
+    if (req.method !== 'POST' || fora || !pv().agenteVerifyToken || req.headers['x-gb-interno'] !== pv().agenteVerifyToken) { res.writeHead(403).end(); return; }
+    const partes = [];
+    req.on('data', (d) => { partes.push(d); if (partes.reduce((s, x) => s + x.length, 0) > 64_000) req.destroy(); });
+    req.on('end', () => {
+      let corpo = {};
+      try { corpo = JSON.parse(Buffer.concat(partes).toString('utf8')); } catch { /* vazio */ }
+      enfileirar(async () => {
+        try { const r = await responderCaixa(corpo.chave, corpo.texto, 'caixa'); res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(r)); }
+        catch (e) { res.writeHead(400, { 'Content-Type': 'application/json' }).end(JSON.stringify({ erro: e.message, codigo: e.codigo || 'envio' })); }
+      });
+    });
+  }
+
   function servidor() {
     return http.createServer((req, res) => {
       const url = new URL(req.url, 'http://localhost');
+      if (url.pathname === '/interno/enviar') return interno(req, res);
       if (url.pathname !== '/webhook') { res.writeHead(404).end(); return; }
       if (req.method === 'GET') {
         const ok = url.searchParams.get('hub.mode') === 'subscribe' && pv().agenteVerifyToken && url.searchParams.get('hub.verify_token') === pv().agenteVerifyToken;
@@ -322,7 +358,7 @@ export function criarAgente({ ws, buscar = fetch, esperar = (ms) => new Promise(
     });
   }
 
-  return { processar, servidor, conversas, atendentes, tratarRecebida, tratarTelegram, ouvirTelegram };
+  return { processar, servidor, conversas, atendentes, tratarRecebida, tratarDoGabriel, tratarTelegram, ouvirTelegram, avisar, enfileirar: (fn) => enfileirar(fn) };
 }
 
 /** Gera o token de verificação do webhook na primeira vez (não é segredo forte, mas fica no cofre). */

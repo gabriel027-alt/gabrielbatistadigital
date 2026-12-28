@@ -45,6 +45,21 @@ const comandos = {
     console.log(p.repetida ? `Já existe uma proposta igual em aberto (${p.id}).` : `Proposta ${p.id} na tela Cérebro, esperando o Gabriel.`);
   },
   /**
+   * Por onde o agente fala no número dele: agente-canal web (o chip no app do celular, agente como aparelho conectado,
+   * decisão do Gabriel em 28/12) ou agente-canal meta (API oficial). Sem argumento, mostra o atual. Reinicie o agente depois.
+   */
+  async ['agente-canal']() {
+    const w = await ws();
+    const novo = args[0];
+    if (novo) {
+      if (!['web', 'meta'].includes(novo)) throw new Error('uso: agente-canal web | meta');
+      w.salvarPrivado({ agenteCanal: novo });
+      w.registro.anotar({ acao: 'agente-canal', regra: 'decisao-do-gabriel', ator: 'claude-code', alvo: 'agente', detalhe: { canal: novo } });
+    }
+    const atual = w.privado().agenteCanal === 'web' ? 'web' : 'meta';
+    console.log(atual === 'web' ? 'Canal do agente: aparelho conectado (o chip no app do celular). Reinicie o agente e leia o QR code na tela Conversas.' : 'Canal do agente: API oficial da Meta.');
+  },
+  /**
    * Manda um texto ao Telegram do Gabriel (o resumo da caça diária): telegram "<texto>" ou telegram --arquivo <caminho>
    * Usa o bot e a conversa já guardados no cofre (Pulso → Como avisar). Nunca imprime o token.
    */

@@ -1,6 +1,7 @@
 import { html } from './html.js';
 import { pagina, campoCsrf, selo } from './layout.js';
 import { listar, obter, LIMITE_TEXTO } from '../agente/caixa.js';
+import { lerEstado } from '../agente/whatsapp-web.js';
 
 /**
  * Conversas do número da Meta (o chip do agente, que não abre em nenhum app): a lista à esquerda e a conversa
@@ -44,6 +45,24 @@ function lista(conversas, atual, fuso, agora) {
   })}</ul>`;
 }
 
+/** No canal do aparelho conectado: se o agente está ligado ao WhatsApp do chip, ou o QR code para ligar. */
+function cartaoCanal(ws, fuso, agora) {
+  const e = lerEstado(ws);
+  const desde = e.em ? fmt(e.em, fuso, agora) : '';
+  if (e.estado === 'conectado') return html`<div class="alerta info" role="status"><strong>Agente ligado ao WhatsApp do chip</strong> ${e.numero ? `(${e.numero})` : ''}${desde ? ` desde ${desde}` : ''}. Ele só responde quem escreveu; a primeira mensagem e os retornos são seus, pelo celular.</div>`;
+  if (e.estado === 'qr') return html`<div class="cx-qr" role="region" aria-label="Ligar o agente ao WhatsApp do chip">
+    <img src="/conversas/qr.png?t=${encodeURIComponent(e.em || '')}" width="240" height="240" alt="QR code para conectar o agente ao WhatsApp do chip">
+    <div><h2>Ligue o agente ao WhatsApp do chip</h2><ol>
+      <li>No celular do chip, abra o <strong>WhatsApp Business</strong>.</li>
+      <li>Toque nos três pontinhos → <strong>Aparelhos conectados</strong> → <strong>Conectar um aparelho</strong>.</li>
+      <li>Aponte a câmera para este código. Ele muda a cada 20 segundos, e a tela acompanha.</li>
+    </ol></div>
+  </div>`;
+  if (e.estado === 'saiu') return html`<div class="alerta grave" role="alert"><strong>O WhatsApp desconectou o agente do chip</strong>${desde ? ` (${desde})` : ''}. Se não foi você, veja no app se há aviso de restrição. Para ligar de novo, reinicie o agente e leia o QR code que vai aparecer aqui.</div>`;
+  if (e.estado === 'reconectando') return html`<div class="alerta" role="status">A conexão do agente com o WhatsApp caiu e ele está tentando de novo (${e.tentativas || 1}ª tentativa).</div>`;
+  return html`<div class="alerta" role="status">O agente não está ligado ao WhatsApp do chip. Ligue o agente (a tarefa do Windows faz isso em até 15 minutos) e o QR code aparece aqui.</div>`;
+}
+
 function conversa(ctx, c, fuso, agora) {
   if (!c) return html`<div class="cx-vazia"><p>Escolha uma conversa na lista.</p></div>`;
   const aberta = c.janelaAte > agora;
@@ -70,7 +89,9 @@ function conversa(ctx, c, fuso, agora) {
         <button class="botao primario" type="submit">Enviar</button>
       </div>
     </form>`
-    : html`<p class="cx-fechada">${c.janelaAte ? 'Passaram 24 horas da última mensagem da pessoa. A Meta só deixa responder quando ela escrever de novo.' : 'A pessoa ainda não escreveu: pela API, só dá para responder quem escreveu antes.'}</p>`}`;
+    : html`<p class="cx-fechada">${ctx.ws.privado().agenteCanal === 'web'
+      ? (c.janelaAte ? 'Passaram 24 horas da última mensagem da pessoa: daqui eu não mando, para o número nunca parecer disparo. Se fizer sentido retomar, mande você pelo celular.' : 'A pessoa ainda não escreveu: daqui só dá para responder quem escreveu antes. A primeira mensagem sai pelo celular.')
+      : c.janelaAte ? 'Passaram 24 horas da última mensagem da pessoa. A Meta só deixa responder quando ela escrever de novo.' : 'A pessoa ainda não escreveu: pela API, só dá para responder quem escreveu antes.'}</p>`}`;
 }
 
 export function paginaConversas(ctx, { chave = '', aviso = null, erro = null } = {}) {
@@ -80,11 +101,14 @@ export function paginaConversas(ctx, { chave = '', aviso = null, erro = null } =
   const conversas = listar(ws);
   const atual = chave ? obter(ws, chave) : conversas[0] || null;
   const esperando = conversas.filter((c) => c.historico.at(-1)?.quem === 'pessoa' && c.janelaAte > agora).length;
-  const corpo = html`<div class="cx" data-atualizar="20">
+  const viaWeb = ws.privado().agenteCanal === 'web';
+  const estadoWeb = viaWeb ? lerEstado(ws).estado : '';
+  const corpo = html`<div class="cx" data-atualizar="${estadoWeb === 'qr' ? 6 : 20}">
   <div class="cabeca"><div>
     <h1>Conversas do número do agente</h1>
-    <p class="suave">O chip do agente não abre no app nem no WhatsApp Web: as conversas dele ficam aqui. ${esperando ? `${esperando} ${esperando === 1 ? 'pessoa esperando' : 'pessoas esperando'} resposta.` : 'Ninguém esperando resposta agora.'} A tela se atualiza sozinha enquanto a caixa de resposta estiver vazia.</p>
+    <p class="suave">${viaWeb ? 'O chip está no app do celular e o agente responde como aparelho conectado. As conversas que ele atende ficam aqui também.' : 'O chip do agente não abre no app nem no WhatsApp Web: as conversas dele ficam aqui.'} ${esperando ? `${esperando} ${esperando === 1 ? 'pessoa esperando' : 'pessoas esperando'} resposta.` : 'Ninguém esperando resposta agora.'} A tela se atualiza sozinha enquanto a caixa de resposta estiver vazia.</p>
   </div></div>
+  ${viaWeb ? cartaoCanal(ws, fuso, agora) : ''}
   ${erro ? html`<div class="alerta grave" role="alert">${erro}</div>` : ''}
   ${aviso ? html`<div class="alerta info" role="status">${aviso}</div>` : ''}
   <div class="cx-grade">

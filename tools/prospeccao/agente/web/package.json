@@ -1,0 +1,10 @@
+﻿{
+  "name": "gb-agente-web",
+  "private": true,
+  "type": "module",
+  "description": "Dependências só do canal WhatsApp do aparelho conectado (o 9692). Ficam fora do package.json do site para a Vercel não instalar.",
+  "dependencies": {
+    "@whiskeysockets/baileys": "7.3.1",
+    "qrcode": "1.5.4"
+  }
+}

@@ -8,6 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { Workspace } from '../nucleo/workspace.js';
 import { criarAgente, garantirVerifyToken, PORTA_AGENTE } from './agente.js';
+import { criarCanalWeb } from './whatsapp-web.js';
 
 const ws = Workspace.garantir(process.env.PROSPECCAO_WORKSPACE || 'gabriel');
 
@@ -21,9 +22,25 @@ if (process.argv.includes('--log')) {
   process.on('uncaughtException', (e) => { gravar('[agente] erro fatal:', e.stack || e.message); process.exit(1); });
 }
 const p = ws.privado();
-const faltam = [['agenteToken', 'token da Meta'], ['agenteAppSecret', 'chave secreta do app'], ['agenteNumeroId', 'ID do número'], ['telegramToken', 'Telegram (Pulso)']].filter(([k]) => !p[k]).map(([, n]) => n);
+// Canal: 'web' = o chip está no app do celular e o agente entra como aparelho conectado (decisão do Gabriel, 28/12);
+// sem isso, a API oficial da Meta, com o webhook pelo túnel.
+const viaWeb = p.agenteCanal === 'web';
+const exigidos = viaWeb ? [['telegramToken', 'Telegram (Pulso)']] : [['agenteToken', 'token da Meta'], ['agenteAppSecret', 'chave secreta do app'], ['agenteNumeroId', 'ID do número'], ['telegramToken', 'Telegram (Pulso)']];
+const faltam = exigidos.filter(([k]) => !p[k]).map(([, n]) => n);
 const verify = garantirVerifyToken(ws);
-const agente = criarAgente({ ws });
+let agente = null;
+const canalWeb = viaWeb ? criarCanalWeb({
+  ws,
+  aoReceber: (m) => agente.enfileirar(() => agente.tratarRecebida(m)),
+  aoEnviarDoGabriel: (m) => agente.enfileirar(() => agente.tratarDoGabriel(m)),
+  aoEstado: (estado, d = {}) => {
+    if (estado === 'saiu') return agente.avisar(`🚨 O WhatsApp desconectou o agente do chip (código ${d.codigo ?? '?'}). Ele parou de responder.\n\nSe foi você que tirou o aparelho conectado, tudo bem. Se não, abra o WhatsApp Business do chip e veja se há aviso de restrição. Para ligar de novo: tela Conversas → ler o QR code.`);
+    if (estado === 'instavel') return agente.avisar('⚠️ A conexão do agente com o WhatsApp está caindo e voltando. Confira a internet do notebook.');
+    return null;
+  },
+}) : null;
+agente = criarAgente({ ws, canalWeb });
+if (canalWeb) { canalWeb.ligar().catch((e) => console.error(`[agente-web] não liguei: ${e.message}`)); console.log('[agente] canal: aparelho conectado (o chip fica no app do celular)'); }
 const estado = path.join(ws.pasta, 'agente-estado.json');
 
 agente.servidor().listen(PORTA_AGENTE, '127.0.0.1', () => {
@@ -55,7 +72,8 @@ async function atualizarCallback(url) {
 }
 
 const cloudflared = [path.join(os.homedir(), 'GB-Digital', 'bin', 'cloudflared.exe')].find((c) => fs.existsSync(c));
-if (cloudflared && !process.argv.includes('--sem-tunel')) {
+// No canal do aparelho conectado, nada chega pela Meta: o túnel só liga com --com-tunel (clientes do atendente).
+if (cloudflared && !process.argv.includes('--sem-tunel') && (!viaWeb || process.argv.includes('--com-tunel'))) {
   const t = spawn(cloudflared, ['tunnel', '--no-autoupdate', '--url', `http://127.0.0.1:${PORTA_AGENTE}`], { windowsHide: true });
   const ler = (d) => {
     const achou = String(d).match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/);
