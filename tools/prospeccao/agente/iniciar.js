@@ -68,7 +68,9 @@ async function atualizarCallback(url) {
       console.log(`[agente] não consegui atualizar a Meta (tentativa ${i + 1} de ${esperas.length}): ${j.error?.message}`);
     } catch (e) { console.log(`[agente] não consegui atualizar a Meta (tentativa ${i + 1} de ${esperas.length}): ${e.message}`); }
   }
-  console.log('[agente] desisti de atualizar a Meta: as mensagens não chegam até o agente reiniciar (a tarefa do Windows religa em até 15 minutos se ele cair; reinicie à mão se não).');
+  // Túnel sem endereço na internet não se conserta sozinho: sai, e a tarefa do Windows religa em até 15 minutos com um túnel novo.
+  console.log('[agente] desisti de atualizar a Meta com este túnel: saio para a tarefa do Windows me religar com um túnel novo (em até 15 minutos).');
+  if (process.argv.includes('--log')) setTimeout(() => process.exit(1), 1000);
 }
 
 const cloudflared = [path.join(os.homedir(), 'GB-Digital', 'bin', 'cloudflared.exe')].find((c) => fs.existsSync(c));
