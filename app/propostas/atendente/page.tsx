@@ -39,10 +39,10 @@ export default function Atendente() {
   const quero = link("Oi, Gabriel! Vi a página do atendente e quero um para o meu negócio. Como fazemos?");
 
   const conversa = [
-    { de: "ela" as const, texto: "Oi! Vocês abrem sábado?", hora: "23:41" },
-    { de: "eu" as const, texto: "Oi! Aqui é o atendimento da Clínica Exemplo 😊 Atendemos de segunda a sexta, das 8h às 19h, e sábado das 8h às 12h.", hora: "23:41" },
-    { de: "ela" as const, texto: "Quero agendar uma avaliação", hora: "23:42" },
-    { de: "eu" as const, texto: "Perfeito! Já avisei a equipe, que confirma o seu horário logo cedo 🎉", hora: "23:42" },
+    { de: "eu" as const, texto: "Oi! Vocês abrem sábado?", hora: "23:41" },
+    { de: "ela" as const, texto: "Oi! Aqui é o atendimento da Clínica Exemplo 😊 Atendemos de segunda a sexta, das 8h às 19h, e sábado das 8h às 12h.", hora: "23:41" },
+    { de: "eu" as const, texto: "Quero agendar uma avaliação", hora: "23:42" },
+    { de: "ela" as const, texto: "Perfeito! Já avisei a equipe, que confirma o seu horário logo cedo 🎉", hora: "23:42" },
   ];
 
   const icones = [
@@ -94,8 +94,8 @@ export default function Atendente() {
           <h2 id="at-perdas-titulo">Quatro momentos em que o cliente esfria.</h2>
           <ol className={base.cartoes}>
             <li><CelularFixo tela={<Zap nome="Você" status="visto por último às 19:02" mensagens={[{ de: "eu", texto: "Oi, ainda dá pra agendar pra amanhã?", hora: "22:47" }]} />} /><span className={base.cartaoNumero}>01</span><h3>A mensagem chega fora de hora.</h3><p>À noite e no fim de semana, quem escreve fica sem resposta até você ver.</p></li>
-            <li><CelularFixo tela={<Zap nome="Você" status="online" mensagens={[{ de: "ela", texto: "Qual o horário?", hora: "09:12" }, { de: "ela", texto: "Onde fica?", hora: "09:30" }, { de: "ela", texto: "Quanto custa?", hora: "10:05" }]} />} /><span className={base.cartaoNumero}>02</span><h3>As mesmas perguntas, o dia todo.</h3><p>Horário, endereço e valor tomam o tempo que era para atender quem já está aí.</p></li>
-            <li><CelularFixo tela={<Zap nome="Você" status="online" mensagens={[{ de: "eu", texto: "Oi! Tenho horário amanhã às 10h, pode ser?", hora: "14:20" }, { de: "ela", texto: "Ah, já marquei em outro lugar, obrigada!", hora: "14:31" }]} />} /><span className={base.cartaoNumero}>03</span><h3>A resposta chega tarde.</h3><p>Quem pergunta em três lugares fecha com o primeiro que responde.</p></li>
+            <li><CelularFixo tela={<Zap nome="Você" status="online" mensagens={[{ de: "eu", texto: "Qual o horário?", hora: "09:12" }, { de: "eu", texto: "Onde fica?", hora: "09:30" }, { de: "eu", texto: "Quanto custa?", hora: "10:05" }]} />} /><span className={base.cartaoNumero}>02</span><h3>As mesmas perguntas, o dia todo.</h3><p>Horário, endereço e valor tomam o tempo que era para atender quem já está aí.</p></li>
+            <li><CelularFixo tela={<Zap nome="Você" status="online" mensagens={[{ de: "ela", texto: "Oi! Tenho horário amanhã às 10h, pode ser?", hora: "14:20" }, { de: "eu", texto: "Ah, já marquei em outro lugar, obrigada!", hora: "14:31" }]} />} /><span className={base.cartaoNumero}>03</span><h3>A resposta chega tarde.</h3><p>Quem pergunta em três lugares fecha com o primeiro que responde.</p></li>
             <li><CelularFixo tela={<TelaInicial aviso="27 conversas não lidas" />} /><span className={base.cartaoNumero}>04</span><h3>O quente se perde no meio.</h3><p>No meio de tanta mensagem, quem queria fechar hoje fica para depois.</p></li>
           </ol>
         </section>
@@ -104,10 +104,10 @@ export default function Atendente() {
           <p className={base.eyebrow}>Com o atendente</p>
           <h2 id="at-solucao">Ele resolve o básico. Você entra para fechar.</h2>
           <ol className={base.cartoes}>
-            <li><CelularFixo tela={<Zap nome="Seu negócio" status="online" mensagens={[{ de: "ela", texto: "Oi, ainda dá pra agendar pra amanhã?", hora: "22:47" }, { de: "eu", texto: "Oi! Atendemos amanhã das 8h às 19h 😊 Quer que eu veja um horário pra você?", hora: "22:47" }]} />} /><span className={base.cartaoNumero}>01</span><h3>Responde em segundos.</h3><p>De dia, de noite e no fim de semana, com as suas palavras.</p></li>
-            <li><CelularFixo tela={<Zap nome="Seu negócio" status="online" mensagens={[{ de: "ela", texto: "Quanto custa?", hora: "10:05" }, { de: "eu", texto: "A avaliação é R$ 150 e o valor exato do tratamento sai nela 😊", hora: "10:05" }]} />} /><span className={base.cartaoNumero}>02</span><h3>Valores, só se você quiser.</h3><p>Você decide o que ele pode dizer. O resto, ele passa para você.</p></li>
+            <li><CelularFixo tela={<Zap nome="Seu negócio" status="online" mensagens={[{ de: "eu", texto: "Oi, ainda dá pra agendar pra amanhã?", hora: "22:47" }, { de: "ela", texto: "Oi! Atendemos amanhã das 8h às 19h 😊 Quer que eu veja um horário pra você?", hora: "22:47" }]} />} /><span className={base.cartaoNumero}>01</span><h3>Responde em segundos.</h3><p>De dia, de noite e no fim de semana, com as suas palavras.</p></li>
+            <li><CelularFixo tela={<Zap nome="Seu negócio" status="online" mensagens={[{ de: "eu", texto: "Quanto custa?", hora: "10:05" }, { de: "ela", texto: "A avaliação é R$ 150 e o valor exato do tratamento sai nela 😊", hora: "10:05" }]} />} /><span className={base.cartaoNumero}>02</span><h3>Valores, só se você quiser.</h3><p>Você decide o que ele pode dizer. O resto, ele passa para você.</p></li>
             <li><CelularFixo tela={<Zap nome="Avisos do atendimento" status="bot" mensagens={[{ de: "ela", texto: "🔥 Ana quer agendar uma avaliação. A conversa agora é sua: responda por aqui.", hora: "10:06" }]} />} /><span className={base.cartaoNumero}>03</span><h3>Quem quer fechar, chega até você.</h3><p>O aviso separa o quente do resto, na hora em que ele aparece.</p></li>
-            <li><CelularFixo tela={<Zap nome="Seu negócio" status="online" mensagens={[{ de: "eu", texto: "Oi, Ana! Tenho amanhã às 9h ou às 15h. Qual fica melhor?", hora: "10:07" }, { de: "ela", texto: "9h! 🙌", hora: "10:07" }]} />} /><span className={base.cartaoNumero}>04</span><h3>Você responde com um horário.</h3><p>Pelo próprio aviso, e a conversa continua no seu número.</p></li>
+            <li><CelularFixo tela={<Zap nome="Seu negócio" status="online" mensagens={[{ de: "ela", texto: "Oi, Ana! Tenho amanhã às 9h ou às 15h. Qual fica melhor?", hora: "10:07" }, { de: "eu", texto: "9h! 🙌", hora: "10:07" }]} />} /><span className={base.cartaoNumero}>04</span><h3>Você responde com um horário.</h3><p>Pelo próprio aviso, e a conversa continua no seu número.</p></li>
           </ol>
           <p className={base.nota}>Conversas de exemplo, sem promessa de resultado. O atendente só lê texto: áudio e foto vão direto para você.</p>
         </section>
