@@ -1,0 +1,26 @@
+/* Only what the attendant page adds to the como-funciona base: the live chat in the hero, the demo band and the steps. */
+.heroCelular{display:flex;justify-content:center}
+.heroCelular>div{width:300px;zoom:.92}
+@media(max-width:899px){.heroCelular>div{zoom:.78}}
+
+.demo{display:grid;gap:28px;padding:clamp(64px,10vw,120px) max(6vw,16px);background:var(--peach)}
+@media(min-width:900px){.demo{grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);align-items:center}}
+.demo h2{max-width:720px;margin:0 0 18px;font-size:clamp(30px,4.6vw,56px)}
+.demo p{max-width:620px;margin:0 0 14px;font-size:clamp(16px,1.5vw,19px);color:var(--soft)}
+.perguntas{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0 30px;padding:0;list-style:none}
+.perguntas li{padding:10px 16px;border-radius:999px;background:var(--paper);font-size:15px;font-weight:600;color:var(--ink);box-shadow:0 1px 0 #2b211d14}
+.demoBotao{display:inline-flex;align-items:center;gap:10px;min-height:56px;padding:0 28px;border-radius:999px;background:var(--dark);color:var(--paper);font-size:17px;font-weight:700;text-decoration:none}
+.demoBotao:hover{background:#000}
+.demoNota{font-size:14px!important;color:var(--soft)}
+.demoCelular{display:flex;justify-content:center}
+.demoCelular>div{width:300px;zoom:.8}
+
+.etapasSecao{padding:clamp(64px,10vw,120px) max(6vw,16px);border-top:1px solid #2b211d1a}
+.etapasSecao h2{max-width:780px;margin:0 0 36px;font-size:clamp(30px,4.6vw,56px)}
+.passos{display:grid;gap:28px;margin:0;padding:0;list-style:none;counter-reset:passo}
+@media(min-width:900px){.passos{grid-template-columns:repeat(4,1fr)}}
+.passos li{display:flex;flex-direction:column;gap:6px;padding-top:18px;border-top:2px solid #c4372b;counter-increment:passo}
+.passos li::before{content:counter(passo,decimal-leading-zero);font-size:13px;font-weight:700;color:#c4372b}
+.passos strong{font-family:var(--cf-display),sans-serif;font-size:21px;font-weight:600;line-height:1.2}
+.passos span{font-size:15px;line-height:1.5;color:var(--soft)}
+.mensal{margin-top:6px!important;font-size:15px;color:#cdb9ab}
