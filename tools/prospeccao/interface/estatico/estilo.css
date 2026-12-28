@@ -462,8 +462,8 @@ main.largo { max-width: 1640px; }
 .cx-msg p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.45; }
 .cx-msg time { display: block; text-align: right; margin-top: 4px; }
 .cx-msg.robo { align-self: flex-end; background: color-mix(in srgb, var(--estado-auto, var(--soft)) 10%, var(--surface)); }
-.cx-msg.voce { align-self: flex-end; background: var(--marca-tinta, var(--ink)); color: var(--marca-areia, var(--paper)); border-color: transparent; }
-.cx-msg.voce time { color: color-mix(in srgb, var(--marca-areia, var(--paper)) 75%, transparent); }
+.cx-msg.voce { align-self: flex-end; background: color-mix(in srgb, var(--marca-brasa, var(--ink)) 22%, var(--surface)); border-color: color-mix(in srgb, var(--marca-brasa, var(--ink)) 45%, transparent); }
+
 .cx-quem { display: block; font-size: .72rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 2px; opacity: .75; }
 .cx-responder { display: grid; gap: 8px; border-top: 1px solid var(--line); padding-top: 14px; }
 .cx-responder label { font-weight: 700; }

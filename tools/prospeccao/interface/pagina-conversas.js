@@ -51,7 +51,7 @@ function conversa(ctx, c, fuso, agora) {
   return html`<header class="cx-cab">
     <div>
       <h2>${c.nome}</h2>
-      <p class="suave">${c.teste ? 'Conversa de teste' : `+${c.numero}`}${origem ? ` · ${origem}` : ''}${c.leadId ? html` · <a href="/lead/${c.leadId}">abrir o lead</a>` : ''}</p>
+      <p class="suave">${c.teste ? 'Conversa de teste' : c.nome === `+${c.numero}` ? 'Sem nome no WhatsApp' : `+${c.numero}`}${origem ? ` · ${origem}` : ''}${c.leadId ? html` · <a href="/lead/${c.leadId}">abrir o lead</a>` : ''}</p>
     </div>
     ${selo(c.situacao.tipo, c.situacao.rotulo)}
   </header>
