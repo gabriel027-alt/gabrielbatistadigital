@@ -1,12 +1,26 @@
 # Mensagens
 
-Atualizado em 24/12/2026. Voz do Gabriel: curta, humana, de WhatsApp, sem cara de agência.
+Atualizado em 28/12/2026. Voz do Gabriel: curta, humana, de WhatsApp, sem cara de agência.
 
 ## Posicionamento (decisão do Gabriel, 24/12)
 
 - Nunca "trabalho com páginas" nem "faço sites": soa como qualquer freelancer.
 - Usar: **"desenho páginas de conversão sob medida"**, **"projeto desenhado só pra vocês"**, com o resultado em uma frase: "quem chega pelo Google ou pelo Instagram já cai no WhatsApp de vocês dizendo o que quer".
 - Nomes próprios das técnicas (usados no vídeo de 23/12): Entrada em 3 segundos, Prova de cara, O espelho, Voz das alunas, Qualificador em 3 toques, Mensagem pronta, Casa da corrida (evento), Rota até a porta (mapa 3D).
+
+### Vocabulário de alto valor (decisão do Gabriel, 28/12)
+
+Do momento da proposta em diante (retorno, fechamento, resumo, recibo), o que se vende é um **projeto** com peças de nome próprio, nunca "a página", "o site" ou "a área de inscrição". Esses termos fazem o dono comparar com um site barato.
+
+- Chamar de **"o projeto da <negócio>"**.
+- Citar 2 ou 3 peças pelo nome que ele ouviu no vídeo ou na prévia, cada uma com o resultado em poucas palavras: "a vitrine que trabalha 24 horas", "o qualificador em três toques, que entrega a aluna pronta no WhatsApp da recepção", "a casa própria da Elas de Rosa".
+- **Cada projeto ganha nomes ligados ao negócio** (a "Casa da corrida" só existe porque a Bioativa tem uma corrida). Os nomes saem da prévia e do vídeo, e o retorno repete os mesmos, para ele reconhecer o que está comprando.
+- Na primeira mensagem e na sondagem, nada disso: lá ainda não tem oferta.
+
+Exemplo de retorno com fechamento (Bioativa, 28/12):
+> Conseguiu assistir com calma ao vídeo do projeto da Bioativa?
+> Se fizer sentido pra vocês, já reservo a agenda dessa semana pra colocar tudo no ar em até 7 dias: a vitrine que trabalha 24 horas, o qualificador em três toques, que entrega a aluna pronta no WhatsApp da recepção, e a casa própria da Elas de Rosa.
+> Fica melhor pra você no Pix ou no cartão?
 
 ## Sondagem antes da oferta (decisão do Gabriel, 27/12): o dono diz a dor
 
