@@ -27,9 +27,10 @@ Exemplo de retorno com fechamento (Bioativa, 28/12):
 Antes de qualquer oferta, entender o que a empresa está enfrentando. Quem diz a dor é o próprio dono; a gente só pergunta e escuta. A solução vem depois e é a que resolve o que ele disse: pode ser página, automação do WhatsApp, Google/Maps, anúncio ou acompanhamento. Não é sempre site.
 
 **Abertura com o dono** (academia de bairro, estúdio com a dona à frente, negócio novo, celular do próprio dono):
-> "Oi, <nome>, tudo bem? Aqui é o Gabriel, daqui de <cidade>. Vi a <empresa> no Google, <N> avaliações e nota <x>, moral demais! 👏 Eu cuido da parte digital de empresas da região: atendimento no WhatsApp, Google, automação. Tô conversando com alguns donos pra entender como estão se organizando pra 2027: hoje, o que mais te toma tempo no dia a dia da <empresa>?"
+> "Oi, <nome>, tudo bem? Aqui é o Gabriel, daqui de <cidade>. Vi a <empresa> no Google, <N> avaliações e nota <x>, moral demais! 👏 Eu cuido da parte digital de empresas da região: atendimento no WhatsApp, Google, automação. Tô conversando com alguns donos pra entender como estão se organizando pra 2027: hoje, o que mais pesa pra você na <empresa>?"
 
-- Uma pergunta só, sobre ele, aberta mas concreta ("o que mais te toma tempo"), nunca "como está a sua gestão?", que dá trabalho responder.
+- Uma pergunta só, sobre ele, aberta mas concreta ("o que mais pesa pra você hoje no negócio?"), nunca "como está a sua gestão?", que dá trabalho responder. Não usar "o que mais te toma tempo": já puxa a resposta para rotina e deixa de fora cliente novo, aluno que some e dinheiro (28/12, decisão do Gabriel).
+- Se o dono responder "nada" ou "tá tudo certo", aí sim oferecer opções, uma vez só: "É mais trazer cliente novo, manter os que já tem ou dar conta do atendimento?"
 - O posicionamento é amplo e vem como contexto, não como oferta. Nunca "trabalho com páginas" nem "faço sites".
 - **Com recepção ou intermediário:** primeiro "Falo com o dono / a dona?" e um motivo curto ("é sobre a organização do atendimento de vocês, coisa de 5 minutos"); a sondagem é com quem decide.
 
@@ -130,7 +131,7 @@ Vêm da base aberta da Receita: abertos há menos de 90 dias, sem avaliações a
 
 - **Antes:** achar o Instagram e o Google pelo nome e bairro. Sem Instagram e sem nada no Google: descarta (sem elogio real vira spam). Preferir o número do Instagram ou do Maps; o do cadastro costuma ser o celular pessoal do dono.
 - **Mensagem 1:** "Oi, tudo bem? Aqui é o Gabriel, sou daqui de <cidade>. Vi que vocês abriram o <nome> no <bairro> há pouco tempo, parabéns! 👏 <elogio real do Instagram>. Falo com o dono / a dona?"
-- **Depois da resposta (o dono):** a sondagem ("começando agora, o que mais tá te tomando tempo: atender, conseguir cliente ou organizar?"), espelhar e aprofundar como na tabela da sondagem. Se a dor for cliente novo ou Google: "Uma curiosidade: você já pesquisou '<nicho> no <bairro> de <cidade>' no Google pra ver se aparece?" Depois o print da busca e a prévia.
+- **Depois da resposta (o dono):** a sondagem ("começando agora, o que mais tá pesando pra você: atender, conseguir cliente ou organizar?"), espelhar e aprofundar como na tabela da sondagem. Se a dor for cliente novo ou Google: "Uma curiosidade: você já pesquisou '<nicho> no <bairro> de <cidade>' no Google pra ver se aparece?" Depois o print da busca e a prévia.
 - **Nunca** citar o CNPJ nem a Receita. Se perguntarem como chegou: "vi vocês no Instagram". Se o número veio só do cadastro e perguntarem: a verdade ("estava no cadastro público da empresa"). Na primeira recusa, para.
 - **Dor certa:** "quem procura no Google ainda não acha vocês, e os primeiros meses são os que mais contam". Nunca "seu site é ruim".
 ## Cadência de retorno (26/12)

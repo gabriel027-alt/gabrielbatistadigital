@@ -26,7 +26,7 @@ Pesquisa feita na web, em levantamentos de 2026, para a sondagem. São recortes 
 | **Reforma tributária** | A CBS começa a valer em 2027; o Simples continua; muda nota fiscal, sistema e preço | Não é serviço nosso e não damos conselho de imposto: "isso é com o contador". Serve para mostrar que a gente entende o ano dele |
 | **WhatsApp e IA** | WhatsApp é o canal principal de vendas de cerca de 82% dos pequenos negócios; uns 50% já usaram IA, e a automação do atendimento no WhatsApp está entre os usos mais comuns | Automação do WhatsApp é dor real e conhecida: o dono já ouviu falar e quer, mas não sabe montar |
 
-**Como usar na sondagem:** a pergunta continua aberta ("o que mais te toma tempo?"). Se ele travar, oferecer exemplos tirados daqui, sem lista longa: "Tem dono me falando de responder WhatsApp o dia todo, outros de aluno novo que não vem…".
+**Como usar na sondagem:** a pergunta continua aberta ("o que mais pesa pra você hoje no negócio?"). Se ele travar, oferecer exemplos tirados daqui, sem lista longa: "Tem dono me falando de responder WhatsApp o dia todo, outros de aluno novo que não vem…".
 
 **Fontes:** DataSebrae, Pesquisa Pulso 2026 (datasebrae.com.br/pesquisaspulso); Sebrae/SC, Panorama Setorial do 2º tri de 2026 (NSC Total); Sebrae/PB, Pulso de julho de 2026; Sebrae/RS, Monitoramento, 49ª edição (expansao.co); Sebrae, Avaliação 2025 e Expectativas 2026; Serasa Experian e Forbes (crédito, agosto de 2026); Agência Sebrae (WhatsApp nas vendas on-line e Transformação Digital, 2026); Sebrae, FAQ da Reforma Tributária (2026).
 ### Médios e grandes
