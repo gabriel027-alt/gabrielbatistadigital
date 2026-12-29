@@ -1,3 +1,22 @@
+## 28/12/2026, à noite: 9692 sem linha, nicho novo e mensagens programadas (Claude)
+
+- **Chip do agente (9692) fora do ar:**
+  - Foi desligado da API da Meta com autorização do Gabriel (`deregister`; o número e a conta não foram excluídos). Status na Meta: DISCONNECTED.
+  - O registro no WhatsApp Business falhou porque o chip está **sem linha**: não liga nem recebe. Não é problema do agente.
+  - O Gabriel decidiu deixar desligado: nenhum lead depende dele. A demonstração ao vivo também está fora do ar.
+  - **Próximos passos:** resolver a linha com a operadora (mantendo o número); registrar no app; `agente-canal web`; reiniciar o agente; ler o QR code; testar. Se precisar voltar para a API, o registro pede um PIN de 6 dígitos.
+- **Túnel do agente:** os túneis da Cloudflare ficaram horas sem endereço público. Quando a Meta recusa por 8 minutos, o agente sai e a tarefa do Windows religa com um túnel novo (`766d659`). Funcionou às 14h34 e às 21h15.
+- **Sondagem (`bcfd58f`):** a pergunta ao dono passa a ser "o que mais pesa pra você hoje no negócio?". "O que mais te toma tempo" saiu, porque puxava só para rotina. Opções só se ele disser "nada".
+- **Nicho em teste: mulheres empreendedoras** (pedido do Gabriel, porque academia quase sempre cai na recepção): salões especializados (loiras, mega hair, cachos) e noivas e festas (maquiadora, ateliê, bolos).
+  - De 10 perfis, o Gabriel aprovou 5. Nomes e números só na ferramenta.
+  - Vale quem tem a dona à frente, serviço caro, WhatsApp na bio e nenhum site.
+- **Mensagens programadas pelo próprio WhatsApp** (recurso oficial, o relógio ao lado do botão de enviar no aplicativo do notebook):
+  - Não é automação de terceiros, então não quebra a regra dos chips.
+  - Nas conversas com o aviso "serviço seguro da Meta", o relógio não apareceu: essas vão à mão.
+  - As 5 de 29/12 saem a partir das 9h, em duas mensagens com 1 minuto entre elas. **Não enviar de novo.** Registrar como enviadas só depois de saírem.
+- **Placar no Brasil (28/12):** 67 contatos, 21 com alguma resposta (31%, contando recepção, robô e recusa), 1 com preço na ferramenta, nenhuma venda. Uma academia recusou com educação ("já temos um profissional").
+- **Bioativa:** sem resposta à pergunta de fechamento até a noite. Em 29/12, às 8h45, o Gabriel envia à mão a mensagem que está em rascunho.
+- **ME:** o contador respondeu às dúvidas; a abertura continua adiada.
 ## 28/12/2026: agente pelo celular, ME adiada e sete envios (Claude)
 
 - **Agente pelo aparelho conectado (decisão do Gabriel, 28/12):**

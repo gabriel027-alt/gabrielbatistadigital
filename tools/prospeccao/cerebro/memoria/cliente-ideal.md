@@ -49,6 +49,7 @@ Hoje não é o nosso alvo (prospecção pelo WhatsApp, decisão do dono, ticket 
 
 - **Ativos:** harmonização facial, estética avançada, odontologia (clareamento, facetas, HOF), biomedicina estética.
 - **Testado com sinal bom (23/12):** academias de bairro em Montes Claros. Uma academia feminina chegou ao dono e ao pedido de fechamento no mesmo dia.
+- **Em teste desde 28/12, mulheres empreendedoras:** salões especializados (loiras, mega hair, cachos) e noivas e festas (maquiadora, ateliê, bolos para eventos), com a dona à frente, WhatsApp na bio e sem site. Fora: loja, espaço de festa, kit "pegue e monte" e quem só faz encomenda pequena. Motivo: academia quase sempre cai na recepção.
 - **Delivery (hamburgueria, pizzaria):** quase todos já têm cardápio digital (Anota Aí, Brendi, CardápioWeb). Só entra quem não tem nada.
 - **Descartados em lote:** nutrição (perfis fracos, ticket baixo), cirurgia plástica com equipe (3 de 3 recusaram pela equipe), Portugal (8 perfis, nenhum qualificado).
 
