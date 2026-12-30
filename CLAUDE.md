@@ -1,3 +1,12 @@
+## 29/12/2026: adiamento da Bioativa, tom e tópicos (Claude)
+
+- **Bioativa:** o dono respondeu em áudio. Está sem tempo de avaliar e pediu contato do meio de janeiro em diante; não recusou nem falou de preço. Retorno marcado na ferramenta para 19/01. Não cobrar antes.
+- **Tom (pedido do Gabriel):** seguro e desenrolado, curto, sem data nem preço quando a pessoa adia.
+- **Áudio, ligação e vídeo ao vivo:** o Gabriel quer ideias e tópicos, não texto pronto. Está em `cerebro/memoria/mensagens.md` e no agente redator.
+- **Mensagens programadas:** as 5 de 29/12 saíram e foram registradas; 1 resposta até a noite.
+- **Chip 9692:** a linha existe. O SMS enviado por ele chegou, o recebido pode ter demorado uns 40 minutos, e as ligações para ele não tocaram. Falta registrar no WhatsApp Business; o canal do agente continua parado.
+- **Notebook:** ficou sem energia da tomada às 13h38 e hibernou das 15h01 às 21h15; o Remote Control caiu junto.
+
 ## 28/12/2026, à noite: 9692 sem linha, nicho novo e mensagens programadas (Claude)
 
 - **Chip do agente (9692) fora do ar:**

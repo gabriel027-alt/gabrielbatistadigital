@@ -22,6 +22,13 @@ Exemplo de retorno com fechamento (Bioativa, 28/12):
 > Se fizer sentido pra vocês, já reservo a agenda dessa semana pra colocar tudo no ar em até 7 dias: a vitrine que trabalha 24 horas, o qualificador em três toques, que entrega a aluna pronta no WhatsApp da recepção, e a casa própria da Elas de Rosa.
 > Fica melhor pra você no Pix ou no cartão?
 
+## Tom e formato da ajuda (decisão do Gabriel, 29/12)
+
+- **Tom:** seguro e desenrolado. Curto, sem se justificar, sem agradar demais, sem cara de profissional. Exemplo aprovado, para quem pediu para falar depois: "Fechou, <nome>. Toca o barco aí, depois a gente troca uma ideia. Tô com umas ideias boas pra <negócio> nesse ano novo. Boa virada!"
+- **Quando a pessoa adia:** não marcar dia nem repetir preço ou prazo. Deixar a conversa aberta, com uma curiosidade. A data do retorno fica só na ferramenta. Nada de "a gente resolve isso", que soa como problema.
+- **Áudio, ligação e vídeo ao vivo:** nada de texto pronto. Entregar 3 a 5 tópicos curtos: o objetivo, os pontos a tocar, uma pergunta boa e o que evitar. O Gabriel fala do jeito dele. Roteiro completo só quando ele pedir ou em vídeo narrado.
+- **Mensagem escrita:** uma ideia do que dizer e, no máximo, um exemplo curto para ele adaptar.
+
 ## Sondagem antes da oferta (decisão do Gabriel, 27/12): o dono diz a dor
 
 Antes de qualquer oferta, entender o que a empresa está enfrentando. Quem diz a dor é o próprio dono; a gente só pergunta e escuta. A solução vem depois e é a que resolve o que ele disse: pode ser página, automação do WhatsApp, Google/Maps, anúncio ou acompanhamento. Não é sempre site.
