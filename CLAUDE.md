@@ -5,6 +5,8 @@
 - **Áudio, ligação e vídeo ao vivo:** o Gabriel quer ideias e tópicos, não texto pronto. Está em `cerebro/memoria/mensagens.md` e no agente redator.
 - **Mensagens programadas:** as 5 de 29/12 saíram e foram registradas; 1 resposta até a noite.
 - **Chip 9692:** a linha existe. O SMS enviado por ele chegou, o recebido pode ter demorado uns 40 minutos, e as ligações para ele não tocaram. Falta registrar no WhatsApp Business; o canal do agente continua parado.
+- **Pedidos em plataformas (pedido do Gabriel):** `cli pedidos --avisar` lê o 99Freelas e o PeoplePerHour e avisa no Telegram, junto da rodada de 9h, 13h e 17h. GetNinjas, Workana, Upwork, Fixando e Zaask ficam à mão. Detalhes em `ARQUITETURA.md`.
+- **9692 e a Meta:** a página oficial do WhatsApp diz que número registrado na plataforma não pode ser usado no app; desligar (`deregister`) não bastou. Falta o Gabriel decidir se exclui o número no Gerenciador do WhatsApp.
 - **Notebook:** ficou sem energia da tomada às 13h38 e hibernou das 15h01 às 21h15; o Remote Control caiu junto.
 
 ## 28/12/2026, à noite: 9692 sem linha, nicho novo e mensagens programadas (Claude)

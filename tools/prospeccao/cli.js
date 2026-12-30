@@ -107,6 +107,30 @@ const comandos = {
     }
   },
   /**
+   * Pedidos abertos em plataformas de freelancer (99Freelas e PeoplePerHour, só listas públicas):
+   * pedidos [--avisar]   → --avisar manda ao Telegram do Gabriel só os que ele ainda não viu. Nunca envia proposta.
+   */
+  async pedidos() {
+    const w = await ws();
+    const { buscarPedidos, linhaDoPedido } = await import('./busca/pedidos.js');
+    const { pedidos, falhas } = await buscarPedidos();
+    const bons = pedidos.filter((p) => p.ok);
+    const arq = path.join(w.pasta, 'pedidos-vistos.json');
+    const vistos = new Set(fs.existsSync(arq) ? JSON.parse(fs.readFileSync(arq, 'utf8')) : []);
+    const novos = bons.filter((p) => !vistos.has(p.id));
+    console.log(`Pedidos lidos: ${pedidos.length}. Servem: ${bons.length}. Novos: ${novos.length}.`);
+    for (const p of bons) console.log(`${vistos.has(p.id) ? 'já avisado' : 'NOVO'} | ${linhaDoPedido(p)}`);
+    for (const f of falhas) console.log(`FALHOU | ${f.url} | ${f.erro}`);
+    if (!args.includes('--avisar') || !novos.length) return;
+    const p = w.privado();
+    const { enviarTelegram } = await import('./pulso/canais.js');
+    const texto = `Pedidos abertos agora (${novos.length}). Quem responde primeiro leva vantagem:\n\n${novos.slice(0, 5).map((x) => linhaDoPedido(x)).join('\n\n')}\n\nA proposta vai por você, dentro da plataforma e sem telefone nem link de contato.`;
+    await enviarTelegram({ token: p.telegramToken, chatId: p.telegramChatId, texto });
+    fs.writeFileSync(arq, JSON.stringify([...vistos, ...novos.slice(0, 5).map((x) => x.id)].slice(-500)));
+    w.registro.anotar({ acao: 'pedidos-avisados', ator: 'claude-code', alvo: 'gabriel', detalhe: { quantos: Math.min(5, novos.length) } });
+    console.log('Telegram: enviado');
+  },
+  /**
    * CNPJs novos pela base aberta da Receita (teste de 28/12):
    * cnpjs --varrer [--dias 90] [--mes AAAA-MM]   → lê o mês inteiro em fluxo (~5 GB, uns 20–40 min) e guarda os achados de MG
    * cnpjs --cidades "Montes Claros,Divinópolis" [--max 3] [--registrar N]   → escolhe da última varredura

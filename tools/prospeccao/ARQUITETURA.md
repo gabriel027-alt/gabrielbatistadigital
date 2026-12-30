@@ -173,6 +173,11 @@ Todas entram por `executarBusca` (`busca/buscar.js`) como `fontes` e seguem o me
 - **Tela `/pulso`:** metas, as três prioridades, a operação e "Como avisar" (canais, horários, metas, teste e conexão do Telegram).
 - **Métricas:** envios anteriores à fila (importados à mão) agora contam nos Números.
 
+## Pedidos em plataformas de freelancer (29/12/2026)
+
+- `busca/pedidos.js` e `node tools/prospeccao/cli.js pedidos [--avisar]`: lê listas públicas do 99Freelas e do PeoplePerHour (6 páginas, com pausa), filtra o serviço, até 72 horas e até 100 propostas, e avisa no Telegram só o que é novo (`pedidos-vistos.json`, no workspace). Nunca envia proposta e não entra em conta nenhuma.
+- **Fora, de propósito:** GetNinjas (termos proíbem leitura automática), Freelancer.com (robots.txt barra), Workana, Upwork, Malt e Bark (recusam a leitura). Nessas, só à mão ou pelos alertas da própria plataforma.
+- Roda junto com a tarefa `prospeccao-rodada`, nos dias úteis às 9h, 13h e 17h.
 ## Prévia, sequência de toques e avaliações do Google (12/12/2026)
 
 - **Prévia da página** (`previa/modelo-clinica.js`, `previa/gerar.js`): monta um HTML sozinho (sem fonte externa nem script) com o nome, a cidade, a área (estética, odontologia, cirurgia) e até 4 procedimentos, o do anúncio e os da bio primeiro. Sem promessa nem superlativo; com recepção, não promete "você fala direto". O gerador grava o HTML em `previas/<lead>/index.html` (ponto de partida da entrega) e três imagens em `capturas/<lead>/` (celular, página inteira e computador), com o navegador da ferramenta. Custo zero. Botão "Gerar prévia" no lead; `node cli.js previa <leadId>...`.

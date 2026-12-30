@@ -141,6 +141,13 @@ Vêm da base aberta da Receita: abertos há menos de 90 dias, sem avaliações a
 - **Depois da resposta (o dono):** a sondagem ("começando agora, o que mais tá pesando pra você: atender, conseguir cliente ou organizar?"), espelhar e aprofundar como na tabela da sondagem. Se a dor for cliente novo ou Google: "Uma curiosidade: você já pesquisou '<nicho> no <bairro> de <cidade>' no Google pra ver se aparece?" Depois o print da busca e a prévia.
 - **Nunca** citar o CNPJ nem a Receita. Se perguntarem como chegou: "vi vocês no Instagram". Se o número veio só do cadastro e perguntarem: a verdade ("estava no cadastro público da empresa"). Na primeira recusa, para.
 - **Dor certa:** "quem procura no Google ainda não acha vocês, e os primeiros meses são os que mais contam". Nunca "seu site é ruim".
+## Pedidos em plataformas (29/12, pedido do Gabriel)
+
+- **O que é:** gente que já está procurando o serviço. A proposta não abre com sondagem fria: responde ao pedido.
+- **Tópicos da proposta:** mostrar que leu (um detalhe do pedido), o que entrega em uma frase, uma prova parecida, uma pergunta que faça a pessoa responder.
+- **99Freelas:** proibido pôr telefone, e-mail ou link de contato na proposta e receber por fora. Taxa sobre o valor, a conferir na conta (as páginas oficiais divergem).
+- **Velocidade manda:** um pedido de site passa de 100 propostas em cerca de um dia. Fora das primeiras horas, só com prova muito parecida.
+- **GetNinjas, Fixando e Zaask:** pagam para falar com o cliente. Nada pago sem o ok do Gabriel.
 ## Cadência de retorno (26/12)
 
 Ninguém que recebeu mensagem fica esquecido. Está em `nucleo/retorno.js`, na Fila do dia ("Primeiro: retornos de hoje") e em `cli retornos`.
