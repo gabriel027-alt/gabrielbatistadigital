@@ -1,3 +1,11 @@
+## 30/12/2026: agente no ar pelo aparelho conectado (Claude)
+
+- **9692 funcionando:** o Gabriel excluiu o número da plataforma da Meta, registrou o chip no WhatsApp Business do celular e leu o QR code. O canal é `agente-canal web`. Conectado às 13h10; às 13h15 o agente respondeu sozinho à palavra "demonstração". Isso encerra as pendências do 9692 anotadas em 28 e 29/12.
+- **Como ele trabalha:** só atende quem escreve para o 9692 e está cadastrado na ferramenta como lead. A primeira mensagem é sempre do Gabriel, à mão. Quem foi abordado pelo 2664 segue à mão.
+- **Ainda não testado neste canal:** a conversa com um lead de verdade e a resposta do Gabriel pelo Telegram.
+- **Trocar o canal pede dois reinícios:** o do agente (tarefa do Windows) e o do servidor da ferramenta. Sem o segundo, a tela Conversas não mostra o QR code.
+- **Sem gasto novo (decisão do Gabriel, 29/12):** nenhuma plataforma paga de pedidos.
+- **Comunidade paga de criadores:** assinatura cancelada, com acesso até 03/01. As conversas de lá são à mão e não estão na ferramenta.
 ## 29/12/2026: adiamento da Bioativa, tom e tópicos (Claude)
 
 - **Bioativa:** o dono respondeu em áudio. Está sem tempo de avaliar e pediu contato do meio de janeiro em diante; não recusou nem falou de preço. Retorno marcado na ferramenta para 19/01. Não cobrar antes.
