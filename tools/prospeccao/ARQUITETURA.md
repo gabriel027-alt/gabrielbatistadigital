@@ -203,6 +203,16 @@ Todas entram por `executarBusca` (`busca/buscar.js`) como `fontes` e seguem o me
 - Filtro (`avaliarCandidato`), com o que as prospecções ensinaram: só perfil de pessoa (Dra./Dr./biomédica); procedimento de ticket alto ou agendamento direto; 1.500 a 60 mil seguidores; fora rede, franquia, unidades, curso/mentoria, site próprio no trecho, só serviço barato, nutrição, psicologia, plástica e registro de outro estado. No máximo 15 perfis novos por dia, os de mais pontos.
 - Perfis tirados à mão: campo `ignorar` de `caca-estado.json` (fora do Git).
 - Avisa no Windows e no Telegram o que entrou em "Conferir à mão", ou que a cota da Tavily acabou (aí a rotação não avança).
+## Caça do exterior e nichos novos no Brasil — 31/12/2026 (Claude)
+
+- **`busca/entrada.js`:** a entrada do cliente. `linksDoTexto` (endereços citados, sem e-mail nem @), `testarLink` (só diz "quebrado" se o domínio não existe, se a página dá 404/410 ou se cai na capa do serviço de links; bloqueio e demora são "incerto"; endereço do Meta nunca é aberto), `siteDoNegocio` (site próprio nos resultados da busca, sem diretórios), `ultimaPublicacao` e `seguidoresDoTexto`.
+- **`busca/caca-exterior.js`, `cli caca-exterior [--pais US|PT|AU] [--teste] [--forcar]`:** um país por dia útil. 12 buscas de perfis e até 18 confirmações na web. O estado fica em `caca-exterior-estado.json`, com a rotação de cada país. O lead entra em "conferir", canal `instagram`, com a prova e a mensagem base nas notas (`[elogio]` por preencher). Não envia nada.
+- **O mês na consulta** ("followers following December 2026") traz perfis ativos: sem ele, 97 de 124 caíram por data.
+- **Portugal** só passa com sinal de empresa (Lda, unipessoal). Nas duas rodadas de teste, nenhum passou.
+- **Brasil (`caca-diaria.js`):** mesmas 16 buscas, com nichos de `ramo` (noivas, cabelo, reformas, móveis planejados) julgados por `avaliarNegocio`; o endereço citado é testado. O filtro das clínicas (`avaliarCandidato`) continua no código, sem nicho ativo.
+- **Cota da Tavily:** 46 consultas por dia útil, até 966 por mês de 21 dias úteis, de 1.000. Buscas grandes à mão podem estourar.
+- Leads com canal `instagram` não aparecem na cadência de retorno.
+
 ## Teste link x prévia e revisão semanal — 19/12/2026 (Claude)
 
 - **Teste a partir de 21/12:** metade dos envios leva o link da página "Como funciona" (`/caminho?...&ref=`), a outra metade leva a imagem da prévia da página da própria lead (`node tools/prospeccao/cli.js previa <leadId>` gera `capturas/<leadId>/previa-celular.png`; com a foto da lead colada na página do lead, fica pessoal). O grupo vai no campo `teste` ('link' ou 'previa') do rascunho registrado.

@@ -11,19 +11,25 @@
  * - bons alvos ficaram entre ~4 mil e ~33 mil seguidores; menos de 1.500 é pequeno, mais de 60 mil já tem estrutura;
  * - descarta: rede, franquia, unidades, curso/mentoria, site próprio no trecho, só serviço barato,
  *   nutrição e psicologia (perfis fracos), cirurgia plástica (a equipe recusa), registro de outro estado.
+ *
+ * Desde 31/12/2026 (decisão do Gabriel) a rotação é de negócios de serviço caro com o dono à frente: noivas,
+ * cabelo, reformas e móveis planejados (`avaliarNegocio`). As clínicas quase sempre já tinham estrutura; o filtro
+ * delas (`avaliarCandidato`) fica para quando um nicho sem `ramo` voltar à rotação.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { buscarTavily } from './fontes.js';
 import { perfisDoResultado } from './instagram.js';
 import { acharExistente, criarLeadInstagram } from './buscar.js';
+import { linksDoTexto, testarLink } from './entrada.js';
 
+/** `ramo`: palavra que precisa aparecer no perfil, porque o buscador devolve negócios de outros nichos. */
 export const NICHOS_CACA = [
-  { consulta: 'harmonização facial', nicho: 'harmonização facial' },
-  { consulta: 'biomédica esteta', nicho: 'biomédica esteta' },
-  { consulta: 'dentista harmonização orofacial', nicho: 'dentista (HOF)' },
-  { consulta: 'dentista clareamento facetas', nicho: 'dentista (clareamento e facetas)' },
-  { consulta: 'esteticista botox preenchimento', nicho: 'estética avançada' },
+  { consulta: 'maquiadora de noivas', nicho: 'maquiagem para noivas', ramo: /noiv|casamento/i },
+  { consulta: 'ateliê vestidos de noiva sob medida', nicho: 'ateliê de noivas', ramo: /noiv|alta costura|sob medida/i },
+  { consulta: 'especialista mega hair loiros', nicho: 'cabelo especializado', ramo: /mega ?hair|loir|mechas|cachos|alongamento capilar/i },
+  { consulta: 'reformas e construção', nicho: 'reformas', ramo: /reforma|constru|\bobras?\b/i },
+  { consulta: 'móveis planejados marcenaria', nicho: 'móveis planejados', ramo: /planejad|marcenaria|sob medida|marceneir/i },
 ];
 export const CIDADES_CACA = ['Belo Horizonte', 'Montes Claros', 'Contagem', 'Uberlândia', 'Juiz de Fora', 'Divinópolis'];
 export const VARIANTES_CACA = ['agende sua avaliação', 'agende comigo'];
@@ -89,6 +95,25 @@ export function avaliarCandidato({ usuario = '', titulo = '', trecho = '', segui
   return { ok: true, motivo: '', pontos };
 }
 
+/**
+ * Negócio de serviço caro (nicho com `ramo`). Devolve também os endereços citados: quem chama testa cada um,
+ * porque site funcionando tira da lista e site quebrado é a melhor prova. Função pura.
+ */
+export function avaliarNegocio({ usuario = '', titulo = '', trecho = '', seguidores = null, rede = false, cidade = null, ramo }) {
+  const texto = `${titulo} ${trecho}`;
+  if (cidade && OUTRO_ESTADO.test(texto)) return { ok: false, motivo: 'perfil de outro estado' };
+  if (cidade && SINAIS_CIDADE[cidade] && !SINAIS_CIDADE[cidade].test(texto)) return { ok: false, motivo: 'a cidade não aparece no perfil' };
+  if (rede) return { ok: false, motivo: 'rede ou franquia (bio cita outras unidades)' };
+  if (!ramo.test(texto)) return { ok: false, motivo: 'fora do nicho da busca' };
+  if (ESTRUTURA.test(texto)) return { ok: false, motivo: 'estrutura grande, curso ou mentoria' };
+  if (seguidores != null && seguidores < 1000) return { ok: false, motivo: 'menos de 1.000 seguidores' };
+  if (seguidores != null && seguidores > 30000) return { ok: false, motivo: 'mais de 30 mil seguidores (já tem estrutura)' };
+  let pontos = 10;
+  if (SOLO.test(texto) || /or[cç]amento/i.test(texto)) pontos += 6;
+  if (seguidores != null && seguidores <= 15000) pontos += 6;
+  return { ok: true, motivo: '', pontos, links: linksDoTexto(texto, usuario) };
+}
+
 /** As consultas da rotação para o dia de número `dia` (0, 1, 2…), sempre na mesma ordem. */
 export function consultasDoDia(dia, porDia = CONSULTAS_POR_DIA) {
   const todas = [];
@@ -104,7 +129,7 @@ const diaUtil = (ms) => { const d = new Date(ms - 3 * 3600 * 1000).getUTCDay(); 
  * Executa a caça do dia. Uma vez por dia útil (a não ser com forcar).
  * Devolve { estado, vistos, aproveitados: [...], descartes: {motivo: n}, erro }.
  */
-export async function cacarDoDia(ws, { buscar = fetch, forcar = false, gravar = true, log = () => {}, porDia = CONSULTAS_POR_DIA, maximo = MAXIMO_POR_DIA } = {}) {
+export async function cacarDoDia(ws, { buscar = fetch, abrir = fetch, forcar = false, gravar = true, log = () => {}, porDia = CONSULTAS_POR_DIA, maximo = MAXIMO_POR_DIA } = {}) {
   const agora = ws.relogio();
   const estado = lerEstado(ws);
   if (!forcar && !diaUtil(agora)) return { estado: 'fim-de-semana' };
@@ -133,19 +158,23 @@ export async function cacarDoDia(ws, { buscar = fetch, forcar = false, gravar = 
       vistos.add(u);
       if (ignorar.has(u.toLowerCase())) { descartes['na lista de ignorados'] = (descartes['na lista de ignorados'] || 0) + 1; continue; }
       if (acharExistente(ws, { usuario: u })) { descartes['já está na ferramenta'] = (descartes['já está na ferramenta'] || 0) + 1; continue; }
-      const a = avaliarCandidato({ usuario: u, titulo: c.titulo || '', trecho: c.instagram.trechoBusca || '', seguidores: c.instagram.seguidores ?? null, rede: Boolean(c.instagram.rede), cidade: q.cidade });
+      const dados = { usuario: u, titulo: c.titulo || '', trecho: c.instagram.trechoBusca || '', seguidores: c.instagram.seguidores ?? null, rede: Boolean(c.instagram.rede), cidade: q.cidade };
+      const a = q.ramo ? avaliarNegocio({ ...dados, ramo: q.ramo }) : avaliarCandidato(dados);
       if (!a.ok) { descartes[a.motivo] = (descartes[a.motivo] || 0) + 1; continue; }
-      candidatos.push({ c, q, pontos: a.pontos });
+      const testes = await Promise.all((a.links || []).slice(0, 3).map((l) => testarLink(l, abrir)));
+      if (testes.some((t) => t.estado === 'funciona')) { descartes['já tem site funcionando'] = (descartes['já tem site funcionando'] || 0) + 1; continue; }
+      const quebrado = testes.find((t) => t.estado === 'quebrado') || null;
+      candidatos.push({ c, q, quebrado, pontos: a.pontos + (quebrado ? 20 : 0) });
     }
   }
   candidatos.sort((x, y) => y.pontos - x.pontos);
   const aproveitados = [];
-  for (const { c, q, pontos } of candidatos.slice(0, maximo)) {
+  for (const { c, q, pontos, quebrado } of candidatos.slice(0, maximo)) {
     if (gravar) {
       const lead = criarLeadInstagram(ws, c, { nicho: q.nicho, cidade: q.cidade, pais: 'BR', idioma: 'pt-BR', canal: 'whatsapp', regiao: 'MG' });
-      ws.leads.atualizar(lead.id, { fonte: `caça diária (Tavily, ${hoje(agora)}): "${q.texto}"` });
+      ws.leads.atualizar(lead.id, { fonte: `caça diária (Tavily, ${hoje(agora)}): "${q.texto}"`, ...(quebrado ? { notas: `Link quebrado no perfil: ${quebrado.link} (${quebrado.detalhe}). Confira abrindo a bio.` } : {}) });
     }
-    aproveitados.push({ usuario: c.instagram.usuario, nicho: q.nicho, cidade: q.cidade, pontos });
+    aproveitados.push({ usuario: c.instagram.usuario, nicho: q.nicho, cidade: q.cidade, pontos, quebrado: Boolean(quebrado) });
   }
   if (candidatos.length > maximo) descartes[`acima do limite de ${maximo} por dia`] = candidatos.length - maximo;
   const cotaAcabou = Boolean(erro && /cota|chave/.test(erro));

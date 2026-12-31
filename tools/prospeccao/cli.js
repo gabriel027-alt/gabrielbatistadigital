@@ -380,6 +380,20 @@ const comandos = {
         .catch((e) => log(`Aviso da caça: ${e.message}`));
     }
   },
+  /**
+   * Caça do exterior (um país por dia útil: seg e qui EUA, ter e sex Portugal, qua Austrália):
+   * caca-exterior [--pais US|PT|AU] [--teste] [--forcar]   → --teste só mostra. Nunca envia mensagem a ninguém.
+   */
+  async 'caca-exterior'() {
+    const { cacarExterior } = await import('./busca/caca-exterior.js');
+    const w = await ws();
+    const i = args.indexOf('--pais');
+    const teste = args.includes('--teste');
+    const r = await cacarExterior(w, { pais: i >= 0 ? String(args[i + 1] || '').toUpperCase() : null, forcar: args.includes('--forcar') || teste, gravar: !teste, log: console.log });
+    console.log(`Caça do exterior: ${r.estado}${r.pais ? ` (${r.pais})` : ''}${r.vistos != null ? `, ${r.vistos} vistos, ${r.aproveitados.length} aproveitados` : ''}${r.erro ? ` | ${r.erro}` : ''}`);
+    for (const a of r.aproveitados || []) console.log(`  + ${a.id || '(teste)'} | @${a.usuario} | ${a.nicho} | ${a.cidade} | ${a.seguidores ?? '?'} seguidores | post ${a.post} | ${a.prova}`);
+    for (const [m, n] of Object.entries(r.descartes || {})) console.log(`  - ${n}× ${m}`);
+  },
   /** Pulso: manda o aviso que estiver na hora (manhã, fim do dia, urgências). --teste, --manha ou --fim forçam um. */
   async avisos() {
     const { verificarAvisos } = await import('./pulso/avisos.js');

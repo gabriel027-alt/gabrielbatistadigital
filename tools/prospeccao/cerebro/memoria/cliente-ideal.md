@@ -47,11 +47,21 @@ Hoje não é o nosso alvo (prospecção pelo WhatsApp, decisão do dono, ticket 
 **Fontes (médios e grandes):** Amcham Brasil e Humanizadas, Panorama 2027 (Diário do Comércio); IBGC, 4ª edição (Terra, Corporis Brasil); Desafios e Tendências das Empresas na América Latina 2026 (BRA 1); Gartner, agenda dos CEOs; Fundação Dom Cabral (médias empresas); CNI, Sondagem Industrial do 2º e do 3º tri de 2026, Sondagem da Construção, Sondagem Especial de crédito (out. 2026), Panorama da Pequena Indústria.
 ## Nichos
 
-- **Ativos:** harmonização facial, estética avançada, odontologia (clareamento, facetas, HOF), biomedicina estética.
+- **Ativos na caça do Brasil (decisão do Gabriel, 31/12):** noivas (maquiadora e ateliê), cabelo especializado, reformas e móveis planejados. Dono à frente, serviço caro, e a entrada do cliente quebrada ou faltando.
+- **Fora da caça desde 31/12:** harmonização, estética avançada, odontologia e biomedicina estética. Quase sempre já têm estrutura. Quem já está em conversa continua.
 - **Testado com sinal bom (23/12):** academias de bairro em Montes Claros. Uma academia feminina chegou ao dono e ao pedido de fechamento no mesmo dia.
 - **Em teste desde 28/12, mulheres empreendedoras:** salões especializados (loiras, mega hair, cachos) e noivas e festas (maquiadora, ateliê, bolos para eventos), com a dona à frente, WhatsApp na bio e sem site. Fora: loja, espaço de festa, kit "pegue e monte" e quem só faz encomenda pequena. Motivo: academia quase sempre cai na recepção.
 - **Delivery (hamburgueria, pizzaria):** quase todos já têm cardápio digital (Anota Aí, Brendi, CardápioWeb). Só entra quem não tem nada.
-- **Descartados em lote:** nutrição (perfis fracos, ticket baixo), cirurgia plástica com equipe (3 de 3 recusaram pela equipe), Portugal (8 perfis, nenhum qualificado).
+- **Descartados em lote:** nutrição (perfis fracos, ticket baixo), cirurgia plástica com equipe (3 de 3 recusaram pela equipe), clínicas em Portugal (8 perfis, nenhum qualificado).
+
+## Exterior (aprovado pelo Gabriel em 31/12/2026)
+
+- **Um país por dia útil** (`cli caca-exterior`): segunda e quinta EUA, terça e sexta Portugal, quarta Austrália. Até 5 leads por dia; a partir de 11/01, até 10. Em 15/01, comparar por país com o Brasil.
+- **Quem é:** negócio pequeno, brasileiro ou local, de serviço caro (reforma, móveis, jardim, pintura, mega hair, noivas), com publicação nos últimos 35 dias.
+- **A melhor prova é o link quebrado na bio.** Sem site achado também vale, mas é mais fraca. Site funcionando sai.
+- **Primeira mensagem:** aviso verdadeiro ou uma pergunta, pelo direct, à mão, uma por pessoa, sem oferta e sem preço (o preço em dólar ainda não foi decidido). Em inglês, sempre com a tradução para o Gabriel.
+- **Portugal, só empresa (Lda):** a Lei 41/2004 (art. 13.º-A) pede consentimento prévio de pessoa singular. Para empresa, consultar antes a lista de oposição da Direção-Geral do Consumidor (art. 13.º-B). Não está claro na lei se o direct conta; na dúvida, seguimos a regra.
+- **Austrália:** a mensagem se identifica, trata do trabalho da pessoa e oferece parar (Spam Act 2003).
 
 ## Descarta, sempre com o motivo
 
