@@ -21,7 +21,7 @@ import path from 'node:path';
 import { buscarTavily } from './fontes.js';
 import { perfisDoResultado } from './instagram.js';
 import { acharExistente, criarLeadInstagram } from './buscar.js';
-import { linksDoTexto, testarLink } from './entrada.js';
+import { linksDoTexto, siteDoArroba, testarLink } from './entrada.js';
 
 /** `ramo`: palavra que precisa aparecer no perfil, porque o buscador devolve negócios de outros nichos. */
 export const NICHOS_CACA = [
@@ -162,7 +162,7 @@ export async function cacarDoDia(ws, { buscar = fetch, abrir = fetch, forcar = f
       const a = q.ramo ? avaliarNegocio({ ...dados, ramo: q.ramo }) : avaliarCandidato(dados);
       if (!a.ok) { descartes[a.motivo] = (descartes[a.motivo] || 0) + 1; continue; }
       const testes = await Promise.all((a.links || []).slice(0, 3).map((l) => testarLink(l, abrir)));
-      if (testes.some((t) => t.estado === 'funciona')) { descartes['já tem site funcionando'] = (descartes['já tem site funcionando'] || 0) + 1; continue; }
+      if (testes.some((t) => t.estado === 'funciona') || (q.ramo && await siteDoArroba(u, ['.com.br', '.com'], abrir))) { descartes['já tem site funcionando'] = (descartes['já tem site funcionando'] || 0) + 1; continue; }
       const quebrado = testes.find((t) => t.estado === 'quebrado') || null;
       candidatos.push({ c, q, quebrado, pontos: a.pontos + (quebrado ? 20 : 0) });
     }

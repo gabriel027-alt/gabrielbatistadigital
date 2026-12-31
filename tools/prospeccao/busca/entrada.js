@@ -74,15 +74,28 @@ const normal = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').t
 const chave = (s) => normal(s).replace(/[._]co$/, '').replace(/\b(llc|inc|corp|ltd|lda|pty|unipessoal|oficial|official)\b/g, ' ').replace(/[^a-z0-9]/g, '').replace(/(llc|inc|ltd|lda)$/, '');
 
 /** Site próprio do negócio entre os resultados de "<nome> <cidade> website" (diretórios e redes não contam), ou null. */
-export function siteDoNegocio(resultados, { usuario, nome }) {
+export function siteDoNegocio(resultados, { usuario, nome, cidade = '' }) {
   const chaves = [chave(usuario), chave(nome)].filter((k) => k.length >= 6);
-  const nomeInteiro = normal(nome).trim();
+  // Sem a cidade: o perfil diz "Fulano Painting Austin" e o site, "Fulano Painting | Austin, TX".
+  const lugar = new Set(normal(cidade).split(/\s+/));
+  const nomeInteiro = normal(nome).split(/[^a-z0-9&']+/).filter((p) => p && !lugar.has(p)).join(' ');
   for (const r of resultados) {
     const h = hostDe(r.url);
     if (!h || REDE.test(h) || DIRETORIO.test(h) || ehPaginaDeLinks(r.url)) continue;
     const rotulo = h.split('.')[0].replace(/[^a-z0-9]/g, '');
     if (chaves.some((k) => rotulo.includes(k) || (rotulo.length >= 8 && k.includes(rotulo)))) return h;
-    if (nomeInteiro.split(/\s+/).length >= 2 && nomeInteiro.length >= 12 && normal(`${r.titulo} ${r.trecho}`).includes(nomeInteiro)) return h;
+    if (nomeInteiro.split(/\s+/).length >= 2 && nomeInteiro.length >= 12 && normal(`${r.titulo} ${r.trecho}`).replace(/\s+/g, ' ').includes(nomeInteiro)) return h;
   }
   return null;
+}
+
+/**
+ * O endereço óbvio: "@fulanajardins" costuma ser dono de fulanajardins.com. Em 31/12/2026 os dois primeiros leads
+ * da caça tinham site exatamente assim, e nem o perfil nem a busca pelo nome mostraram. Devolve o host que abre, ou null.
+ */
+export async function siteDoArroba(usuario, terminacoes = ['.com'], buscar = fetch) {
+  const raiz = String(usuario).toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (raiz.length < 6) return null;
+  const testes = await Promise.all(terminacoes.map((fim) => testarLink(`${raiz}${fim}`, buscar)));
+  return testes.find((t) => t.estado === 'funciona')?.link || null;
 }

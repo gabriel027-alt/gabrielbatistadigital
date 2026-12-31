@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { linksDoTexto, seguidoresDoTexto, siteDoNegocio, testarLink, ultimaPublicacao } from '../busca/entrada.js';
+import { linksDoTexto, seguidoresDoTexto, siteDoArroba, siteDoNegocio, testarLink, ultimaPublicacao } from '../busca/entrada.js';
 import { avaliarExterior, cacarExterior, consultasExterior, limiteDoDia, mensagemExterior, paisDoDia, MERCADOS, BUSCAS_POR_DIA, CONFIRMACOES_POR_DIA } from '../busca/caca-exterior.js';
 import { avaliarNegocio, NICHOS_CACA, CONSULTAS_POR_DIA } from '../busca/caca-diaria.js';
 
@@ -48,7 +48,15 @@ test('entrada: acha o site próprio na busca e ignora diretório', () => {
   assert.equal(siteDoNegocio([{ url: 'https://www.houzz.com/x', titulo: 'ABC Custom Cabinets', trecho: '' }], n), null);
   assert.equal(siteDoNegocio([{ url: 'https://abckitchen.com/design', titulo: 'Kitchens', trecho: 'At ABC Custom Cabinets we build' }], n), 'abckitchen.com');
   assert.equal(siteDoNegocio([{ url: 'https://www.mbcabelofulana.com', titulo: 'x', trecho: '' }], { usuario: 'cabelo.fulana.co', nome: 'MB' }), 'mbcabelofulana.com');
+  assert.equal(siteDoNegocio([{ url: 'https://abcpaint.com', titulo: 'Fulano Country Painting | Austin, TX', trecho: '' }], { usuario: 'fulano_austin', nome: 'Fulano Country Painting Austin', cidade: 'Austin Texas' }), 'abcpaint.com');
   assert.equal(siteDoNegocio([{ url: 'https://outraempresa.com', titulo: 'Outra', trecho: 'nada' }], n), null);
+});
+
+test('entrada: testa o endereço óbvio, o @ com .com', async () => {
+  const abre = async (u) => (u.includes('fulanajardins.com') ? resposta(200, u) : semDns());
+  assert.equal(await siteDoArroba('fulana.jardins', ['.com'], abre), 'fulanajardins.com');
+  assert.equal(await siteDoArroba('outrajardins', ['.com.au', '.com'], abre), null);
+  assert.equal(await siteDoArroba('abc', ['.com'], abre), null);
 });
 
 const agora = Date.parse('2027-01-04T10:09:00Z'); // segunda, 7h09 em Brasília
@@ -82,6 +90,7 @@ test('exterior: filtro do perfil', () => {
   assert.match(a(bom.replace('316', '41611')).motivo, /15 mil/);
   assert.match(a(`${bom} Academy`).motivo, /estrutura/);
   assert.match(a(bom, 'PT').motivo, /país/);
+  assert.match(a(`${bom} email only, no DMs`).motivo, /direct/);
 });
 
 test('exterior: Portugal e Austrália oferecem parar; mensagem em inglês tem tradução', () => {
@@ -110,7 +119,7 @@ test('exterior: grava o quebrado primeiro, tira quem tem site, e não repete no 
   const ws = wsFalso();
   const perfis = [perfil('decksum', 'Decks Um', bom), perfil('decksdois', 'Decks Dois', `${bom} www.decksdois.com`), perfil('deckstres', 'Decks Tres', `${bom} deckstres.com`), perfil('deckquatro', 'Deck Quatro', bom)];
   const web = (q) => (q.includes('Deck Quatro') ? [{ url: 'https://deckquatro.com', title: '', content: '' }] : []);
-  const abrir = async (u) => (u.includes('decksdois') ? semDns() : resposta(200, u));
+  const abrir = async (u) => (u.includes('deckstres') ? resposta(200, u) : semDns());
   const r = await cacarExterior(ws, { buscar: tavily(perfis, web), abrir });
   assert.equal(r.estado, 'feita');
   assert.deepEqual(r.aproveitados.map((a) => a.usuario), ['decksdois', 'decksum']);
@@ -128,14 +137,14 @@ test('exterior: em Portugal só entra quem dá para confirmar que é empresa', a
   const texto = 'Remodelações em Lisboa. Orçamento grátis. Followers: 400 [Photo on December 20, 2026.]';
   const perfis = [perfil('obrasum', 'Obras Um', texto), perfil('obrasdois', 'Obras Dois', texto)];
   const web = (q) => (q.includes('Obras Dois') ? [{ url: 'https://www.racius.com/x', title: 'Obras Dois, Lda', content: '' }] : [{ url: 'https://www.racius.com/y', title: 'Outra Firma, Lda', content: '' }]);
-  const r = await cacarExterior(ws, { pais: 'PT', buscar: tavily(perfis, web), abrir: async (u) => resposta(200, u) });
+  const r = await cacarExterior(ws, { pais: 'PT', buscar: tavily(perfis, web), abrir: semDns });
   assert.deepEqual(r.aproveitados.map((a) => a.usuario), ['obrasdois']);
   assert.match(ws.dados.leads[0].notas, /Direção-Geral do Consumidor/);
 });
 
 test('exterior: --teste não grava, cota acabada não avança a rotação', async () => {
   const ws = wsFalso();
-  await cacarExterior(ws, { gravar: false, buscar: tavily([perfil('decksum', 'Decks Um', bom)], () => []), abrir: async (u) => resposta(200, u) });
+  await cacarExterior(ws, { gravar: false, buscar: tavily([perfil('decksum', 'Decks Um', bom)], () => []), abrir: semDns });
   assert.equal(ws.dados.leads.length, 0);
   assert.equal(fs.existsSync(path.join(ws.pasta, 'caca-exterior-estado.json')), false);
   const r = await cacarExterior(ws, { buscar: async () => ({ ok: false, status: 432 }) });

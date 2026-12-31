@@ -18,7 +18,7 @@ import path from 'node:path';
 import { buscarTavily } from './fontes.js';
 import { perfisDoResultado } from './instagram.js';
 import { acharExistente } from './buscar.js';
-import { linksDoTexto, seguidoresDoTexto, siteDoNegocio, testarLink, ultimaPublicacao } from './entrada.js';
+import { linksDoTexto, seguidoresDoTexto, siteDoArroba, siteDoNegocio, testarLink, ultimaPublicacao } from './entrada.js';
 
 const NICHOS_EN = [
   ['bathroom remodeling', 'reforma de banheiros'], ['custom cabinets', 'móveis sob medida'], ['deck builder', 'decks e varandas'],
@@ -27,18 +27,18 @@ const NICHOS_EN = [
 ];
 export const MERCADOS = {
   US: {
-    nome: 'EUA', idioma: 'en', nichos: [...NICHOS_EN, ['brazilian hair salon', 'salão brasileiro'], ['brasileiro remodeling construction', 'reformas (brasileiro)']],
+    nome: 'EUA', idioma: 'en', dominios: ['.com'], nichos: [...NICHOS_EN, ['brazilian hair salon', 'salão brasileiro'], ['brasileiro remodeling construction', 'reformas (brasileiro)']],
     cidades: ['Orlando Florida', 'Tampa Florida', 'Nashville Tennessee', 'Charlotte North Carolina', 'Atlanta Georgia', 'Phoenix Arizona', 'Austin Texas', 'Boston Massachusetts'],
     sinal: /\(?\b\d{3}\)?[-.\s]\d{3}[-.\s]\d{4}\b|\b(?:FL|TX|GA|NC|SC|AZ|TN|MA|NJ|CT|CA|VA|CO)\b|florida|texas|georgia|carolina|arizona|tennessee|massachusetts|new jersey|california|orlando|tampa|miami|nashville|charlotte|atlanta|phoenix|austin|boston/i,
   },
   PT: {
-    nome: 'Portugal', idioma: 'pt-BR', soEmpresa: true,
+    nome: 'Portugal', idioma: 'pt-BR', dominios: ['.pt', '.com'], soEmpresa: true,
     nichos: [['remodelações casas', 'remodelações'], ['carpintaria móveis por medida', 'móveis por medida'], ['jardins paisagismo', 'jardins'], ['pavimentos revestimentos', 'pavimentos'], ['extensões cabelo salão', 'extensões de cabelo'], ['maquilhagem noivas', 'noivas'], ['bolos casamento', 'bolos de casamento'], ['decoração eventos', 'decoração de eventos']],
     cidades: ['Lisboa Portugal', 'Porto Portugal', 'Braga Portugal', 'Coimbra Portugal', 'Setúbal Portugal', 'Leiria Portugal', 'Aveiro Portugal', 'Algarve Portugal'],
     sinal: /\+351|\b9[1236]\d[\s.]?\d{3}[\s.]?\d{3}\b|portugal|lisboa|\bporto\b|braga|coimbra|set[uú]bal|leiria|aveiro|algarve|faro|sintra|cascais|guimar[aã]es/i,
   },
   AU: {
-    nome: 'Austrália', idioma: 'en', recusa: true, nichos: [...NICHOS_EN, ['brazilian hair salon', 'salão brasileiro'], ['brazilian beauty', 'beleza (brasileira)']],
+    nome: 'Austrália', idioma: 'en', dominios: ['.com.au', '.com'], recusa: true, nichos: [...NICHOS_EN, ['brazilian hair salon', 'salão brasileiro'], ['brazilian beauty', 'beleza (brasileira)']],
     cidades: ['Sydney', 'Gold Coast', 'Brisbane', 'Melbourne', 'Perth', 'Adelaide'],
     sinal: /\+61|\b04\d{2}[\s.]?\d{3}[\s.]?\d{3}\b|australia|sydney|gold coast|brisbane|melbourne|perth|adelaide|\b(?:NSW|QLD|VIC)\b/i,
   },
@@ -73,6 +73,7 @@ export function avaliarExterior({ texto = '', pais, agora }) {
   const nao = (motivo) => ({ ok: false, motivo });
   if (!MERCADOS[pais].sinal.test(texto)) return nao('o país não aparece no perfil');
   if (ESTRUTURA.test(texto)) return nao('estrutura grande, curso ou fornecedor');
+  if (/\bno (?:dms?|direct messages?)\b/i.test(texto)) return nao('avisa que não quer mensagem no direct');
   const post = ultimaPublicacao(texto);
   if (!post) return nao('data da última publicação não apareceu');
   if (agora - post > DIAS_RECENTE * 864e5) return nao(`sem publicação nos últimos ${DIAS_RECENTE} dias`);
@@ -166,9 +167,10 @@ export async function cacarExterior(ws, { pais = null, buscar = fetch, abrir = f
     k.testes = await Promise.all(linksDoTexto(k.texto, k.usuario).slice(0, 3).map((l) => testarLink(l, abrir)));
     k.quebrado = k.testes.find((t) => t.estado === 'quebrado') || null;
     if (k.quebrado) k.pontos += 20;
+    k.siteObvio = await siteDoArroba(k.usuario, MERCADOS[alvo].dominios, abrir);
   });
   candidatos = candidatos.filter((k) => {
-    if (k.testes.some((t) => t.estado === 'funciona')) { fora('já tem site funcionando'); return false; }
+    if (k.siteObvio || k.testes.some((t) => t.estado === 'funciona')) { fora('já tem site funcionando'); return false; }
     if (!k.quebrado && k.testes.some((t) => t.estado === 'incerto')) { fora('site citado, sem conseguir confirmar se abre'); return false; }
     return true;
   }).sort((x, y) => y.pontos - x.pontos);
@@ -178,14 +180,14 @@ export async function cacarExterior(ws, { pais = null, buscar = fetch, abrir = f
   if (candidatos.length > finalistas.length) descartes['acima do limite de confirmações do dia'] = candidatos.length - finalistas.length;
   await emParalelo(finalistas, 5, async (k) => {
     const antes = erro;
-    k.web = await consultar(`${k.nome} ${k.q.cidade} website${MERCADOS[alvo].soEmpresa ? ' Lda' : ''}`, {});
+    k.web = await consultar(`${k.nome} ${k.usuario.replace(/[._]+/g, ' ')} ${k.q.cidade} website${MERCADOS[alvo].soEmpresa ? ' Lda' : ''}`, {});
     k.confirmado = !antes && !erro;
   });
   const maximo = limiteDoDia(agora);
   const aproveitados = [];
   for (const k of finalistas) {
     if (!k.confirmado) { fora('sem confirmar na web (busca parou)'); continue; }
-    const site = siteDoNegocio(k.web, { usuario: k.usuario, nome: k.nome });
+    const site = siteDoNegocio(k.web, { usuario: k.usuario, nome: k.nome, cidade: k.q.cidade });
     if (site) { fora('já tem site funcionando'); continue; }
     if (MERCADOS[alvo].soEmpresa) {
       const nome = k.nome.toLowerCase();
