@@ -390,7 +390,7 @@ const comandos = {
     const i = args.indexOf('--pais');
     const teste = args.includes('--teste');
     const r = await cacarExterior(w, { pais: i >= 0 ? String(args[i + 1] || '').toUpperCase() : null, forcar: args.includes('--forcar') || teste, gravar: !teste, log: console.log });
-    console.log(`Caça do exterior: ${r.estado}${r.pais ? ` (${r.pais})` : ''}${r.vistos != null ? `, ${r.vistos} vistos, ${r.aproveitados.length} aproveitados` : ''}${r.erro ? ` | ${r.erro}` : ''}`);
+    console.log(`Caça do exterior: ${r.estado}${r.pais ? ` (${r.pais}${r.trocado ? ', no lugar de Portugal, que rendeu menos de 3 leads em 2 dias' : ''})` : ''}${r.vistos != null ? `, ${r.vistos} vistos, ${r.aproveitados.length} aproveitados` : ''}${r.erro ? ` | ${r.erro}` : ''}`);
     for (const a of r.aproveitados || []) console.log(`  + ${a.id || '(teste)'} | @${a.usuario} | ${a.nicho} | ${a.cidade} | ${a.seguidores ?? '?'} seguidores | post ${a.post} | ${a.prova}`);
     for (const [m, n] of Object.entries(r.descartes || {})) console.log(`  - ${n}× ${m}`);
   },

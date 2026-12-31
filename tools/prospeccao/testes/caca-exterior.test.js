@@ -142,6 +142,21 @@ test('exterior: em Portugal só entra quem dá para confirmar que é empresa', a
   assert.match(ws.dados.leads[0].notas, /Direção-Geral do Consumidor/);
 });
 
+test('exterior: Portugal com menos de 3 leads em 2 dias dá lugar aos EUA', async () => {
+  const terca = Date.parse('2027-01-05T10:09:00Z');
+  const ws = wsFalso(terca);
+  const nada = { buscar: tavily([], () => []), abrir: semDns };
+  assert.equal((await cacarExterior(ws, nada)).pais, 'PT');
+  ws.relogio = () => terca + 3 * 864e5; // sexta
+  assert.equal((await cacarExterior(ws, nada)).pais, 'PT');
+  ws.relogio = () => terca + 7 * 864e5; // terça seguinte
+  const r = await cacarExterior(ws, nada);
+  assert.equal(r.pais, 'US');
+  assert.equal(r.trocado, true);
+  // Pedido à mão continua valendo.
+  assert.equal((await cacarExterior(ws, { ...nada, pais: 'PT', forcar: true })).pais, 'PT');
+});
+
 test('exterior: --teste não grava, cota acabada não avança a rotação', async () => {
   const ws = wsFalso();
   await cacarExterior(ws, { gravar: false, buscar: tavily([perfil('decksum', 'Decks Um', bom)], () => []), abrir: semDns });

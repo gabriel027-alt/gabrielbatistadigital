@@ -3,7 +3,7 @@
 - **Exterior (decisão do Gabriel):** a prospecção sai também do Brasil. Entre 30 e 31/12 foram 8 conversas abertas, todas à mão: EUA (5), Austrália (2) e Nova Zelândia (1). Nomes só na ferramenta. As mais fortes foram avisos de link quebrado na bio.
 - **Caça do exterior:** `cli caca-exterior`, dentro da tarefa das 7h. Segunda e quinta EUA, terça e sexta Portugal, quarta Austrália. Até 5 leads por dia; a partir de 11/01, até 10. Detalhes em `tools/prospeccao/ARQUITETURA.md`.
 - **Brasil:** mesmas 16 buscas por dia, agora de noivas, cabelo especializado, reformas e móveis planejados. As clínicas saíram da caça; quem está em conversa continua.
-- **Portugal:** a lei só permite escrever sem consentimento a empresas, e o filtro segue isso. Nas rodadas de teste, nenhum perfil passou.
+- **Portugal:** a lei só permite escrever sem consentimento a empresas, e o filtro segue isso. O Gabriel quis manter o país no plano: se 2 dias de caça renderem menos de 3 leads, terça e sexta passam sozinhas para os EUA.
 - **Falta o Gabriel decidir:** o preço em dólar e como receber. A sugestão foi prometida para domingo, 03/01.
 - **15/01:** comparar respostas do Brasil e do exterior.
 - **Oferta nova:** só construir quando três donos reclamarem da mesma coisa sem sugestão nossa.

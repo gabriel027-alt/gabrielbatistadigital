@@ -56,7 +56,7 @@ Hoje não é o nosso alvo (prospecção pelo WhatsApp, decisão do dono, ticket 
 
 ## Exterior (aprovado pelo Gabriel em 31/12/2026)
 
-- **Um país por dia útil** (`cli caca-exterior`): segunda e quinta EUA, terça e sexta Portugal, quarta Austrália. Até 5 leads por dia; a partir de 11/01, até 10. Em 15/01, comparar por país com o Brasil.
+- **Um país por dia útil** (`cli caca-exterior`): segunda e quinta EUA, terça e sexta Portugal (viram EUA se 2 dias renderem menos de 3 leads), quarta Austrália. Até 5 leads por dia; a partir de 11/01, até 10. Em 15/01, comparar por país com o Brasil.
 - **Quem é:** negócio pequeno, brasileiro ou local, de serviço caro (reforma, móveis, jardim, pintura, mega hair, noivas), com publicação nos últimos 35 dias.
 - **A melhor prova é o link quebrado na bio.** Sem site achado também vale, mas é mais fraca. Site funcionando sai.
 - **Primeira mensagem:** aviso verdadeiro ou uma pergunta, pelo direct, à mão, uma por pessoa, sem oferta e sem preço (o preço em dólar ainda não foi decidido). Em inglês, sempre com a tradução para o Gabriel.

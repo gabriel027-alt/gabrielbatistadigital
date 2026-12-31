@@ -53,6 +53,11 @@ const EMPRESA_PT = /\blda\b|unipessoal|sociedade por quotas|,\s*s\.?a\.?\b/i;
 
 const brasilia = (ms) => new Date(ms - 3 * 3600 * 1000);
 export const paisDoDia = (ms) => PAIS_DO_DIA[brasilia(ms).getUTCDay()] || null;
+/**
+ * Portugal rendeu mal? (decisão do Gabriel, 31/12/2026: manter no plano e, se continuar ruim, trocar pelos EUA.)
+ * Depois de 2 dias de caça em Portugal com menos de 3 leads no total, terça e sexta passam a ser dos EUA.
+ */
+export const portugalRendeMal = (estado = {}) => (estado.portugal?.dias || 0) >= 2 && (estado.portugal?.leads || 0) < 3;
 /** Primeira semana (até 10/01/2027) 5 leads por dia; depois, 10. */
 export const limiteDoDia = (ms) => (brasilia(ms).toISOString().slice(0, 10) < '2027-01-11' ? 5 : 10);
 
@@ -65,7 +70,7 @@ export function consultasExterior(pais, dia, quantas = BUSCAS_POR_DIA, agora = n
   // Alterna nicho e cidade, para um dia não ficar preso a um nicho só.
   for (let i = 0; i < cidades.length; i += 1) for (let j = 0; j < nichos.length; j += 1) todas.push({ consulta: nichos[j][0], nicho: nichos[j][1], cidade: cidades[(i + j) % cidades.length] });
   const inicio = (dia * quantas) % todas.length;
-  return Array.from({ length: Math.min(quantas, todas.length) }, (_, i) => todas[(inicio + i) % todas.length]).map((q) => ({ ...q, texto: `instagram ${q.consulta} ${q.cidade} followers following${mes}` }));
+  return Array.from({ length: Math.min(quantas, todas.length) }, (_, i) => todas[(inicio + i) % todas.length]).map((q) => ({ ...q, texto: `instagram ${q.consulta}${MERCADOS[pais].soEmpresa ? ' Lda' : ''} ${q.cidade} followers following${mes}` }));
 }
 
 /** Primeiro filtro, só com o texto do buscador. Função pura. */
@@ -124,7 +129,9 @@ export async function cacarExterior(ws, { pais = null, buscar = fetch, abrir = f
   const agora = ws.relogio();
   const dataBr = brasilia(agora).toISOString().slice(0, 10);
   const estado = lerEstado(ws);
-  const alvo = pais || paisDoDia(agora);
+  const doDia = paisDoDia(agora);
+  const trocado = !pais && doDia === 'PT' && portugalRendeMal(estado);
+  const alvo = pais || (trocado ? 'US' : doDia);
   if (pais && !MERCADOS[pais]) throw new Error(`país desconhecido: ${pais} (use ${Object.keys(MERCADOS).join(', ')})`);
   if (!alvo) return { estado: 'fim-de-semana' };
   if (!forcar && estado.ultimoDia === dataBr) return { estado: 'ja-feita', pais: alvo };
@@ -199,10 +206,12 @@ export async function cacarExterior(ws, { pais = null, buscar = fetch, abrir = f
   }
   const cota = Boolean(erro);
   if (gravar) {
-    fs.writeFileSync(arquivoEstado(ws), JSON.stringify({ ...estado, ultimoDia: dataBr, proximo: { ...estado.proximo, [alvo]: cota ? dia : dia + 1 }, ultimo: { pais: alvo, vistos: vistos.size, aproveitados: aproveitados.length, erro } }, null, 2));
+    const pt = estado.portugal || { dias: 0, leads: 0 };
+    const portugal = alvo === 'PT' && !cota ? { dias: pt.dias + 1, leads: pt.leads + aproveitados.length } : pt;
+    fs.writeFileSync(arquivoEstado(ws), JSON.stringify({ ...estado, portugal, ultimoDia: dataBr, proximo: { ...estado.proximo, [alvo]: cota ? dia : dia + 1 }, ultimo: { pais: alvo, vistos: vistos.size, aproveitados: aproveitados.length, erro } }, null, 2));
     ws.registro.anotar({ acao: 'caca-exterior', regra: 'caca-exterior', ator: 'sistema', detalhe: { pais: alvo, dia, vistos: vistos.size, aproveitados: aproveitados.length, erro } });
   }
-  return { estado: cota ? 'cota' : 'feita', pais: alvo, vistos: vistos.size, aproveitados, descartes, erro };
+  return { estado: cota ? 'cota' : 'feita', pais: alvo, trocado, vistos: vistos.size, aproveitados, descartes, erro };
 }
 
 function montar(ws, k, { pais, dataBr, gravar }) {
