@@ -18,7 +18,7 @@ import path from 'node:path';
 import { buscarTavily } from './fontes.js';
 import { perfisDoResultado } from './instagram.js';
 import { acharExistente } from './buscar.js';
-import { linksDoTexto, seguidoresDoTexto, siteDoArroba, siteDoNegocio, testarLink, ultimaPublicacao } from './entrada.js';
+import { linksDoTexto, seguidoresDoTexto, siteDoArroba, siteDoNegocio, telefoneDoTexto, testarLink, ultimaPublicacao } from './entrada.js';
 
 const NICHOS_EN = [
   ['bathroom remodeling', 'reforma de banheiros'], ['custom cabinets', 'móveis sob medida'], ['deck builder', 'decks e varandas'],
@@ -187,15 +187,23 @@ export async function cacarExterior(ws, { pais = null, buscar = fetch, abrir = f
   if (candidatos.length > finalistas.length) descartes['acima do limite de confirmações do dia'] = candidatos.length - finalistas.length;
   await emParalelo(finalistas, 5, async (k) => {
     const antes = erro;
-    k.web = await consultar(`${k.nome} ${k.usuario.replace(/[._]+/g, ' ')} ${k.q.cidade} website${MERCADOS[alvo].soEmpresa ? ' Lda' : ''}`, {});
+    k.telefone = alvo === 'US' ? telefoneDoTexto(k.texto) : '';
+    k.web = await consultar(`${k.nome} ${k.usuario.replace(/[._]+/g, ' ')} ${k.q.cidade}${k.telefone ? ` ${k.telefone.replace(/(\d{3})(\d{3})(\d{4})/, '$1-$2-$3')}` : ''} website${MERCADOS[alvo].soEmpresa ? ' Lda' : ''}`, {});
     k.confirmado = !antes && !erro;
   });
   const maximo = limiteDoDia(agora);
   const aproveitados = [];
   for (const k of finalistas) {
     if (!k.confirmado) { fora('sem confirmar na web (busca parou)'); continue; }
-    const site = siteDoNegocio(k.web, { usuario: k.usuario, nome: k.nome, cidade: k.q.cidade });
+    const site = siteDoNegocio(k.web, { usuario: k.usuario, nome: k.nome, cidade: k.q.cidade, telefone: k.telefone });
     if (site) { fora('já tem site funcionando'); continue; }
+    // O resultado da confirmação costuma trazer o perfil mais completo: seguidores e "book through my website".
+    const doPerfil = k.web.filter((r) => `${r.url} ${r.titulo} ${r.trecho}`.toLowerCase().includes(k.usuario)).map((r) => `${r.titulo} ${r.trecho}`).join(' ');
+    const daPagina = k.web.find((r) => new RegExp(`instagram\\.com/${k.usuario.replace(/\./g, '\\.')}/?(?:\\?|$)`, 'i').test(r.url));
+    k.seguidores ??= daPagina ? seguidoresDoTexto(daPagina.trecho) : null;
+    if (k.seguidores == null) { fora('não deu para ler quantos seguidores tem'); continue; }
+    if (k.seguidores > 15000) { fora('mais de 15 mil seguidores (já tem estrutura)'); continue; }
+    if (/\b(?:my|our) website\b/i.test(`${k.texto} ${doPerfil}`)) { fora('o perfil cita um site próprio'); continue; }
     if (MERCADOS[alvo].soEmpresa) {
       const nome = k.nome.toLowerCase();
       const daEmpresa = [k.texto, ...k.web.map((r) => `${r.titulo} ${r.trecho}`).filter((t) => t.toLowerCase().includes(nome))].join(' ');

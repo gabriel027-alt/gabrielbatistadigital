@@ -73,17 +73,30 @@ export async function testarLink(link, buscar = fetch) {
 const normal = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const chave = (s) => normal(s).replace(/[._]co$/, '').replace(/\b(llc|inc|corp|ltd|lda|pty|unipessoal|oficial|official)\b/g, ' ').replace(/[^a-z0-9]/g, '').replace(/(llc|inc|ltd|lda)$/, '');
 
+const GENERICA = /hair|extensions?|salons?|beauty|bridal|brides?|makeup|cakes?|cabinets?|remodel(?:ing|ers?)|construction|paint(?:ing|ers?)|landscap(?:e|ing|ers?)|decks?|floors?|flooring|studios?|designs?|custom|weddings?|events?|homes?|nails?|country|kitchens?|brazil(?:ian)?|brasil(?:eir[ao])?/g;
+/** Palavras de marca do @ ("fulana.salaobonito" trabalha no salaobonito.com), sem as genéricas do ramo e sem a cidade. */
+export function marcasDoArroba(usuario, cidade = '') {
+  const lugar = normal(cidade).split(/\s+/).filter((p) => p.length >= 4);
+  return normal(usuario).split(/[._\d]+/).flatMap((p) => lugar.reduce((a, l) => a.split(l).join(' '), p).replace(GENERICA, ' ').split(' ')).filter((p) => p.length >= 5);
+}
+
+/** Telefone dos EUA citado no texto, só os dígitos (10), ou ''. */
+export const telefoneDoTexto = (texto = '') => (/\(?\b(\d{3})\)?[-.\s]{1,2}(\d{3})[-.\s](\d{4})\b/.exec(texto) || []).slice(1).join('');
+
 /** Site próprio do negócio entre os resultados de "<nome> <cidade> website" (diretórios e redes não contam), ou null. */
-export function siteDoNegocio(resultados, { usuario, nome, cidade = '' }) {
+export function siteDoNegocio(resultados, { usuario, nome, cidade = '', telefone = '' }) {
   const chaves = [chave(usuario), chave(nome)].filter((k) => k.length >= 6);
   // Sem a cidade: o perfil diz "Fulano Painting Austin" e o site, "Fulano Painting | Austin, TX".
   const lugar = new Set(normal(cidade).split(/\s+/));
+  const marcas = marcasDoArroba(usuario, cidade);
   const nomeInteiro = normal(nome).split(/[^a-z0-9&']+/).filter((p) => p && !lugar.has(p)).join(' ');
   for (const r of resultados) {
     const h = hostDe(r.url);
     if (!h || REDE.test(h) || DIRETORIO.test(h) || ehPaginaDeLinks(r.url)) continue;
+    // Mesmo telefone fora de diretório e rede: é o site do negócio, mesmo com outro nome.
+    if (telefone && `${r.titulo} ${r.trecho}`.replace(/\D/g, '').includes(telefone)) return h;
     const rotulo = h.split('.')[0].replace(/[^a-z0-9]/g, '');
-    if (chaves.some((k) => rotulo.includes(k) || (rotulo.length >= 8 && k.includes(rotulo)))) return h;
+    if (chaves.some((k) => rotulo.includes(k) || (rotulo.length >= 8 && k.includes(rotulo))) || marcas.some((m) => rotulo.includes(m))) return h;
     if (nomeInteiro.split(/\s+/).length >= 2 && nomeInteiro.length >= 12 && normal(`${r.titulo} ${r.trecho}`).replace(/\s+/g, ' ').includes(nomeInteiro)) return h;
   }
   return null;

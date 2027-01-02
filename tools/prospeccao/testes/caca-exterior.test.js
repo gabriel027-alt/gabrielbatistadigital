@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { linksDoTexto, seguidoresDoTexto, siteDoArroba, siteDoNegocio, testarLink, ultimaPublicacao } from '../busca/entrada.js';
+import { linksDoTexto, marcasDoArroba, seguidoresDoTexto, siteDoArroba, siteDoNegocio, telefoneDoTexto, testarLink, ultimaPublicacao } from '../busca/entrada.js';
 import { avaliarExterior, cacarExterior, consultasExterior, limiteDoDia, mensagemExterior, paisDoDia, MERCADOS, BUSCAS_POR_DIA, CONFIRMACOES_POR_DIA } from '../busca/caca-exterior.js';
 import { avaliarNegocio, NICHOS_CACA, CONSULTAS_POR_DIA } from '../busca/caca-diaria.js';
 
@@ -50,6 +50,23 @@ test('entrada: acha o site próprio na busca e ignora diretório', () => {
   assert.equal(siteDoNegocio([{ url: 'https://www.mbcabelofulana.com', titulo: 'x', trecho: '' }], { usuario: 'cabelo.fulana.co', nome: 'MB' }), 'mbcabelofulana.com');
   assert.equal(siteDoNegocio([{ url: 'https://abcpaint.com', titulo: 'Fulano Country Painting | Austin, TX', trecho: '' }], { usuario: 'fulano_austin', nome: 'Fulano Country Painting Austin', cidade: 'Austin Texas' }), 'abcpaint.com');
   assert.equal(siteDoNegocio([{ url: 'https://outraempresa.com', titulo: 'Outra', trecho: 'nada' }], n), null);
+});
+
+test('entrada: marca do @ acha o salão onde a pessoa trabalha', () => {
+  assert.deepEqual(marcasDoArroba('fulana.dourado'), ['fulana', 'dourado']);
+  assert.deepEqual(marcasDoArroba('veronahairextensions', 'Tampa Florida'), ['verona']);
+  assert.deepEqual(marcasDoArroba('anacakesnashville', 'Nashville Tennessee'), []);
+  assert.equal(siteDoNegocio([{ url: 'https://www.douradosalon.co/services', titulo: 'x', trecho: '' }], { usuario: 'fulana.dourado', nome: 'FULANA | COLOR SPECIALIST' }), 'douradosalon.co');
+});
+
+test('entrada: o mesmo telefone revela o site com outro nome', () => {
+  const fone = ['555', '010', '0199'];
+  const telefone = telefoneDoTexto(`Call (${fone[0]}) ${fone[1]}-${fone[2]} today`);
+  assert.equal(telefone, fone.join(''));
+  assert.equal(telefoneDoTexto('Followers: 1234'), '');
+  const r = [{ url: 'https://reformasxy.com', titulo: 'Outro nome', trecho: `Ligue ${fone.join('.')}` }];
+  assert.equal(siteDoNegocio(r, { usuario: 'abxy_rc', nome: 'ABXY', telefone }), 'reformasxy.com');
+  assert.equal(siteDoNegocio(r, { usuario: 'abxy_rc', nome: 'ABXY' }), null);
 });
 
 test('entrada: testa o endereço óbvio, o @ com .com', async () => {
@@ -130,6 +147,18 @@ test('exterior: grava o quebrado primeiro, tira quem tem site, e não repete no 
   assert.match(lead.notas, /Link quebrado no perfil: www\.decksdois\.com/);
   assert.match(lead.notas, /Tradução:/);
   assert.equal((await cacarExterior(ws, { buscar: tavily(perfis, web), abrir })).estado, 'ja-feita');
+});
+
+test('exterior: a confirmação mostra perfil grande, site citado e seguidores que faltavam', async () => {
+  const semNumero = bom.replace('Followers: 316 ', '');
+  const perfis = ['grandona', 'citasite', 'semnumero', 'pequena'].map((u) => perfil(u, `${u} Xy`, semNumero));
+  const web = (q) => {
+    const u = ['grandona', 'citasite', 'semnumero', 'pequena'].find((n) => q.includes(n));
+    const t = { grandona: 'Followers: 51313', citasite: 'Followers: 900 Check out my work and book through my website', semnumero: 'sem dado', pequena: 'Followers: 700' }[u];
+    return [{ url: `https://www.instagram.com/${u}`, title: u, content: t }];
+  };
+  const r = await cacarExterior(wsFalso(), { buscar: tavily(perfis, web), abrir: semDns });
+  assert.deepEqual(r.aproveitados.map((a) => [a.usuario, a.seguidores]), [['pequena', 700]]);
 });
 
 test('exterior: em Portugal só entra quem dá para confirmar que é empresa', async () => {
