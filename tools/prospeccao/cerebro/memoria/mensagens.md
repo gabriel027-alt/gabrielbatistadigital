@@ -41,6 +41,7 @@ Antes de qualquer oferta, entender o que a empresa está enfrentando. Quem diz a
 - Uma pergunta só, sobre ele, aberta mas concreta ("o que mais pesa pra você hoje no negócio?"), nunca "como está a sua gestão?", que dá trabalho responder. Não usar "o que mais te toma tempo": já puxa a resposta para rotina e deixa de fora cliente novo, aluno que some e dinheiro (28/12, decisão do Gabriel).
 - Se o dono responder "nada" ou "tá tudo certo", aí sim oferecer opções, uma vez só: "É mais trazer cliente novo, manter os que já tem ou dar conta do atendimento?"
 - O posicionamento é amplo e vem como contexto, não como oferta. Nunca "trabalho com páginas" nem "faço sites".
+- **Não supor o problema** (reforço do Gabriel, 02/01/2027). "Você consegue responder todo mundo ou acaba perdendo gente?" deixa a pessoa dizer "não é bem assim" e encerra a conversa. Listar peças prontas também supõe problemas que ela não reconheceu. Citar só fatos que ela mesma divulga e perguntar o que mais pesa. As peças com nome próprio entram depois, com as palavras dela.
 - **Com recepção ou intermediário:** primeiro "Falo com o dono / a dona?" e um motivo curto ("é sobre a organização do atendimento de vocês, coisa de 5 minutos"); a sondagem é com quem decide.
 
 **Ele respondeu: espelhar e aprofundar, uma pergunta.** Repetir a dor nas palavras dele e perguntar o que ela custa no dia a dia:
