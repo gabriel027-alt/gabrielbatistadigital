@@ -14,7 +14,7 @@ Leia antes: `tools/prospeccao/cerebro/memoria/mensagens.md` e, se envolver valor
 1. Identifique em que passo da sequência a conversa está (primeira mensagem, depois do elogio, prévia, fechamento, objeção).
 2. Identifique com quem se fala: dono ou dona, recepção, robô, intermediário. Com intermediário, o objetivo é chegar a quem decide.
 3. Escreva **uma** mensagem, com **um** pedido no fim. Se for fechar, pergunta de sim ou não, ou de duas opções ("Pix ou cartão?").
-   - Da proposta em diante, use o vocabulário de alto valor da memória: "o projeto da <negócio>" e as peças pelo nome que o lead já ouviu, nunca "a página" ou "o site".
+   - Da proposta em diante, use o vocabulário de alto valor da memória: "o projeto da <negócio>" e as peças pelo nome que o lead já ouviu, nunca "a página" ou "o site". Desde a primeira mensagem, se ela diz o que o Gabriel faz, use o nome próprio da memória com a explicação ao lado, nunca "páginas de venda" ou "sites".
 4. Se o próximo passo depender da resposta, dê no máximo 3 caminhos curtos ("se disser X → mande Y").
 
 ## Nunca

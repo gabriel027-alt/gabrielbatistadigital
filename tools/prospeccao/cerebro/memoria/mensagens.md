@@ -1,10 +1,10 @@
 # Mensagens
 
-Atualizado em 28/12/2026. Voz do Gabriel: curta, humana, de WhatsApp, sem cara de agência.
+Atualizado em 02/01/2027. Voz do Gabriel: curta, humana, de WhatsApp, sem cara de agência.
 
 ## Posicionamento (decisão do Gabriel, 24/12)
 
-- Nunca "trabalho com páginas" nem "faço sites": soa como qualquer freelancer.
+- Nunca "trabalho com páginas", "faço sites", "páginas de venda" nem "web designer" em português: soa como qualquer freelancer. Vale também na primeira mensagem e no e-mail (reforço do Gabriel, 02/01/2027: "se falarmos coisas comuns não tem destaque").
 - Usar: **"desenho páginas de conversão sob medida"**, **"projeto desenhado só pra vocês"**, com o resultado em uma frase: "quem chega pelo Google ou pelo Instagram já cai no WhatsApp de vocês dizendo o que quer".
 - Nomes próprios das técnicas (usados no vídeo de 23/12): Entrada em 3 segundos, Prova de cara, O espelho, Voz das alunas, Qualificador em 3 toques, Mensagem pronta, Casa da corrida (evento), Rota até a porta (mapa 3D).
 
@@ -15,7 +15,9 @@ Do momento da proposta em diante (retorno, fechamento, resumo, recibo), o que se
 - Chamar de **"o projeto da <negócio>"**.
 - Citar 2 ou 3 peças pelo nome que ele ouviu no vídeo ou na prévia, cada uma com o resultado em poucas palavras: "a vitrine que trabalha 24 horas", "o qualificador em três toques, que entrega a aluna pronta no WhatsApp da recepção", "a casa própria da Elas de Rosa".
 - **Cada projeto ganha nomes ligados ao negócio** (a "Casa da corrida" só existe porque a Bioativa tem uma corrida). Os nomes saem da prévia e do vídeo, e o retorno repete os mesmos, para ele reconhecer o que está comprando.
-- Na primeira mensagem e na sondagem, nada disso: lá ainda não tem oferta.
+- Na primeira mensagem e na sondagem, ainda sem oferta e sem lista de peças. Mas, se a mensagem diz o que o Gabriel faz, usa o nome próprio, nunca o comum (02/01/2027).
+- **Nome próprio sempre com a explicação ao lado, em uma frase simples.** O nome chama a atenção; a frase faz a pessoa entender. Nome difícil sozinho não vende.
+- **Para quem ensina (criadores):** "desenho a **arquitetura de decisão** de cursos: o caminho entre a pessoa descobrir quem ensina e ter certeza de que quer entrar". A peça de cada projeto sai do ofício da pessoa. Ex.: para uma professora de costura, a **Primeira Prova**: antes de pagar, a aluna experimenta o método, como quem prova a roupa antes de levar.
 
 Exemplo de retorno com fechamento (Bioativa, 28/12):
 > Conseguiu assistir com calma ao vídeo do projeto da Bioativa?
@@ -117,7 +119,7 @@ Vale para clínicas e para quem recebeu a abertura com elogio e pergunta fácil.
 
 ## Criadores de conteúdo (e-mail, teste de 28/12)
 
-Uma pergunta só, sem preço, sem "trabalho com páginas". O elogio cita um vídeo real que o Gabriel viu.
+Uma pergunta só, sem preço, com "arquitetura de decisão" no lugar de "páginas" (ver Vocabulário de alto valor) e uma peça com nome tirado do ofício da pessoa. O elogio cita um vídeo real que o Gabriel viu.
 
 > **Assunto:** Uma ideia sobre o <produto>
 >
@@ -130,8 +132,8 @@ Uma pergunta só, sem preço, sem "trabalho com páginas". O elogio cita um víd
 > Gabriel Batista
 > Se não fizer sentido, é só responder "não" que eu não escrevo mais.
 
-- **Se responder:** a prévia da página de vendas, feita com o produto, as fotos e as cores dele.
-- **Proposta:** a página de vendas sob medida. O preço continua sendo decisão do Gabriel: não citar valor sem ele.
+- **Se responder:** a prévia da peça com nome próprio, feita com o produto, as fotos e as cores dele.
+- **Proposta:** "o projeto do <produto>", com as peças pelo nome. O preço continua sendo decisão do Gabriel: não citar valor sem ele.
 ## Negócios recém-abertos (CNPJ novo, teste de 28/12)
 
 Vêm da base aberta da Receita: abertos há menos de 90 dias, sem avaliações ainda. O elogio é a abertura; a dor é o começo.
