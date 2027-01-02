@@ -78,7 +78,9 @@ Hoje não é o nosso alvo (prospecção pelo WhatsApp, decisão do dono, ticket 
 Pedido do Gabriel em 26/12: testar, em paralelo e sem trocar o foco local, criadores que vendem produto digital.
 - **Quem é:** canal do YouTube no Brasil com 10 mil a 150 mil inscritos, ativo, que vende curso, mentoria ou e-book.
 - **A dor:** manda o público direto para o checkout cru da plataforma (Hotmart, Kiwify, Eduzz…) ou para uma página de links, sem página de vendas própria. É o equivalente à clínica sem site.
-- **Descarta:** acima de 150 mil (equipe), abaixo de 10 mil, já tem página de vendas própria, sem produto, canal parado há mais de 6 meses.
+- **Descarta:** acima de 150 mil (equipe), abaixo de 10 mil, já tem página de vendas própria, sem produto, canal parado (sem vídeo há mais de 45 dias) ou com menos de 500 visualizações por vídeo recente (regra de 02/01/2027: o Gabriel abriu um canal de 49 mil inscritos parado há 7 meses).
+- **Temas que renderam em 02/01/2027:** unhas, costura e crochê. Ver também os links das descrições dos vídeos: é ali que aparece o checkout.
+- **Quem ensina e ainda não vende** (ideia do Gabriel, 02/01/2027): `criadores "<tema>" --sem-produto`. Só conversa e teste de interesse, nada construído de graça.
 - **Fonte:** `node tools/prospeccao/cli.js criadores "<tema>" --registrar 2` (API oficial do YouTube, chave em Configurações). Temas: finanças pessoais, concursos, inglês, confeitaria, marketing digital, fitness em casa, maquiagem, violão.
 - **Contato:** o e-mail comercial da descrição do canal, enviado à mão pelo Gmail comercial. Nunca DM automática.
 - **Meta do teste:** 10 criadores em 2 semanas, cerca de 1 por dia útil. Comparar a taxa de resposta e de conversa com o dono contra clínicas e academias.

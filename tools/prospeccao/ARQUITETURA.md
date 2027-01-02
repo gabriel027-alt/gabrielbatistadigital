@@ -240,3 +240,7 @@ A pedido do Gabriel, o diagnóstico deixou de ser um texto de modelo e virou fer
 - **Defeito corrigido:** a conferência do Instagram descartava o lead quando não achava o WhatsApp, mesmo se o print tinha sido lido errado (o OCR leu "wa.me/" como "wa-nV"). Dois leads bons caíram nisso e foram recuperados.
 - **Agora:** `consertarLink` reconhece essas leituras quando há um número logo depois; e a falta de contato nunca descarta sozinha: o lead fica em "Conferir à mão" com `faltaContato` e pede o número. O filtro de perfil (pequeno, ticket baixo) continua valendo.
 - **Quadro "Este lead serve?"** no topo da página (`cartaoDecisao`): **Aprovar este lead** só pede o WhatsApp (link da bio ou número) e chama `aprovarLead`; a decisão do Gabriel vale mais que o filtro e a nota. Num lead descartado, o mesmo quadro desfaz o descarte. Aprovar o lead não envia nada nem aprova mensagem.
+
+## Criadores: canal ativo e quem ainda não vende (02/01/2027)
+
+`atividadeDoCanal` (`busca/criadores.js`) lê os 6 vídeos mais recentes: dias desde o último e mediana de visualizações, 2 unidades de cota por canal, só para quem passou no resto. `ATIVO` guarda os limites (45 dias, 500 visualizações). `cli criadores "<tema>" --sem-produto` inverte a regra do produto: fica quem ensina e não vende.

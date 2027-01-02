@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { tipoDoDestino, linksDaDescricao, emailDaDescricao, avaliarCriador, cacarCriadores } from '../busca/criadores.js';
+import { tipoDoDestino, linksDaDescricao, emailDaDescricao, avaliarCriador, cacarCriadores, atividadeDoCanal } from '../busca/criadores.js';
 
 test('destino: checkout cru da plataforma, página de links, rede e site próprio', () => {
   assert.deepEqual(tipoDoDestino('https://pay.hotmart.com/X123'), { tipo: 'plataforma', plataforma: 'hotmart' });
@@ -56,13 +56,34 @@ test('busca pela API (falsa), segue os links e põe os aprovados primeiro', asyn
   };
   const seguir = async (url) => ({ final: url.includes('bit.ly') ? 'https://pay.kiwify.com.br/q' : url, tipo: 'site', siteProprio: null });
   const r = await cacarCriadores('finanças', { chave: 'AIza-teste', buscar, seguir });
-  assert.deepEqual(chamadas, ['/youtube/v3/search', '/youtube/v3/videos', '/youtube/v3/channels']);
+  assert.deepEqual(chamadas, ['/youtube/v3/search', '/youtube/v3/videos', '/youtube/v3/channels', '/youtube/v3/playlistItems']);
   assert.equal(r.find((x) => x.nome === 'Fulana Ensina').video.titulo, 'Como sair das dívidas');
   assert.equal(r[0].nome, 'Fulana Ensina');
   assert.equal(r[0].aprovado, true);
   assert.equal(r[0].email, 'fulana@mail.test');
   assert.equal(r[0].url, 'https://www.youtube.com/@fulana');
   assert.equal(r[1].aprovado, false);
+});
+
+test('canal parado ou sem público sai; ativo fica', async () => {
+  const base = { nome: 'Fulana', inscritos: 40_000, descricao: 'Curso', destinos: [{ url: 'x', final: 'https://pay.hotmart.com/a', tipo: 'plataforma', plataforma: 'hotmart' }] };
+  assert.equal(avaliarCriador({ ...base, atividade: { dias: 5, vistas: 4000 } }).aprovado, true);
+  assert.match(avaliarCriador({ ...base, atividade: { dias: 180, vistas: 4000 } }).motivos.join(), /parado/);
+  assert.match(avaliarCriador({ ...base, atividade: { dias: 5, vistas: 100 } }).motivos.join(), /pouca gente/);
+  const agora = Date.parse('2027-01-02T12:00:00Z');
+  const buscar = async (u) => ({ ok: true, json: async () => (u.pathname.endsWith('/playlistItems')
+    ? { items: [{ contentDetails: { videoId: 'a', videoPublishedAt: '2026-12-30T12:00:00Z' } }, { contentDetails: { videoId: 'b', videoPublishedAt: '2026-12-01T12:00:00Z' } }] }
+    : { items: [{ statistics: { viewCount: '900' } }, { statistics: { viewCount: '100' } }] }) });
+  assert.deepEqual(await atividadeDoCanal({ id: 'UCabc' }, { chave: 'AIza-teste', buscar, agora }), { dias: 3, vistas: 900 });
+});
+
+test('--sem-produto: quem ensina e ainda não vende; quem vende ou só faz vlog fica fora', () => {
+  const c = { nome: 'Fulana', inscritos: 40_000, descricao: 'Oi, gente', destinos: [], video: { titulo: 'Tutorial de cachos passo a passo' } };
+  const ok = avaliarCriador(c, { semProduto: true });
+  assert.equal(ok.aprovado, true);
+  assert.match(ok.dor, /não vende nada ainda/);
+  assert.equal(avaliarCriador({ ...c, descricao: 'Conheça meu curso' }, { semProduto: true }).aprovado, false);
+  assert.equal(avaliarCriador({ ...c, video: { titulo: 'Viagem em família' } }, { semProduto: true }).aprovado, false);
 });
 
 test('sem chave, explica onde colocar', async () => {

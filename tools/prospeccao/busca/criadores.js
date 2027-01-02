@@ -14,6 +14,10 @@
 import { seguirLinkDaBio } from './seguir-link.js';
 
 export const FAIXA = { min: 10_000, max: 150_000 };
+/** Canal ativo: vídeo nos últimos 45 dias e gente assistindo (02/01/2027: a Camila tinha 49 mil inscritos e estava parada). */
+export const ATIVO = { dias: 45, vistas: 500 };
+/** Título ou descrição de quem ensina, mesmo sem vender nada ainda (caso da Crystal, pedido do Gabriel em 02/01/2027). */
+const ENSINA = /\b(tutorial|passo a passo|como (?:fazer|fa[cç]o|usar|cuidar|tocar|montar|finalizar|come[cç]ar)|aprenda|aula|dicas?|ensino|ensinando|para iniciantes|do zero)\b/i;
 
 /** Checkout ou página padrão das plataformas de produto digital: vender direto daqui é a dor. */
 const PLATAFORMAS = [
@@ -65,20 +69,28 @@ export function tipoDoDestino(url) {
 const palavras = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter((p) => p.length >= 4 && !/^(oficial|canal|curso|cursos|escola|academy|confeitaria|financas|pessoais|ensina|com|para)$/.test(p));
 export const siteDoCriador = (nome, url) => { const h = host(url).replace(/^www\./, ''); return palavras(nome).some((p) => h.includes(p)); };
 
-export function avaliarCriador(c) {
+export function avaliarCriador(c, { semProduto = false } = {}) {
   const motivos = [];
+  if (c.atividade) {
+    if (!(c.atividade.dias <= ATIVO.dias)) motivos.push(c.atividade.dias == null ? 'nenhum vídeo público' : `canal parado (último vídeo há ${c.atividade.dias} dias)`);
+    else if (c.atividade.vistas != null && c.atividade.vistas < ATIVO.vistas) motivos.push(`pouca gente assiste (${c.atividade.vistas} visualizações por vídeo recente)`);
+  }
   if (!Number.isFinite(c.inscritos)) motivos.push('inscritos ocultos');
   else if (c.inscritos < FAIXA.min) motivos.push(`pequeno (${c.inscritos} inscritos)`);
   else if (c.inscritos > FAIXA.max) motivos.push(`grande (${c.inscritos} inscritos: provável equipe)`);
   const vende = c.destinos.some((d) => d.tipo === 'plataforma') || PRODUTO.test(c.descricao || '');
-  if (!vende) motivos.push('sem produto à venda na descrição');
+  if (semProduto) {
+    if (vende) motivos.push('já vende: entra na busca normal');
+    else if (!ENSINA.test(`${c.video?.titulo || ''} ${c.descricao || ''}`)) motivos.push('não parece ensinar nada');
+  } else if (!vende) motivos.push('sem produto à venda na descrição');
   const site = c.destinos.find((d) => d.tipo === 'site' && siteDoCriador(c.nome, d.final));
   if (site) motivos.push(`já tem página própria (${host(site.final)})`);
   const checkout = c.destinos.find((d) => d.tipo === 'plataforma');
   const links = c.destinos.find((d) => d.tipo === 'pagina-de-links');
   const construtor = c.destinos.find((d) => d.tipo === 'construtor');
   let dor = null;
-  if (checkout) dor = `vende direto no checkout da ${checkout.plataforma}, sem página de vendas própria`;
+  if (semProduto) dor = vende ? null : 'ensina e tem público, mas não vende nada ainda';
+  else if (checkout) dor = `vende direto no checkout da ${checkout.plataforma}, sem página de vendas própria`;
   else if (construtor) dor = `vende por uma página de construtor (${host(construtor.final)}), sem página de vendas própria`;
   else if (links) dor = 'manda o público para uma página de links, sem página de vendas própria';
   else if (vende) dor = 'fala do produto, mas a descrição não leva a nenhuma página de vendas';
@@ -133,6 +145,19 @@ export async function buscarCanais(consulta, { chave, max = 25, buscar = fetch }
   }));
 }
 
+/** Último vídeo e visualizações (mediana) dos 6 mais recentes. Custo: 2 unidades por canal. Falha não derruba a busca. */
+export async function atividadeDoCanal(canal, { chave, buscar = fetch, agora = Date.now() }) {
+  try {
+    const p = await api('playlistItems', { part: 'contentDetails', playlistId: `UU${canal.id.slice(2)}`, maxResults: 6 }, { chave, buscar });
+    const itens = (p.items || []).map((i) => i.contentDetails).filter((c) => c?.videoPublishedAt);
+    if (!itens.length) return { dias: null, vistas: null };
+    const dias = Math.floor((agora - Math.max(...itens.map((c) => Date.parse(c.videoPublishedAt)))) / 864e5);
+    const v = await api('videos', { part: 'statistics', id: itens.map((c) => c.videoId).join(',') }, { chave, buscar });
+    const vistas = (v.items || []).map((i) => Number(i.statistics?.viewCount)).filter(Number.isFinite).sort((a, b) => a - b);
+    return { dias, vistas: vistas.length ? vistas[Math.floor(vistas.length / 2)] : null };
+  } catch { return null; }
+}
+
 /** Segue cada link da descrição até o destino final (encurtadores, páginas de links). */
 export async function destinosDoCanal(canal, { seguir = seguirLinkDaBio, limite = 6 } = {}) {
   const destinos = [];
@@ -145,14 +170,17 @@ export async function destinosDoCanal(canal, { seguir = seguirLinkDaBio, limite 
 }
 
 /** Busca, segue os links e julga. Devolve aprovados primeiro. */
-export async function cacarCriadores(consulta, { chave, max = 25, buscar = fetch, seguir = seguirLinkDaBio } = {}) {
+export async function cacarCriadores(consulta, { chave, max = 25, buscar = fetch, seguir = seguirLinkDaBio, semProduto = false, agora = Date.now() } = {}) {
   const canais = await buscarCanais(consulta, { chave, max, buscar });
   const saida = [];
-  for (const canal of canais) {
-    if (canal.pais && canal.pais !== 'BR') { saida.push({ ...canal, destinos: [], email: null, aprovado: false, motivos: [`fora do Brasil (${canal.pais})`], dor: null }); continue; }
+  await Promise.all(canais.map(async (canal) => {
+    if (canal.pais && canal.pais !== 'BR') { saida.push({ ...canal, destinos: [], email: null, aprovado: false, motivos: [`fora do Brasil (${canal.pais})`], dor: null }); return; }
     const destinos = await destinosDoCanal(canal, { seguir });
-    const julgamento = avaliarCriador({ ...canal, destinos });
-    saida.push({ ...canal, destinos, email: emailDaDescricao(canal.descricao), ...julgamento });
-  }
+    let julgamento = avaliarCriador({ ...canal, destinos }, { semProduto });
+    // Só gasta cota conferindo a atividade de quem passou no resto.
+    const atividade = julgamento.aprovado ? await atividadeDoCanal(canal, { chave, buscar, agora }) : null;
+    if (atividade) julgamento = avaliarCriador({ ...canal, destinos, atividade }, { semProduto });
+    saida.push({ ...canal, destinos, atividade, email: emailDaDescricao(canal.descricao), ...julgamento });
+  }));
   return saida.sort((a, b) => Number(b.aprovado) - Number(a.aprovado) || (b.forca || 0) - (a.forca || 0) || (b.inscritos || 0) - (a.inscritos || 0));
 }

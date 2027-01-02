@@ -76,7 +76,8 @@ const comandos = {
   },
   /**
    * Criadores de conteúdo com produto, pela API do YouTube (teste de 28/12):
-   * criadores "<tema>" [--max 25] [--registrar N]
+   * criadores "<tema>" [--max 25] [--registrar N] [--sem-produto]
+   * --sem-produto procura quem ensina e tem público, mas ainda não vende nada (pedido de 02/01/2027).
    * Sem --registrar só mostra; com --registrar N, os N melhores aprovados com e-mail entram em "conferir".
    */
   async criadores() {
@@ -86,8 +87,10 @@ const comandos = {
     const w = await ws();
     const { cacarCriadores } = await import('./busca/criadores.js');
     const { acharExistente } = await import('./busca/buscar.js');
-    const lista = await cacarCriadores(tema, { chave: w.privado().youtubeChave, max: num('--max', 25) || 25 });
-    for (const c of lista) console.log(`${c.aprovado ? 'APROVADO' : 'fora    '} | ${c.nome} | ${Number.isFinite(c.inscritos) ? c.inscritos : '?'} inscritos | ${c.email ? 'com e-mail' : 'sem e-mail'} | ${c.aprovado ? c.dor : c.motivos.join('; ')}`);
+    const semProduto = args.includes('--sem-produto');
+    const lista = await cacarCriadores(tema, { chave: w.privado().youtubeChave, max: num('--max', 25) || 25, semProduto });
+    const ativo = (c) => (c.atividade?.dias == null ? 'atividade não conferida' : `último vídeo há ${c.atividade.dias} dias, ${c.atividade.vistas ?? '?'} visualizações por vídeo`);
+    for (const c of lista) console.log(`${c.aprovado ? 'APROVADO' : 'fora    '} | ${c.nome} | ${Number.isFinite(c.inscritos) ? c.inscritos : '?'} inscritos | ${c.email ? 'com e-mail' : 'sem e-mail'} | ${c.aprovado ? `${c.dor} | ${ativo(c)} | ${c.url}` : c.motivos.join('; ')}`);
     const quantos = num('--registrar', 0);
     if (!quantos) return;
     let feitos = 0;
@@ -99,7 +102,7 @@ const comandos = {
         site: c.url, dominio: c.url.replace(/^https:\/\/www\./, ''), cidade: null, regiao: null, cidadeConferida: false,
         pais: 'BR', idioma: 'pt-BR', nicho: `criador: ${tema}`, fonte: 'youtube', emails: c.email ? [c.email] : [], canal: 'email', estado: 'conferir',
         youtube: { id: c.id, usuario: c.usuario, inscritos: c.inscritos, videos: c.videos },
-        notas: `Teste dos criadores (28/12). ${c.inscritos} inscritos. Dor: ${c.dor}. Links: ${c.destinos.map((d) => `${d.tipo}${d.plataforma ? ` (${d.plataforma})` : ''}: ${d.final}`).join(' · ')}. Conferir: o produto, a página de vendas e se o canal é ativo.${c.email ? '' : ' Sem e-mail na descrição: pegar o e-mail comercial no Sobre do canal (botão Ver endereço de e-mail).'}${c.video ? ` Vídeo que achou: ${c.video.titulo}.` : ''}`,
+        notas: `Teste dos criadores (28/12)${semProduto ? ', grupo que ainda não vende' : ''}. ${c.inscritos} inscritos, ${ativo(c)}. Dor: ${c.dor}. Links: ${c.destinos.map((d) => `${d.tipo}${d.plataforma ? ` (${d.plataforma})` : ''}: ${d.final}`).join(' · ')}. Conferir: o produto, a página de vendas e os links do Instagram.${c.email ? '' : ' Sem e-mail na descrição: pegar o e-mail comercial no Sobre do canal (botão Ver endereço de e-mail).'}${c.video ? ` Vídeo que achou: ${c.video.titulo}.` : ''}`,
       });
       w.registro.anotar({ acao: 'lead-criado', ator: 'claude-code', alvo: lead.id, detalhe: { origem: 'youtube', tema } });
       feitos += 1;
